@@ -1,0 +1,24 @@
+#!/bin/sh
+
+echo "Stop Application ..."
+killall uvc_app
+
+cnt=0
+while [ 1 ];
+do
+	sleep 1
+	cnt=$(( cnt + 1 ))
+	if [ $cnt -eq 8 ]; then
+		echo "killall -9 uvc_app"
+		killall -9 uvc_app
+		sleep 0.1
+		break
+	fi
+	ps|grep uvc_app|grep -v grep
+	if [ $? -ne 0 ]; then
+		echo "uvc_app exit"
+		break
+	else
+		echo "uvc_app active"
+	fi
+done

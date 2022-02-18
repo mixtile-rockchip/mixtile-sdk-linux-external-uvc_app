@@ -70,7 +70,7 @@ extern struct uvc_encode uvc_enc;
 #define RK_MPP_DEBUG_OUT_FILE "/uvc_enc_out.bin"
 #define RK_MPP_DEBUG_IN_FILE "/uvc_enc_in.bin"
 
-#define RK_MPP_ENC_CFG_ORIGINAL_PATH "/etc/mpp_enc_cfg.conf"
+#define RK_MPP_ENC_CFG_ORIGINAL_PATH "/oem/usr/bin/mpp_enc_cfg.conf"
 #define RK_MPP_ENC_CFG_MODIFY_PATH "/data/mpp_enc_cfg.conf"
 
 
