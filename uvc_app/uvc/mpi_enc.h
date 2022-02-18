@@ -38,9 +38,6 @@ extern "C" {
 //#include "printf.h"
 //#include "mpp_time.h"
 #include "mpp_common.h"
-#if USE_RK_AISERVER
-#include "mpp_osd.h"
-#endif
 
 //#include "utils.h"
 #define BIT(n)  (1<<(n))
@@ -76,11 +73,8 @@ extern struct uvc_encode uvc_enc;
 #define RK_MPP_ENC_CFG_ORIGINAL_PATH "/etc/mpp_enc_cfg.conf"
 #define RK_MPP_ENC_CFG_MODIFY_PATH "/data/mpp_enc_cfg.conf"
 
-#ifdef USE_ARM64
+
 #define RK_MPP_MJPEG_FPS_CONTROL 0
-#else
-#define RK_MPP_MJPEG_FPS_CONTROL 1
-#endif
 
 //#define DEBUG_OUTPUT 1
 #if RK_MPP_ENC_TEST_NATIVE
@@ -121,7 +115,7 @@ extern int uvc_encode_init(struct uvc_encode *e, int width, int height, int fcc,
 #define MPP_FRC_WAIT_COUNT_OFFSET 5 // bit rate control is too low to increase this
 
 //***************ROI*********************//
-#define MPP_ENC_ROI_ENABLE 1
+#define MPP_ENC_ROI_ENABLE 0
 #define UPALIGNTO(value, align) ((value + align - 1) & (~(align - 1)))
 #define UPALIGNTO16(value) UPALIGNTO(value, 16)
 #define VALUE_SCOPE_CHECK(X, MIN, MAX) assert((X >= MIN) && (X <= MAX))

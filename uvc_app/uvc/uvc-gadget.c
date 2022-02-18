@@ -57,9 +57,6 @@
 #include "camera_pu_control.h"
 #include "camera_control.h"
 #endif
-#if USE_RK_AISERVER
-#include "uvc_ipc_ext.h"
-#endif
 extern void camera_control_set_eptz(int val);
 extern void camera_control_set_zoom(int val);
 
@@ -4013,32 +4010,6 @@ uvc_events_process_control_data(struct uvc_device *dev,
     LOG_DEBUG("Control Request data phase (cs %02x  data %d entity %02x)\n", cs, *val, entity_id);
     return 0;
 }
-#if USE_RK_AISERVER
-void uvc_enc_format_to_ipc_enc_type(unsigned int fcc, struct CAMERA_INFO *camera_info)
-{
-    switch (fcc) {
-        case V4L2_PIX_FMT_YUYV:
-        case V4L2_PIX_FMT_NV12:
-            camera_info->encode_type = UVC_IPC_ENC_YUV;
-            break;
-        case V4L2_PIX_FMT_MJPEG:
-            if (camera_info->height > 1440)
-                camera_info->encode_type = UVC_IPC_ENC_MJPEG_LOW_LATENCY;
-            else
-                camera_info->encode_type = UVC_IPC_ENC_MJPEG_NORMAL;
-            break;
-        case V4L2_PIX_FMT_H264:
-            camera_info->encode_type = UVC_IPC_ENC_H264;
-            break;
-        case V4L2_PIX_FMT_H265:
-            camera_info->encode_type = UVC_IPC_ENC_H265;
-            break;
-        default:
-            LOG_ERROR("no such fcc = %d\n", fcc);
-            break;
-    }
-}
-#endif
 
 static int
 uvc_events_process_data(struct uvc_device *dev, struct uvc_request_data *data)
@@ -4102,65 +4073,8 @@ uvc_events_process_data(struct uvc_device *dev, struct uvc_request_data *data)
 
     dev->fps = 10000000 / target->dwFrameInterval;
 
-#if USE_RK_AISERVER
-    int need_full_range = 1;
-    char *full_range = getenv("ENABLE_FULL_RANGE");
-    if (full_range)
-    {
-        need_full_range = atoi(full_range);
-        LOG_INFO("uvc full_range use env setting:%d \n", need_full_range);
-    }
-    struct CAMERA_INFO camera_info;
-    camera_info.width = dev->width;
-    camera_info.height = dev->height;
-    camera_info.vir_width = dev->width;
-    camera_info.vir_height = dev->height;
-    camera_info.buf_size = dev->width * dev->height * 2;
-    camera_info.range = need_full_range;
-    camera_info.uvc_fps_set = dev->fps;
-    uvc_enc_format_to_ipc_enc_type(dev->fcc, &camera_info);
-    uvc_ipc_event(UVC_IPC_EVENT_CONFIG_CAMERA, (void *)&camera_info);
-#endif
-
     if (dev->control == UVC_VS_COMMIT_CONTROL)
     {
-#if USE_RK_AISERVER
-        int needEPTZ = 0;
-        char *enableEptz = getenv("ENABLE_EPTZ");
-        LOG_DEBUG("enableEptz=%s", enableEptz);
-        if (enableEptz)
-        {
-            LOG_INFO("%s :uvc eptz use evn setting \n", __FUNCTION__);
-            needEPTZ = atoi(enableEptz);
-        } else if (dev->eptz_flag) {
-            LOG_INFO("uvc eptz use xu setting:%d\n", dev->eptz_flag);
-            needEPTZ = 1;
-        }
-        int need_full_range = 1;
-        char *full_range = getenv("ENABLE_FULL_RANGE");
-        if (full_range)
-        {
-            need_full_range = atoi(full_range);
-            LOG_INFO("uvc full_range use env setting:%d \n", need_full_range);
-        }
-#ifndef USE_ARM64
-        if (dev->width == 2560 && dev->height == 1440) {
-            int needBYPASS = 1;
-            dev->need_bypass = 1;
-            uvc_ipc_event(UVC_IPC_EVENT_ENABLE_BYPASS, (void *)&needBYPASS);
-        } else if (dev->need_bypass){
-            int needBYPASS = 0;
-            dev->need_bypass = 0;
-            uvc_ipc_event(UVC_IPC_EVENT_ENABLE_BYPASS, (void *)&needBYPASS);
-        }
-#endif
-        if (needEPTZ)
-            uvc_ipc_event(UVC_IPC_EVENT_ENABLE_ETPTZ, (void *)&needEPTZ);
-        uvc_ipc_event(UVC_IPC_EVENT_START, NULL); //after the camera config
-        //int val = 12; // for test
-        //uvc_ipc_event(UVC_IPC_EVENT_SET_ZOOM, (void *)&val);                   // for test
-#endif
-
         if (uvc_video_get_uvc_process(dev->video_id))
             return 0;
         /*
@@ -4297,10 +4211,6 @@ uvc_events_process(struct uvc_device *dev)
 
     case UVC_EVENT_STREAMOFF:
         LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
-#if USE_RK_AISERVER
-        uvc_ipc_event(UVC_IPC_EVENT_STOP, NULL);
-        //sleep(1); //make sure rkispp deint
-#endif
         /* Stop V4L2 streaming... */
         if (!dev->run_standalone && dev->vdev->is_streaming)
         {
@@ -4821,11 +4731,7 @@ uvc_gadget_main(struct uvc_function_config *fc)
            LOG_ERROR("app quit=%d...\n",app_quit);
            if(3 == app_quit) {
                uvc_control_inbuf_deinit();
-#if USE_RK_AISERVER
-               uvc_ipc_reconnect();
-#else
                break;
-#endif
                app_quit = 0;
            } else
              break;
@@ -4867,9 +4773,6 @@ uvc_gadget_main(struct uvc_function_config *fc)
     //join mpp thread
     uvc_control_exit();
     uvc_buffer_deinit(id);
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_STOP, NULL);
-#endif
     set_uvc_control_restart();
 
     LOG_INFO("uvc_gadget_main exit");

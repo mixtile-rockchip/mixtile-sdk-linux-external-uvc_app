@@ -286,15 +286,11 @@ bool uvc_encode_process(struct uvc_encode *e, void *virt, struct MPP_ENC_INFO *i
                    clock_gettime(CLOCK_MONOTONIC, &now_tm);
                    now_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
                    use_time_us = now_time_us - buffer->pts;
-#if USE_RK_AISERVER
-                   LOG_INFO("isp->aiserver->ipc->mpp_get_buf latency time:%d us, %d ms\n", use_time_us, use_time_us / 1000);
-#endif
+
 #if USE_ROCKIT
                    LOG_INFO("isp->rockit->uvc->mpp_get_buf latency time:%d us, %d ms\n", use_time_us, use_time_us / 1000);
 #endif
-#if USE_RKMEDIA
-                   LOG_INFO("isp->rkmedia->uvc->mpp_get_buf latency time:%d us, %d ms\n", use_time_us, use_time_us / 1000);
-#endif
+
                }
 #endif
 #if MPP_ENC_OSD_ENABLE

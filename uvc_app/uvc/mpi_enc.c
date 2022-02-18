@@ -855,15 +855,11 @@ static MPP_RET test_mpp_run(MpiEncTestData *p, MPP_ENC_INFO_DEF *info)
     if (!access(UVC_DYNAMIC_DEBUG_USE_TIME_CHECK, 0))
     {
         use_time_us = now_time_us - uvc_buf->pts;
-#if USE_RK_AISERVER
-        LOG_INFO("isp->aiserver->ipc->mpp_get_buf seq:%d latency time:%d us, %d ms\n", uvc_buf->seq, use_time_us, use_time_us / 1000);
-#endif
+
 #if USE_ROCKIT
         LOG_INFO("isp->rockit->uvc->mpp_get_buf seq:%d latency time:%d us, %d ms\n", uvc_buf->seq, use_time_us, use_time_us / 1000);
 #endif
-#if USE_RKMEDIA
-        LOG_INFO("isp->rkmedia->uvc->mpp_get_buf seq:%d latency time:%d us, %d ms\n", uvc_buf->seq, use_time_us, use_time_us / 1000);
-#endif
+
     }
 #endif
 
@@ -1130,16 +1126,9 @@ static MPP_RET test_mpp_run(MpiEncTestData *p, MPP_ENC_INFO_DEF *info)
             {
                 LOG_INFO("mpp_enc+getbuf time:%d ms, try_count:%d \n",
                           p->common_cfg.enc_time, p->common_cfg.try_count);
-#if USE_RK_AISERVER
-                LOG_INFO("isp->aiserver->ipc->mpp_enc_ok latency time:%d us, %d ms\n",
-                          use_time_us, use_time_us / 1000);
-#endif
+
 #if USE_ROCKIT
                 LOG_INFO("isp->rockit->uvc->mpp_enc_ok latency time:%d us, %d ms\n",
-                          use_time_us, use_time_us / 1000);
-#endif
-#if USE_RKMEDIA
-                LOG_INFO("isp->rkmedia->uvc->mpp_enc_ok latency time:%d us, %d ms\n",
                           use_time_us, use_time_us / 1000);
 #endif
             }

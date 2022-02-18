@@ -56,19 +56,6 @@
 #include <list>
 
 #include "uvc_log.h"
-#if EPTZ_ENABLE
-#include "eptz_control.h"
-#endif
-
-#if USE_RKMEDIA
-#include <easymedia/buffer.h>
-#include <easymedia/key_string.h>
-#include <easymedia/media_config.h>
-#include <easymedia/utils.h>
-
-#include <easymedia/flow.h>
-
-#endif
 
 #if USE_ROCKIT
 #include <rockit/rt_header.h>
@@ -87,10 +74,6 @@ extern void uvc_read_camera_buffer(void *cam_buf, struct MPP_ENC_INFO *info,
 }
 #endif
 
-#if USE_RK_AISERVER
-#include "uvc_ipc_ext.h"
-#include "uvc_data.pb.h"
-#endif
 struct Camera_Stream
 {
     int width;
@@ -104,58 +87,10 @@ struct Camera_Stream
     RTUVCGraph *uvc_graph;
     volatile int pthread_run;
 #endif
-#if USE_RKMEDIA
-    std::shared_ptr<easymedia::Flow> input;
-    std::shared_ptr<easymedia::Flow> uvc_flow;
-    volatile int pthread_run;
-    RK_U32 uvc_flow_output;
-#endif
+
     pthread_t record_id;
     int deviceid;
 };
-
-#if USE_RKMEDIA
-static bool do_uvc(easymedia::Flow *f,
-                   easymedia::MediaBufferVector &input_vector);
-class UVCJoinFlow : public easymedia::Flow
-{
-public:
-    UVCJoinFlow(uint32_t id);
-    virtual ~UVCJoinFlow()
-    {
-        StopAllThread();
-    }
-
-private:
-    uint32_t id;
-    friend bool do_uvc(easymedia::Flow *f,
-                       easymedia::MediaBufferVector &input_vector);
-};
-
-UVCJoinFlow::UVCJoinFlow(uint32_t id)
-    : id(20)
-{
-    easymedia::SlotMap sm;
-    sm.thread_model = easymedia::Model::ASYNCCOMMON;
-    sm.mode_when_full = easymedia::InputMode::DROPFRONT;
-    sm.input_slots.push_back(0);
-    sm.input_maxcachenum.push_back(2);
-    sm.fetch_block.push_back(true);
-    if (true)
-    {
-        sm.input_slots.push_back(1);
-        sm.input_maxcachenum.push_back(1);
-        sm.fetch_block.push_back(false);
-    }
-    sm.process = do_uvc;
-    if (!InstallSlotMap(sm, "uvc_extract", -1))
-    {
-        LOG_ERROR( "Fail to InstallSlotMap, %s\n", "uvc_join");
-        SetError(-EINVAL);
-        return;
-    }
-}
-#endif
 
 #define RT_ALIGN(x, a)  (((x) + (a) - 1) & ~((a) - 1))
 
@@ -163,82 +98,8 @@ static struct Camera_Stream *stream_list = NULL;
 static pthread_rwlock_t notelock = PTHREAD_RWLOCK_INITIALIZER;
 static std::list<pthread_t> record_id_list;
 
-#if USE_RKMEDIA
-bool do_uvc(easymedia::Flow *f, easymedia::MediaBufferVector &input_vector)
-{
-    UVCJoinFlow *flow = (UVCJoinFlow *)f;
-    auto img_buf = input_vector[0];
-    if (!img_buf || img_buf->GetType() != Type::Image)
-        return false;
 
-    auto img = std::static_pointer_cast<easymedia::ImageBuffer>(img_buf);
-    struct MPP_ENC_INFO info;
-    info.fd = img_buf->GetFD();
-    info.size = img_buf->GetValidSize();
-#if UVC_DYNAMIC_DEBUG_USE_TIME
-    if (uvc_debug_info.first_frm || !access(UVC_DYNAMIC_DEBUG_USE_TIME_CHECK, 0))
-    {
-        int32_t use_time_us, now_time_us;
-        info.pts =img_buf->GetUSTimeStamp();
-        uvc_debug_info.first_frm = false;
-        struct timespec now_tm = {0, 0};
-        clock_gettime(CLOCK_MONOTONIC, &now_tm);
-        now_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000;
-        use_time_us = now_time_us - info.pts;
-        LOG_INFO("isp->rkmedia->uvc latency time:%d us, %d ms\n", use_time_us, use_time_us / 1000);
-        if (uvc_debug_info.first_frm)
-        {
-            use_time_us = now_time_us - uvc_debug_info.stream_on_pts;
-            LOG_INFO("streamon->isp->rkmedia->uvc latency time:%d us, %d ms\n", use_time_us, use_time_us / 1000);
-        }
-    }
-#endif
-
-
-#if UVC_DYNAMIC_DEBUG_FPS
-    if (!access(UVC_DYNAMIC_DEBUG_ISP_FPS_CHECK, 0))
-    {
-        uvc_debug_info.debug_isp_fps = true;
-    }
-    else if (!access(UVC_DYNAMIC_DEBUG_IPC_FPS_CHECK, 0))
-    {
-        uvc_debug_info.debug_ipc_fps = true;
-        uvc_debug_info.debug_isp_fps = false;
-    }
-    else
-    {
-        uvc_debug_info.debug_isp_fps = false;
-        uvc_debug_info.debug_ipc_fps = false;
-    }
-    if (uvc_debug_info.debug_isp_fps || uvc_debug_info.debug_ipc_fps)
-    {
-        ++uvc_debug_info.isp_frm;
-        if (uvc_debug_info.isp_frm == 100)
-        {
-            struct timeval now_time;
-            gettimeofday(&now_time, NULL);
-            int64_t use_timems = (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
-                                 (uvc_debug_info.enter_time.tv_sec * 1000 +
-                                  uvc_debug_info.enter_time.tv_usec / 1000);
-            uvc_debug_info.enter_time.tv_sec = now_time.tv_sec;
-            uvc_debug_info.enter_time.tv_usec = now_time.tv_usec;
-            uvc_debug_info.fps = (1000.0 * uvc_debug_info.isp_frm) / use_timems;
-            uvc_debug_info.isp_frm = 0;
-            LOG_INFO("%s fps:%0.1f\n", uvc_debug_info.debug_isp_fps ? "isp" : "ipc", uvc_debug_info.fps);
-        }
-    }
-
-    if (!uvc_debug_info.debug_isp_fps)
-#endif
-    {
-        uvc_read_camera_buffer(img_buf->GetPtr(), &info,
-                               NULL, 0);
-    }
-    return true;
-}
-#endif
-
-#if (USE_RKMEDIA || USE_ROCKIT)
+#if (USE_ROCKIT)
 static void camera_control_wait(struct Camera_Stream *stream)
 {
     pthread_mutex_lock(&stream->record_mutex);
@@ -327,7 +188,7 @@ void video_record_signal(struct Camera_Stream *stream)
     stream->uvc_graph->closeUVC();
     LOG_INFO("closeUVC ok\n");
 #endif
-#if USE_ROCKIT || USE_RKMEDIA
+#if USE_ROCKIT
     stream->pthread_run = 0;
     pthread_cond_signal(&stream->record_cond);
 #endif
@@ -348,43 +209,7 @@ static void *uvc_camera(void *arg)
 {
     struct Camera_Stream *stream = (struct Camera_Stream *)arg;
     prctl(PR_SET_NAME, "uvc_camera", 0, 0, 0);
-#if 0
-#if USE_RK_AISERVER
-    int needEPTZ = 0;
-    int eptzWidth = 0;
-    int eptzHeight = 0;
-    char *enableEptz = getenv("ENABLE_EPTZ");
-    LOG_INFO("enableEptz=%s", enableEptz);
-    if (enableEptz)
-    {
-        LOG_INFO("%s :uvc eptz use evn setting \n", __FUNCTION__);
-        needEPTZ = atoi(enableEptz);
-    }
-    int need_full_range = 1;
-    char *full_range = getenv("ENABLE_FULL_RANGE");
-    if (full_range)
-    {
-        need_full_range = atoi(full_range);
-        LOG_INFO("uvc full_range use env setting:%d \n", need_full_range);
-    }
 
-    if (needEPTZ)
-        uvc_ipc_event(UVC_IPC_EVENT_ENABLE_ETPTZ, (void *)&needEPTZ);
-
-    CAMERA_INFO camera_info;
-    camera_info.width = stream->width;
-    camera_info.height = stream->height;
-    camera_info.vir_width = stream->width;
-    camera_info.vir_height = stream->height;
-    camera_info.buf_size = stream->width * stream->height * 2;
-    camera_info.range = need_full_range;
-
-    uvc_ipc_event(UVC_IPC_EVENT_CONFIG_CAMERA, (void *)&camera_info);
-    uvc_ipc_event(UVC_IPC_EVENT_START, NULL); //after the camera config
-    //int val = 12; // for test
-    //uvc_ipc_event(UVC_IPC_EVENT_SET_ZOOM, (void *)&val);       // for test
-#endif
-#else
 #if USE_ROCKIT
     int needEPTZ = 0;
     int eptzWidth = 0;
@@ -461,7 +286,6 @@ static void *uvc_camera(void *arg)
     }
     goto record_exit;
 #endif
-#if USE_RKMEDIA
     int needEPTZ = 0;
     int eptz_width = 0;
     int eptz_height = 0;
@@ -658,62 +482,13 @@ static void *uvc_camera(void *arg)
     }
     goto record_exit;
 #endif
-#endif
+
 record_exit:
     LOG_INFO("%s exit\n", __func__);
     pthread_rwlock_wrlock(&notelock);
     //system("killall -9 mediaserver");
     //usleep(500000);//rkisp requst the stream without init aiq close first!
-#if USE_RKMEDIA
-    if (stream->uvc_flow_output) {
-        if (stream->input) {
-            if (video_save_flow)
-                stream->input->RemoveDownFlow(video_save_flow);
-            stream->input.reset();
-        }
-        if (video_save_flow)
-            video_save_flow.reset();
-    }
-    if (stream->input)
-    {
-        if (stream->uvc_flow) {
-          if (needRGA) {
-            stream->input->RemoveDownFlow(video_rga_flow);
-            stream->input.reset();
-            video_rga_flow->RemoveDownFlow(stream->uvc_flow);
-            video_rga_flow.reset();
-          } else if (needEPTZ){
-            #if EPTZ_ENABLE
-            if(eptz_source){
-                if(rknn)
-                  eptz_source->RemoveDownFlow(rknn);
-              eptz_source.reset();
-            }
-            if(rknn)
-              rknn.reset();
-            if(dclip)
-              stream->input->RemoveDownFlow(dclip);
-            stream->input.reset();
-            if(dclip){
-              dclip->RemoveDownFlow(stream->uvc_flow);
-              dclip.reset();
-            }
-            #endif
-          } else {
-            #if EPTZ_ENABLE
-            stream->input->RemoveDownFlow(zoom);
-            stream->input.reset();
-            zoom->RemoveDownFlow(stream->uvc_flow);
-            zoom.reset();
-            #else
-            stream->input->RemoveDownFlow(stream->uvc_flow);
-            stream->input.reset();
-            #endif
-          }
-        }
-        stream->uvc_flow.reset();
-    }
-#endif
+
 #if USE_ROCKIT
     if (stream->uvc_graph) {
         delete(stream->uvc_graph);
@@ -758,11 +533,6 @@ extern "C" int camera_control_start(int id, int width, int height, int fps, int 
     stream->pthread_run = 1;
 #endif
 
-#if USE_RKMEDIA
-    stream->pthread_run = 1;
-    stream->input = NULL;
-    stream->uvc_flow = NULL;
-#endif
     stream->fps = fps;
     stream->width = width;
     stream->height = height;
@@ -789,22 +559,10 @@ addvideo_exit:
 
     if (stream)
     {
-#if USE_RKMEDIA
-        if (stream->input)
-        {
-            if (stream->uvc_flow)
-                stream->input->RemoveDownFlow(stream->uvc_flow);
-            stream->input.reset();
-        }
-        if (stream->uvc_flow)
-            stream->uvc_flow.reset();
-#endif
+
         pthread_mutex_destroy(&stream->record_mutex);
         pthread_cond_destroy(&stream->record_cond);
-#if USE_RKMEDIA
-        stream->input = NULL;
-        stream->uvc_flow = NULL;
-#endif
+
         free(stream);
         stream = NULL;
     }
@@ -849,9 +607,6 @@ extern "C" void camera_control_set_eptz(int val){
        val = 1;
      else
        val = 0;
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_ENABLE_ETPTZ, (void *)&val);
-#endif
 
 #if USE_ROCKIT
     if (stream_list) {
@@ -871,14 +626,9 @@ extern "C" void camera_control_set_zoom(int val)
            stream_list->uvc_graph->setZoom((float)val/10);
        }
     }
-#else
-    #if EPTZ_ENABLE
-    set_zoom((float)val/10);
-    #endif
+
 #endif
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_SET_ZOOM, (void *)&val);
-#endif
+
 }
 
 extern "C" void camera_control_set_pan(int val)
@@ -890,9 +640,6 @@ extern "C" void camera_control_set_pan(int val)
             stream_list->uvc_graph->setEptz(RT_EPTZ_PAN, val);
         }
     }
-#endif
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_SET_EPTZ_PAN, (void *)&val);
 #endif
 
 }
@@ -906,9 +653,6 @@ extern "C" void camera_control_set_tilt(int val)
             stream_list->uvc_graph->setEptz(RT_EPTZ_TILT, val);
         }
     }
-#endif
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_SET_EPTZ_TILT, (void *)&val);
 #endif
 
 }
