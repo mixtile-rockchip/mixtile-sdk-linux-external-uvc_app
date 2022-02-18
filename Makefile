@@ -18,16 +18,16 @@ PKG_BUILD ?= build
 #
 ifeq ($(RK_APP_CHIP), rk3588)
 	ifeq ($(RK_APP_UVC_TYPE), UVC)
-		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_RK3588=ON
+		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
         else ifeq ($(RK_APP_UVC_TYPE), MULTI_UVC)
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_RK3588_MULTI_UVC=ON
+                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
         else ifeq ($(RK_APP_UVC_TYPE), UVC_TEST)
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_RK3588_UVC_TEST=ON
+                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
         else
-                echo "RK_APP_UVC_TYPE unknow";
-	endif
+             $(info ### unkonw RK_APP_UVC_TYPE)
+        endif
 else
-	echo "RK_APP_CHIP unknow";
+        $(info ### unknow RK_APP_CHIP)
 endif
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
