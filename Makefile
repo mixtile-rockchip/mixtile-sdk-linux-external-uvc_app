@@ -17,14 +17,14 @@ PKG_BUILD ?= build
 # PKG_CONF_OPTS += -DCMAKE_VERBOSE_MAKEFILE=ON
 #
 ifeq ($(RK_APP_CHIP), rk3588)
-	ifeq ($(RK_APP_UVC_TYPE), UVC)
+	ifeq ($(RK_APP_TYPE), UVC)
 		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
-        else ifeq ($(RK_APP_UVC_TYPE), MULTI_UVC)
+        else ifeq ($(RK_APP_TYPE), MULTI_UVC)
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
-        else ifeq ($(RK_APP_UVC_TYPE), UVC_TEST)
+        else ifeq ($(RK_APP_TYPE), UVC_TEST)
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
         else
-             $(info ### unkonw RK_APP_UVC_TYPE)
+             $(info ### disable make uvc demo)
         endif
 else
         $(info ### unknow RK_APP_CHIP)
@@ -52,9 +52,9 @@ PKG_CONF_OPTS += -DCMAKE_C_FLAGS="$(RK_APP_CFLAGS) $(RK_APP_LDFLAGS) $(RK_APP_OP
 PKG_CONF_OPTS += -DUVC_APP_CROSS_COMPILE="$(RK_APP_CROSS)"
 
 # define project/cfg/BoardConfig*.mk
-ifneq ($(findstring $(RK_APP_UVC_TYPE),UVC UVC_TEST MULTI_UVC),)
+ifneq ($(findstring $(RK_APP_TYPE),UVC UVC_TEST MULTI_UVC),)
 PKG_TARGET := uvc_app-build
-$(info ** $(PKG_NAME) build $(RK_APP_UVC_TYPE) **)
+$(info ** $(PKG_NAME) build $(RK_APP_TYPE) **)
 endif
 
 ifeq ($(PKG_BIN),)
@@ -66,7 +66,7 @@ all: $(PKG_TARGET)
 
 uvc_app-build:
 	@echo "RK_APP_CHIP is $(RK_APP_CHIP)"
-	@echo "RK_APP_UVC_TYPE is $(RK_APP_UVC_TYPE)"
+	@echo "RK_APP_TYPE is $(RK_APP_TYPE)"
 	rm -rf $(PKG_BIN) $(PKG_BUILD); \
 	mkdir -p $(PKG_BIN);
 	mkdir -p $(PKG_BUILD);
