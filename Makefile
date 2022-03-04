@@ -43,15 +43,15 @@ endif
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
 				-I $(RK_APP_MEDIA_INCLUDE_PATH)/libdrm \
-
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI2 \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/algos \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/common \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/xcore \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/iq_parser \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/iq_parser_v2 \
-#				-I $(RK_APP_MEDIA_INCLUDE_PATH)/easymedia 
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI2 \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/algos \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/common \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/xcore \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/iq_parser \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/iq_parser_v2 \
+				-I $(RK_APP_MEDIA_INCLUDE_PATH)/easymedia
 
 
 RK_APP_LDFLAGS = -L $(RK_APP_MEDIA_LIBS_PATH)

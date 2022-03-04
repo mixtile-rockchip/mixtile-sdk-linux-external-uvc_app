@@ -7,7 +7,20 @@ include(FindPkgConfig)
 
 include_directories(uvc)
 include_directories(uvc/cJSON)
-include_directories(${PROJECT_SOURCE_DIR}/include)
+include_directories(isp)
+include_directories(param)
+include_directories(${PROJECT_SOURCE_DIR}/include
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/uAPI
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/uAPI2
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/algos
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/common
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/xcore
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/iq_parser
+                                        ${CMAKE_SYSROOT}/usr/include/rkaiq/iq_parser_v2
+                                        ${CMAKE_SYSROOT}/usr/include/libdrm
+                                        )
+
 
 set(LIB_SOURCE
     uvc/uvc-gadget.c
@@ -25,6 +38,10 @@ set(LIB_SOURCE
     uvc/camera_control.cpp
     uvc/camera_pu_control.cpp
     uvc/cJSON/cJSON.c
+    isp/isp.c
+    param/dictionary.c
+    param/iniparser.c
+    param/param.c
 )
 
 set(SOURCE
@@ -37,12 +54,14 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     drm
     rt
     rga
+    rkaiq
 )
 
 set(RK_MPI_UVC_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
 )
 
+link_directories(${PROJECT_SOURCE_DIR}/lib/arm-rockchip830-linux-uclibcgnueabihf)
 add_definitions(-fno-rtti)
 SET(RK_MPI_UVC_DEPENDENT_LIBS
     ${RK_MPI_UVC_DEPENDENT_LIBS}
@@ -57,6 +76,7 @@ install(DIRECTORY ./uvc DESTINATION include
 
 install(TARGETS rk_mpi_uvc DESTINATION bin)
 install(FILES uvc_mpi_cfg.conf DESTINATION share)
+install(FILES rkuvc.ini DESTINATION share)
 install(DIRECTORY . DESTINATION bin
         FILES_MATCHING PATTERN "*.sh"
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
