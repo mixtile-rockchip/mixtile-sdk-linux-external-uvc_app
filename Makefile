@@ -26,13 +26,23 @@ ifeq ($(RK_APP_CHIP), rk3588)
         else
              $(info ### disable make uvc demo)
         endif
-else
+else ifeq ($(RK_APP_CHIP), rv1106)
+	ifeq ($(RK_APP_TYPE), UVC)
+		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
+        else ifeq ($(RK_APP_TYPE), MULTI_UVC)
+                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
+        else ifeq ($(RK_APP_TYPE), UVC_TEST)
+                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
+        else
+             $(info ### disable make uvc demo)
+        endif
+else 
         $(info ### unknow RK_APP_CHIP)
 endif
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
 				-I $(RK_APP_MEDIA_INCLUDE_PATH)/libdrm \
-				
+
 #				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI \
 #				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/uAPI2 \
 #				-I $(RK_APP_MEDIA_INCLUDE_PATH)/rkaiq/algos \

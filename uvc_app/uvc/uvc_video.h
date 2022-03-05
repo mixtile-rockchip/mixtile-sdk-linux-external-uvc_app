@@ -37,39 +37,35 @@
 extern "C" {
 #endif
 
+#include "uvc-gadget.h"
+#include <linux/videodev2.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <unistd.h>
-#include <linux/videodev2.h>
-#include "uvc-gadget.h"
 
-#define V4L2_PIX_FMT_H265     v4l2_fourcc('H', '2', '6', '5') /* H265 with start codes */
+#define V4L2_PIX_FMT_H265                                                      \
+  v4l2_fourcc('H', '2', '6', '5') /* H265 with start codes */
 
-#define UVC_BUFFER_NUM 3 //use mjpeg_fps can set 4
 #define YUYV_AS_RAW 0
 
-#define UVC_DYNAMIC_DEBUG_USE_TIME 1 //release version can set to 0
+#define UVC_DYNAMIC_DEBUG_USE_TIME 1 // release version can set to 0
 #define UVC_DYNAMIC_DEBUG_USE_TIME_CHECK "/tmp/uvc_use_time"
 
-#define UVC_DYNAMIC_DEBUG_FPS 1 //release version can set to 0
+#define UVC_DYNAMIC_DEBUG_FPS 1 // release version can set to 0
 #define UVC_DYNAMIC_DEBUG_ISP_FPS_CHECK "/tmp/uvc_isp_fps"
 #define UVC_DYNAMIC_DEBUG_IPC_FPS_CHECK "/tmp/uvc_ipc_fps"
 
-#define UVC_SEND_BUF_WHEN_ENC_READY 1
-
-
 #if UVC_DYNAMIC_DEBUG_FPS
-struct uvc_debug_info_def
-{
-    bool first_frm;
-    bool debug_isp_fps;
-    bool debug_ipc_fps;
-    float fps;
-    int ipc_frm;
-    int isp_frm;
-    struct timeval enter_time;
-    unsigned int stream_on_pts;
+struct uvc_debug_info_def {
+  bool first_frm;
+  bool debug_isp_fps;
+  bool debug_ipc_fps;
+  float fps;
+  int ipc_frm;
+  int isp_frm;
+  struct timeval enter_time;
+  unsigned int stream_on_pts;
 };
 
 extern struct uvc_debug_info_def uvc_debug_info;
@@ -77,51 +73,43 @@ extern struct uvc_debug_info_def uvc_debug_info;
 
 struct uvc_device;
 
-struct uvc_buffer
-{
-    void *buffer;
-    size_t size; // encode out size
-    size_t total_size;
-    int width;
-    int height;
-    int video_id;
-
-    size_t drm_buf_size;
-    int fd; // for packet buf fd
-    unsigned int handle; // for drm handle
-
-    int v4l2_fd;
-    bool abandon;
-    unsigned int pts;
-    int frame_count;
-    unsigned int seq;
+struct uvc_buffer {
+  void *buffer;
+  size_t size; // encode out size
+  size_t total_size;
+  int width;
+  int height;
+  int video_id;
+  int fd;
+  unsigned int pts;
+  unsigned int seq;
+  int index;
+  void *frame;
 };
 
-struct uvc_user
-{
-    unsigned int width;
-    unsigned int height;
-    bool run;
-    unsigned int fcc;
+struct uvc_user {
+  unsigned int width;
+  unsigned int height;
+  bool run;
+  unsigned int fcc;
 };
 
-struct uvc_video
-{
-    int id;
-    bool uvc_process;
-    pthread_t uvc_pid;
-    struct video_uvc *uvc;
-    pthread_mutex_t buffer_mutex;
-    pthread_mutex_t user_mutex;
-    struct uvc_user uvc_user;
-    int idle_cnt;
-    struct uvc_buffer *buffer_s;
-    int drm_fd; // drm fd
-    bool can_exit;
-    unsigned int last_pts;
-    unsigned int now_pts;
-    unsigned int last_seq;
-    struct uvc_device *dev;
+struct uvc_video {
+  int id;
+  bool uvc_process;
+  pthread_t uvc_pid;
+  struct video_uvc *uvc;
+  pthread_mutex_t buffer_mutex;
+  pthread_mutex_t user_mutex;
+  struct uvc_user uvc_user;
+  int uvc_buf_cnt;
+  int idle_cnt;
+  int drop_frame_cnt;
+  bool can_exit;
+  unsigned int last_pts;
+  unsigned int now_pts;
+  unsigned int last_seq;
+  struct uvc_device *dev;
 };
 
 int uvc_gadget_pthread_create(struct uvc_function_config *fc);
@@ -135,18 +123,11 @@ int uvc_video_id_get(unsigned int seq);
 void uvc_video_set_uvc_process(int id, bool state);
 bool uvc_video_get_uvc_process(int id);
 
-int uvc_buffer_init(int id);
+int uvc_buffer_init(struct uvc_device *dev);
 void uvc_buffer_deinit(int id);
 bool uvc_buffer_write_enable(int id);
-bool uvc_mpp_buffer_write_enable(int id);
-
-void uvc_buffer_write(unsigned short stamp,
-                      void *extra_data,
-                      size_t extra_size,
-                      void *data,
-                      size_t size,
-                      unsigned int fcc,
-                      int id);
+void uvc_buffer_write(unsigned short stamp, void *extra_data, size_t extra_size,
+                      void *data, size_t size, unsigned int fcc, int id);
 void uvc_set_user_resolution(int width, int height, int id);
 void uvc_get_user_resolution(int *width, int *height, int id);
 bool uvc_get_user_run_state(int id);
@@ -155,16 +136,19 @@ void uvc_set_user_fcc(unsigned int fcc, int id);
 unsigned int uvc_get_user_fcc(int id);
 void uvc_memset_uvc_user(int id);
 pthread_t *uvc_video_get_uvc_pid(int id);
-void uvc_user_fill_buffer(struct uvc_device *dev, struct v4l2_buffer *buf, int id);
-void uvc_buffer_write_set(int id, struct uvc_buffer *buf);
-void uvc_buffer_all_set(int id, struct uvc_buffer *buf);
-struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v, bool init);
-#if UVC_SEND_BUF_WHEN_ENC_READY
-int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf, int index, int len);
-struct uvc_buffer *uvc_user_fill_buffer_init(struct uvc_device *dev);
-#endif
-void uvc_user_set_write_buffer(struct uvc_device *dev, struct v4l2_buffer *buf, int id);
+struct uvc_buffer *uvc_user_fill_buffer(struct uvc_device *dev,
+                                        struct v4l2_buffer *buf, int id);
+struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v,
+                                    bool init);
+int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
+                         int index, int len);
+void uvc_user_release_cache_buffer(struct uvc_device *dev,
+                                   struct v4l2_buffer *buf, int id);
 bool uvc_buffer_read_enable(int id);
+struct uvc_buffer *uvc_buffer_write_get(int id);
+void uvc_buffer_write_set(int id, struct uvc_buffer *buf);
+void uvc_buffer_read_set(int id, struct uvc_buffer *buf);
+void uvc_buffer_cache_set(int id, struct uvc_buffer *buf);
 
 #ifdef __cplusplus
 }

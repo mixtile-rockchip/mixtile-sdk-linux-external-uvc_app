@@ -3,9 +3,13 @@
 start_app()
 {
   rm /etc/init.d/S50usb* -rf
+  echo "##### insmod ko ..."
+  /oem/usr/ko/insmod_ko.sh
   echo "##### start uvc_app ..."
   /oem/usr/bin/usb_config.sh
-  /oem/usr/bin/uvc_app 640 480 &
+  #/oem/usr/bin/uvc_app 640 480 &
+  ifconfig lo 127.0.0.1
+  /oem/usr/bin/rk_mpi_uvc
 }
 
 ulimit -c unlimited

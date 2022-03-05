@@ -34,34 +34,16 @@
 #define __VIDEO_H__
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-#include <mpi_enc.h>
-#include <uvc_control.h>
-#include <uvc_video.h>
+#include <uvc-gadget.h>
 
-    void camera_control_init();
-    void camera_control_deinit();
-    int camera_control_start(int id, int width, int height, int fps, int format, int eptz);
-    int camera_control_stop(int deviceid);
-    void camera_control_set_zoom(int val);
-    void camera_control_set_pan(int val);
-    void camera_control_set_tilt(int val);
-    void camera_control_set_roll(int val);
-    extern void uvc_read_camera_buffer(void *cam_buf, struct MPP_ENC_INFO *info,
-                                            void *extra_data, size_t extra_size);
-    void camera_control_set_eptz(int val);
-
-#define CAMERA_CONTROL_PAN_TILT_ZOOM_DEBUG 1
-#if CAMERA_CONTROL_PAN_TILT_ZOOM_DEBUG
-#define CAMERA_CONTROL_PAN_LEFT_DEBUG_CHECK "/tmp/uvc_pan_left"
-#define CAMERA_CONTROL_PAN_RIGHT_DEBUG_CHECK "/tmp/uvc_pan_right"
-#define CAMERA_CONTROL_PAN_RANDOM_DEBUG_CHECK "/tmp/uvc_pan_random"
-#define CAMERA_CONTROL_TILT_RANDOM_DEBUG_CHECK "/tmp/uvc_tilt_random"
-#define CAMERA_CONTROL_ZOOM_RANDOM_DEBUG_CHECK "/tmp/uvc_zoom_random"
-#endif
+void camera_pu_control_init(int type, int def, int min, int max);
+int camera_pu_control_get(int type, int def);
+int camera_pu_control_set(int type, int value);
+int camera_pu_control_check(int deviceid);
+int check_ispserver_work();
 
 #ifdef __cplusplus
 }

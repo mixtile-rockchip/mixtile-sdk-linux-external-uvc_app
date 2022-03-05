@@ -8,6 +8,7 @@
 #ifdef ENABLE_MINILOGGER
 #include "minilogger/log.h"
 #else
+#include <stdio.h>
 #define minilog_warn(...)
 #define minilog_error(...)
 #define minilog_info(...)
@@ -16,7 +17,7 @@
 #endif
 
 extern int enable_minilog;
-extern int uvc_app_log_level;
+extern int rk_mpi_uvc_log_level;
 
 #define LOG_LEVEL_ERROR 0
 #define LOG_LEVEL_WARN 1
@@ -24,52 +25,52 @@ extern int uvc_app_log_level;
 #define LOG_LEVEL_DEBUG 3
 
 #ifndef LOG_TAG
-#define LOG_TAG "uvc_app"
+#define LOG_TAG "rk_mpi_uvc"
 #endif // LOG_TAG
 
 //#define ENABLE_BUFFER_TIME_DEBUG
 
 #define LOG_INFO(format, ...)                                                  \
   do {                                                                         \
-    if (uvc_app_log_level < LOG_LEVEL_INFO)                                \
+    if (rk_mpi_uvc_log_level < LOG_LEVEL_INFO)                                 \
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_info("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
     else                                                                       \
-      fprintf(stderr, "[%s][%s]:" format, LOG_TAG, __FUNCTION__,               \
+      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
               ##__VA_ARGS__);                                                  \
   } while (0)
 
 #define LOG_WARN(format, ...)                                                  \
   do {                                                                         \
-    if (uvc_app_log_level < LOG_LEVEL_WARN)                                \
+    if (rk_mpi_uvc_log_level < LOG_LEVEL_WARN)                                 \
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_warn("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
     else                                                                       \
-      fprintf(stderr, "[%s][%s]:" format, LOG_TAG, __FUNCTION__,               \
+      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
               ##__VA_ARGS__);                                                  \
   } while (0)
 
 #define LOG_ERROR(format, ...)                                                 \
   do {                                                                         \
-    if (uvc_app_log_level < LOG_LEVEL_ERROR)                               \
+    if (rk_mpi_uvc_log_level < LOG_LEVEL_ERROR)                                \
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_error("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
     else                                                                       \
-      fprintf(stderr, "[%s][%s]:" format, LOG_TAG, __FUNCTION__,               \
+      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
               ##__VA_ARGS__);                                                  \
   } while (0)
 
 #define LOG_DEBUG(format, ...)                                                 \
   do {                                                                         \
-    if (uvc_app_log_level < LOG_LEVEL_DEBUG)                               \
+    if (rk_mpi_uvc_log_level < LOG_LEVEL_DEBUG)                                \
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_debug("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
     else                                                                       \
-      fprintf(stderr, "[%s][%s]:" format, LOG_TAG, __FUNCTION__,               \
+      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
               ##__VA_ARGS__);                                                  \
   } while (0)
 

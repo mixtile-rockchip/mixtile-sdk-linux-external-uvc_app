@@ -33,19 +33,18 @@
 #ifndef __UEVENT_H__
 #define __UEVENT_H__
 
-#include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 struct uevent {
-    const char *action;
-    const char *path;
-    const char *subsystem;
-    const char *usb_state;
-    const char *device_name;
+  const char *action;
+  const char *path;
+  const char *subsystem;
+  const char *usb_state;
+  const char *device_name;
 };
 
 int uevent_monitor_run(uint32_t flags);
 
 #endif
-

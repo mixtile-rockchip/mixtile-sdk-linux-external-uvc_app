@@ -6,3 +6,4 @@
 ##
 
 find . -name "*.c" -o -name "*.h" | xargs clang-format -style=file -i
+find . -name "*.cpp" -o -name "*.h" | xargs clang-format -style=file -i

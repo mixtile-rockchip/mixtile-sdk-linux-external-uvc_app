@@ -30,37 +30,21 @@
  * SOFTWARE.
  */
 
-#ifndef __UVC_ENCODE_H__
-#define __UVC_ENCODE_H__
+#ifndef __UVC_MPI_VENC_H__
+#define __UVC_MPI_VENC_H__
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "rk_mpi_venc.h"
+#include "uvc_mpi_config.h"
 
-#include <stdbool.h>
-#include "mpi_enc.h"
+typedef struct _uvcVencChnCtx {
+  RK_S32 devId;
+  RK_S32 channelId;
+} UVC_VENC_CHN_CTX_S;
 
-struct uvc_encode
-{
-    int width;
-    int height;
-    int video_id;
-    int fcc;
-    unsigned int fps;
-    MpiEncTestCmd mpi_cmd;
-    MpiEncTestData *mpi_data;
-    void *extra_data;
-    size_t extra_size;
-    long long int loss_frm;
-};
+UVC_VENC_CHN_CTX_S uvc_get_venc_chn_ctx(UVC_MPI_CFG uvcCfg);
 
-int uvc_encode_init(struct uvc_encode *e, int width, int height, int fcc, int h265, unsigned int fps);
-void uvc_encode_exit(struct uvc_encode *e);
-void uvc_encode_inbuf_deinit(struct uvc_encode *e);
-bool uvc_encode_process(struct uvc_encode *e, void *virt, struct MPP_ENC_INFO *info);
-
-#ifdef __cplusplus
-}
-#endif
+RK_S32 uvc_venc_config(UVC_MPI_CFG *uvcCfg);
+RK_S32 uvc_venc_start(UVC_MPI_CFG uvcCfg);
+RK_S32 uvc_venc_stop(UVC_MPI_CFG uvcCfg);
 
 #endif

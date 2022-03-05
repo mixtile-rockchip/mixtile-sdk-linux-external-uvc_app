@@ -36,8 +36,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void NV12_to_YUYV(int width, int height, void* src, void* dst);
-void raw16_to_raw8(int width, int height, void* src, void* dst);
+void NV12_to_YUYV(int width, int height, void *src, void *dst);
+void raw16_to_raw8(int width, int height, void *src, void *dst);
 #ifdef __cplusplus
 }
 #endif

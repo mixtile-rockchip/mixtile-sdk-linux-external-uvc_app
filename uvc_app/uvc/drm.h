@@ -31,30 +31,31 @@
  */
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
 enum drm_rockchip_gem_mem_type {
-    /* Physically Continuous memory and used as default. */
-    ROCKCHIP_BO_CONTIG   = 1 << 0,
-    /* cachable mapping. */
-    ROCKCHIP_BO_CACHABLE = 1 << 1,
-    /* write-combine mapping. */
-    ROCKCHIP_BO_WC       = 1 << 2,
-    ROCKCHIP_BO_SECURE   = 1 << 3,
-    ROCKCHIP_BO_MASK     = ROCKCHIP_BO_CONTIG | ROCKCHIP_BO_CACHABLE | ROCKCHIP_BO_WC
+  /* Physically Continuous memory and used as default. */
+  ROCKCHIP_BO_CONTIG = 1 << 0,
+  /* cachable mapping. */
+  ROCKCHIP_BO_CACHABLE = 1 << 1,
+  /* write-combine mapping. */
+  ROCKCHIP_BO_WC = 1 << 2,
+  ROCKCHIP_BO_SECURE = 1 << 3,
+  ROCKCHIP_BO_MASK = ROCKCHIP_BO_CONTIG | ROCKCHIP_BO_CACHABLE | ROCKCHIP_BO_WC
 };
 
 int drm_open(void);
 void drm_close(int fd);
-int drm_alloc(int fd, size_t len, size_t align, unsigned int *handle, unsigned int flags);
+int drm_alloc(int fd, size_t len, size_t align, unsigned int *handle,
+              unsigned int flags);
 int drm_free(int fd, unsigned int handle);
 void *drm_map_buffer(int fd, unsigned int handle, size_t len);
 void drm_unmap_buffer(void *buf, size_t len);
-int drm_handle_to_fd(int fd, unsigned int handle, int *map_fd, unsigned int flags);
-int drm_get_info_from_name(int fd, unsigned int name, unsigned int *handle, int *size);
-
+int drm_handle_to_fd(int fd, unsigned int handle, int *map_fd,
+                     unsigned int flags);
+int drm_get_info_from_name(int fd, unsigned int name, unsigned int *handle,
+                           int *size);
 
 #ifdef __cplusplus
 }

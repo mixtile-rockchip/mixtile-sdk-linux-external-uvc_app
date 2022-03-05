@@ -2,84 +2,63 @@ cmake_minimum_required(VERSION 2.8.0 FATAL_ERROR)
 set(CMAKE_CXX_STANDARD 11)
 add_definitions(-DDBUG)
 add_definitions(-g)
-PROJECT(uvc_app)
+PROJECT(rk_mpi_uvc)
 include(FindPkgConfig)
 
 include_directories(uvc)
+include_directories(uvc/cJSON)
+include_directories(${PROJECT_SOURCE_DIR}/include)
 
-set(SOURCE
-    main.c
+set(LIB_SOURCE
     uvc/uvc-gadget.c
     uvc/uvc_video.cpp
     uvc/yuv.c
-    uvc/uvc_control.c
-    uvc/uvc_encode.cpp
-    uvc/mpi_enc.c
+    uvc/uvc_control.cpp
+    uvc/uvc_process.cpp
+    uvc/uvc_mpi_config.c
+    uvc/uvc_mpi_venc.cpp
+    uvc/uvc_mpi_vi.cpp
+    uvc/uvc_mpi_vpss.cpp
     uvc/uevent.c
     uvc/drm.c
-    cJSON/cJSON.c
-    uvc/mpp_osd.c
     uvc/uvc_configfs.c
+    uvc/camera_control.cpp
+    uvc/camera_pu_control.cpp
+    uvc/cJSON/cJSON.c
 )
 
-set(UVC_APP_DEPENDENT_LIBS
+set(SOURCE
+    main.c
+    ${LIB_SOURCE}
+)
+
+set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     drm
-    rockchip_mpp
     rt
     rga
 )
 
-set(UVC_APP_INC
+set(RK_MPI_UVC_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
 )
 
 add_definitions(-fno-rtti)
+SET(RK_MPI_UVC_DEPENDENT_LIBS
+    ${RK_MPI_UVC_DEPENDENT_LIBS}
+    rockit
+)
 
-option(DBSERVER_SUPPORT  "enbale dbserver" OFF)
-if (${DBSERVER_SUPPORT})
-    add_definitions(-DDBSERVER_SUPPORT)
-    set(UVC_APP_DEPENDENT_LIBS ${UVC_APP_DEPENDENT_LIBS} IPCProtocol PkgConfig::JSON-C)
-endif()
+ADD_EXECUTABLE(rk_mpi_uvc ${SOURCE})
+target_link_libraries(rk_mpi_uvc ${RK_MPI_UVC_DEPENDENT_LIBS})
 
-option(ENABLE_MINILOGGER  "enbale minilogger" OFF)
-if (${ENABLE_MINILOGGER})
-    find_package(MiniLogger REQUIRED)
-    add_definitions(-DENABLE_MINILOGGER)
-    set(UVC_APP_DEPENDENT_LIBS ${UVC_APP_DEPENDENT_LIBS} MiniLogger::MiniLogger) 
-endif()
+install(DIRECTORY ./uvc DESTINATION include
+        FILES_MATCHING PATTERN "*.h")
 
-option(COMPILES_CAMERA "compile with rkaiq and vi " OFF)
-if(COMPILES_CAMERA)
-	include_directories(process)
-	add_definitions(-DCAMERA_CONTROL)
-	set(SOURCE
-	   ${SOURCE}
-	   process/camera_control.cpp
-	   process/camera_pu_control.cpp
-	   )
-endif()
-
-ADD_EXECUTABLE(uvc_app ${SOURCE})
-target_link_libraries(uvc_app ${UVC_APP_DEPENDENT_LIBS} )
-
-#install(DIRECTORY ./uvc DESTINATION include
-#        FILES_MATCHING PATTERN "*.h")
-
-install(TARGETS uvc_app DESTINATION bin)
-install(FILES usb_config.sh DESTINATION bin
+install(TARGETS rk_mpi_uvc DESTINATION bin)
+install(FILES uvc_mpi_cfg.conf DESTINATION share)
+install(DIRECTORY . DESTINATION bin
+        FILES_MATCHING PATTERN "*.sh"
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-
-install(FILES RkLunch.sh DESTINATION bin
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-        GROUP_READ GROUP_WRITE GROUP_EXECUTE
-        WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-
-install(FILES RkLunch-stop.sh DESTINATION bin
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-        GROUP_READ GROUP_WRITE GROUP_EXECUTE
-        WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-
-install(FILES mpp_enc_cfg.conf DESTINATION bin)

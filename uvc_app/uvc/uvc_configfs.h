@@ -21,9 +21,9 @@ extern "C" {
  * @wMaxPacketSize: Maximum packet size (including the multiplier)
  */
 struct uvc_function_config_endpoint {
-    unsigned int bInterval;
-    unsigned int bMaxBurst;
-    unsigned int wMaxPacketSize;
+  unsigned int bInterval;
+  unsigned int bMaxBurst;
+  unsigned int wMaxPacketSize;
 };
 
 /*
@@ -31,7 +31,7 @@ struct uvc_function_config_endpoint {
  * @bInterfaceNumber: Interface number
  */
 struct uvc_function_config_interface {
-    unsigned int bInterfaceNumber;
+  unsigned int bInterfaceNumber;
 };
 
 /*
@@ -39,7 +39,7 @@ struct uvc_function_config_interface {
  * @intf: Generic interface parameters
  */
 struct uvc_function_config_control {
-    struct uvc_function_config_interface intf;
+  struct uvc_function_config_interface intf;
 };
 
 /*
@@ -51,11 +51,11 @@ struct uvc_function_config_control {
  * @intervals: Array of frame intervals
  */
 struct uvc_function_config_frame {
-    unsigned int index;
-    unsigned int width;
-    unsigned int height;
-    unsigned int num_intervals;
-    unsigned int *intervals;
+  unsigned int index;
+  unsigned int width;
+  unsigned int height;
+  unsigned int num_intervals;
+  unsigned int *intervals;
 };
 
 /*
@@ -67,11 +67,11 @@ struct uvc_function_config_frame {
  * @frames: Array of frame descriptors
  */
 struct uvc_function_config_format {
-    unsigned int index;
-    uint8_t guid[16];
-    unsigned int fcc;
-    unsigned int num_frames;
-    struct uvc_function_config_frame *frames;
+  unsigned int index;
+  uint8_t guid[16];
+  unsigned int fcc;
+  unsigned int num_frames;
+  struct uvc_function_config_frame *frames;
 };
 
 /*
@@ -82,11 +82,11 @@ struct uvc_function_config_format {
  * @formats: Array of format descriptors
  */
 struct uvc_function_config_streaming {
-    struct uvc_function_config_interface intf;
-    struct uvc_function_config_endpoint ep;
+  struct uvc_function_config_interface intf;
+  struct uvc_function_config_endpoint ep;
 
-    unsigned int num_formats;
-    struct uvc_function_config_format *formats;
+  unsigned int num_formats;
+  struct uvc_function_config_format *formats;
 };
 
 /*
@@ -97,14 +97,14 @@ struct uvc_function_config_streaming {
  * @streaming: Streaming interface configuration
  */
 struct uvc_function_config {
-    int video;
-    int video_src;
-    unsigned int index;
-    char *udc;
-    char *dev_name;
+  int video;
+  int video_src;
+  unsigned int index;
+  char *udc;
+  char *dev_name;
 
-    struct uvc_function_config_control control;
-    struct uvc_function_config_streaming streaming;
+  struct uvc_function_config_control control;
+  struct uvc_function_config_streaming streaming;
 };
 
 struct uvc_function_config *configfs_parse_uvc_function(unsigned int index);

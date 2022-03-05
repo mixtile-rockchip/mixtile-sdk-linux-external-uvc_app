@@ -30,24 +30,20 @@
  * SOFTWARE.
  */
 
-#ifndef __VIDEO_H__
-#define __VIDEO_H__
+#ifndef __UVC_MPI_VPSS_H__
+#define __UVC_MPI_VPSS_H__
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#include "uvc_mpi_config.h"
 
-#include <uvc-gadget.h>
+typedef struct _uvcVpssChnCtx {
+  RK_S32 group;
+  RK_S32 channelId;
+} UVC_VPSS_CHN_CTX_S;
 
-    void camera_pu_control_init(int type,int def,int min,int max);
-    int camera_pu_control_get(int type,int def);
-    int camera_pu_control_set(int type,int value);
-    int camera_pu_control_check(int deviceid);
-    int check_ispserver_work();
-
-#ifdef __cplusplus
-}
-#endif
+RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg);
+RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo);
+RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg);
+RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg);
+UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg);
 
 #endif
