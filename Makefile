@@ -16,6 +16,7 @@ PKG_BUILD ?= build
 # debug: build cmake with more message
 # PKG_CONF_OPTS += -DCMAKE_VERBOSE_MAKEFILE=ON
 #
+RK_UVC_APP_CONFIG :=
 ifeq ($(RK_APP_CHIP), rk3588)
 	ifeq ($(RK_APP_TYPE), UVC)
 		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
@@ -62,7 +63,7 @@ PKG_CONF_OPTS += -DCMAKE_C_FLAGS="$(RK_APP_CFLAGS) $(RK_APP_LDFLAGS) $(RK_APP_OP
 PKG_CONF_OPTS += -DUVC_APP_CROSS_COMPILE="$(RK_APP_CROSS)"
 
 # define project/cfg/BoardConfig*.mk
-ifneq ($(findstring $(RK_APP_TYPE),UVC UVC_TEST MULTI_UVC),)
+ifneq ($(RK_UVC_APP_CONFIG),)
 PKG_TARGET := uvc_app-build
 $(info ** $(PKG_NAME) build $(RK_APP_TYPE) **)
 endif
@@ -100,3 +101,14 @@ clean:
 	@rm -rf $(PKG_BIN) $(PKG_BUILD)
 
 distclean: clean
+
+info:
+ifneq ($(RK_UVC_APP_CONFIG),)
+	@echo -e "$(C_YELLOW)-------------------------------------------------------------------------$(C_NORMAL)"
+	@echo -e "RK_APP_TYPE=$(RK_APP_TYPE)"
+	@echo -e "option support as follow:"
+	@echo -e "	UVC"
+	@echo -e "	MULTI_UVC"
+	@echo -e "	UVC_TEST"
+	@echo -e "$(C_YELLOW)-------------------------------------------------------------------------$(C_NORMAL)"
+endif
