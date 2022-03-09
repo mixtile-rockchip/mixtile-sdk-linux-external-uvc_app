@@ -1,27 +1,4 @@
 #!/bin/sh
-rcS()
-{
-	for i in /oem/usr/etc/init.d/S??* ;do
-
-		# Ignore dangling symlinks (if any).
-		[ ! -f "$i" ] && continue
-
-		case "$i" in
-			*.sh)
-				# Source shell script for speed.
-				(
-					trap - INT QUIT TSTP
-					set start
-					. $i
-				)
-				;;
-			*)
-				# No sh extension, so fork subprocess.
-				$i start
-				;;
-		esac
-	done
-}
 post_chk()
 {
 	#TODO: ensure /userdata mount done
@@ -43,8 +20,8 @@ post_chk()
 	if [ -f "$default_ko_dir/insmod_ko.sh" ];then
 		cd $default_ko_dir && sh insmod_ko.sh && cd -
 	fi
-	#ifconfig eth0 up && udhcpc -i eth0 -b || ifconfig eth1 up && udhcpc -i eth1 -b
-	#ifconfig wlan0 up && wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant.conf &
+
+        ifconfig lo 127.0.0.1
 
 	# if /data/rkuvc not exist, cp /usr/share
 	rkuvc_ini=/userdata/rkuvc.ini
@@ -61,20 +38,19 @@ post_chk()
 	fi
 
 	if [ -d "/oem/usr/share/iqfiles" ];then
-		rk_mpi_uvc -a /oem/usr/share/iqfiles&
+		rk_mpi_uvc -a /oem/usr/share/iqfiles &
 	else
-		rk_mpi_uvc
+		rk_mpi_uvc &
 	fi
+        /oem/usr/bin/uac_app &
 }
 start_app()
 {
   rm /etc/init.d/S50usb* -rf
-  echo "##### start uvc_app ..."
-  /oem/usr/bin/usb_config.sh
-  ifconfig lo 127.0.0.1
-  #/oem/usr/bin/uvc_app 640 480 &
+  echo "##### start uvc app ..."
+  /oem/usr/bin/usb_config.sh uac1
+  post_chk &
 }
-#rcS
 ulimit -c unlimited
 echo "/data/core-%p-%e" > /proc/sys/kernel/core_pattern
 
@@ -86,4 +62,3 @@ echo "/data/core-%p-%e" > /proc/sys/kernel/core_pattern
 # echo 1896000 > /sys/devices/system/cpu/cpufreq/policy6/scaling_setspeed
 
 start_app
-post_chk &

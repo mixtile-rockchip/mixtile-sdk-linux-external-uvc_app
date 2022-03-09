@@ -17,23 +17,16 @@ PKG_BUILD ?= build
 # PKG_CONF_OPTS += -DCMAKE_VERBOSE_MAKEFILE=ON
 #
 RK_UVC_APP_CONFIG :=
-ifeq ($(RK_APP_CHIP), rk3588)
+
+ifeq ($(RK_APP_CHIP), rv1106)
 	ifeq ($(RK_APP_TYPE), UVC)
 		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
         else ifeq ($(RK_APP_TYPE), MULTI_UVC)
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
         else ifeq ($(RK_APP_TYPE), UVC_TEST)
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
-        else
-             $(info ### disable make uvc demo)
-        endif
-else ifeq ($(RK_APP_CHIP), rv1106)
-	ifeq ($(RK_APP_TYPE), UVC)
-		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
-        else ifeq ($(RK_APP_TYPE), MULTI_UVC)
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
-        else ifeq ($(RK_APP_TYPE), UVC_TEST)
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
+        else ifeq ($(RK_APP_TYPE), UVC_UAC)
+                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_UAC=ON
         else
              $(info ### disable make uvc demo)
         endif
@@ -110,5 +103,6 @@ ifneq ($(RK_UVC_APP_CONFIG),)
 	@echo -e "	UVC"
 	@echo -e "	MULTI_UVC"
 	@echo -e "	UVC_TEST"
+	@echo -e "	UVC_UAC"
 	@echo -e "$(C_YELLOW)-------------------------------------------------------------------------$(C_NORMAL)"
 endif
