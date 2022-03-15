@@ -57,63 +57,65 @@ UVC_VI_CHN_CTX_S uvc_get_vi_chn_ctx(UVC_MPI_CFG uvcCfg,
   return viChnCtx;
 }
 
-static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
+static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
                                    MpiViChannelType chnType) {
   MPI_VI_CTX_S viCtx;
   memset(&viCtx, 0, sizeof(MPI_VI_CTX_S));
 
   LOG_INFO("chnType:%d uvc out:%dx%d, vi assign_resolution:%dx%d\n", chnType,
-           uvcCfg.uvc_cfg.width, uvcCfg.uvc_cfg.height,
-           uvcCfg.vi_cfg[chnType].assign_width,
-           uvcCfg.vi_cfg[chnType].assign_height);
+           uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
+           uvcCfg->vi_cfg[chnType].assign_width,
+           uvcCfg->vi_cfg[chnType].assign_height);
 
   //  this is for uvc vi/nn vi different cfg.
   switch (chnType) {
   case MPI_VI_CHANNEL_TYPE_UVC:
-    if (uvcCfg.vi_cfg[chnType].assign_width <= 0 ||
-        uvcCfg.vi_cfg[chnType].assign_height <=
+    if (uvcCfg->vi_cfg[chnType].assign_width <= 0 ||
+        uvcCfg->vi_cfg[chnType].assign_height <=
             0) { // not assign the vi uvc output
-      if (uvcCfg.uvc_cfg.width < uvcCfg.vi_cfg[chnType].min_width ||
-          uvcCfg.uvc_cfg.height <
-              uvcCfg.vi_cfg[chnType]
+      if (uvcCfg->uvc_cfg.width < uvcCfg->vi_cfg[chnType].min_width ||
+          uvcCfg->uvc_cfg.height <
+              uvcCfg->vi_cfg[chnType]
                   .min_height) { // not support this resolution(too small)
-        uvcCfg.vi_cfg[chnType].assign_width = uvcCfg.vi_cfg[chnType].min_width;
-        uvcCfg.vi_cfg[chnType].assign_height =
-            uvcCfg.vi_cfg[chnType].min_height;
+        uvcCfg->vi_cfg[chnType].assign_width =
+            uvcCfg->vi_cfg[chnType].min_width;
+        uvcCfg->vi_cfg[chnType].assign_height =
+            uvcCfg->vi_cfg[chnType].min_height;
         LOG_INFO("uvc out:%dx%d, the min resolution:%dx%d\n",
-                 uvcCfg.uvc_cfg.width, uvcCfg.uvc_cfg.height,
-                 uvcCfg.vi_cfg[chnType].min_width,
-                 uvcCfg.vi_cfg[chnType].min_height);
-      } else if (uvcCfg.uvc_cfg.width > uvcCfg.vi_cfg[chnType].max_width ||
-                 uvcCfg.uvc_cfg.height >
-                     uvcCfg.vi_cfg[chnType].max_height) { // not support this
-                                                          // resolution(too
-                                                          // large)
-        uvcCfg.vi_cfg[chnType].assign_width = uvcCfg.vi_cfg[chnType].max_width;
-        uvcCfg.vi_cfg[chnType].assign_height =
-            uvcCfg.vi_cfg[chnType].max_height;
+                 uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
+                 uvcCfg->vi_cfg[chnType].min_width,
+                 uvcCfg->vi_cfg[chnType].min_height);
+      } else if (uvcCfg->uvc_cfg.width > uvcCfg->vi_cfg[chnType].max_width ||
+                 uvcCfg->uvc_cfg.height >
+                     uvcCfg->vi_cfg[chnType].max_height) { // not support this
+                                                           // resolution(too
+                                                           // large)
+        uvcCfg->vi_cfg[chnType].assign_width =
+            uvcCfg->vi_cfg[chnType].max_width;
+        uvcCfg->vi_cfg[chnType].assign_height =
+            uvcCfg->vi_cfg[chnType].max_height;
         LOG_INFO("uvc out:%dx%d, the max resolution:%dx%d\n",
-                 uvcCfg.uvc_cfg.width, uvcCfg.uvc_cfg.height,
-                 uvcCfg.vi_cfg[chnType].max_width,
-                 uvcCfg.vi_cfg[chnType].max_height);
+                 uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
+                 uvcCfg->vi_cfg[chnType].max_width,
+                 uvcCfg->vi_cfg[chnType].max_height);
       } else {
-        uvcCfg.vi_cfg[chnType].assign_width = uvcCfg.uvc_cfg.width;
-        uvcCfg.vi_cfg[chnType].assign_height = uvcCfg.uvc_cfg.height;
+        uvcCfg->vi_cfg[chnType].assign_width = uvcCfg->uvc_cfg.width;
+        uvcCfg->vi_cfg[chnType].assign_height = uvcCfg->uvc_cfg.height;
       }
     }
 
-    switch (uvcCfg.uvc_cfg.fcc) {
+    switch (uvcCfg->uvc_cfg.fcc) {
     case V4L2_PIX_FMT_YUYV:
     case V4L2_PIX_FMT_NV12: // reserver
 #if 0
-      if (uvcCfg.uvc_cfg.width == 1280) {
+      if (uvcCfg->uvc_cfg.width == 1280) {
         LOG_ERROR("vi workaround and here alloc 1 buf count!!!\n");
-        uvcCfg.vi_cfg[chnType].buf_cnt =
+        uvcCfg->vi_cfg[chnType].buf_cnt =
             1; // workaround for 1280*720 vpss stuck
       }
 #endif
       viCtx.stChnAttr.enPixelFormat =
-          uvcCfg.vi_cfg[chnType].format; // RK_FMT_YUV422_YUYV;
+          uvcCfg->vi_cfg[chnType].format; // RK_FMT_YUV422_YUYV;
       viCtx.stChnAttr.u32Depth = 0; // viCtx.stChnAttr.stIspOpt.u32BufCount;  //
                                     // bind 0; not bind u32BufCount;
       break;
@@ -124,13 +126,13 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
       viCtx.stChnAttr.u32Depth = 0; // bind 0; not bind u32BufCount;
       break;
     default:
-      LOG_ERROR("vi not support this fcc 0x%x\n", uvcCfg.uvc_cfg.fcc);
+      LOG_ERROR("vi not support this fcc 0x%x\n", uvcCfg->uvc_cfg.fcc);
       break;
     }
     break;
   case MPI_VI_CHANNEL_TYPE_NN:
-    viCtx.stChnAttr.enPixelFormat = uvcCfg.vi_cfg[chnType].format;
-    viCtx.stChnAttr.u32Depth = uvcCfg.vi_cfg[chnType].buf_cnt;
+    viCtx.stChnAttr.enPixelFormat = uvcCfg->vi_cfg[chnType].format;
+    viCtx.stChnAttr.u32Depth = 0;
     break;
   default:
     LOG_ERROR("vi not support this chnType 0x%x\n", chnType);
@@ -138,21 +140,22 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
   }
 
   // common cfg
-  viCtx.stChnCtx = uvc_get_vi_chn_ctx(uvcCfg, chnType);
+  viCtx.stChnCtx = uvc_get_vi_chn_ctx(*uvcCfg, chnType);
   viCtx.stChnAttr.stIspOpt.bNoUseLibV4L2 = RK_FALSE;
-  viCtx.stChnAttr.stIspOpt.u32BufCount = uvcCfg.vi_cfg[chnType].buf_cnt;
+  viCtx.stChnAttr.stIspOpt.u32BufCount = uvcCfg->vi_cfg[chnType].buf_cnt;
   viCtx.stChnAttr.stIspOpt.u32BufSize =
       0; // uvcCfg.vi_cfg[chnType].width * uvcCfg.vi_cfg[chnType].height * 2;
          // uvcCfg.uvc_cfg.width * uvcCfg.uvc_cfg.height;
-  viCtx.stChnAttr.stIspOpt.enMemoryType = uvcCfg.vi_cfg[chnType].memory_type;
+  viCtx.stChnAttr.stIspOpt.enMemoryType = uvcCfg->vi_cfg[chnType].memory_type;
   viCtx.stChnAttr.stFrameRate.s32SrcFrameRate =
-      uvcCfg.vi_cfg[chnType].fps_in > 0 ? uvcCfg.vi_cfg[chnType].fps_in : -1;
+      uvcCfg->vi_cfg[chnType].fps_in > 0 ? uvcCfg->vi_cfg[chnType].fps_in : -1;
   viCtx.stChnAttr.stFrameRate.s32DstFrameRate =
-      uvcCfg.vi_cfg[chnType].fps_out > 0 ? uvcCfg.vi_cfg[chnType].fps_out : -1;
-  viCtx.stChnAttr.stSize.u32Width = uvcCfg.vi_cfg[chnType].assign_width;
-  viCtx.stChnAttr.stSize.u32Height = uvcCfg.vi_cfg[chnType].assign_height;
+      uvcCfg->vi_cfg[chnType].fps_out > 0 ? uvcCfg->vi_cfg[chnType].fps_out
+                                          : -1;
+  viCtx.stChnAttr.stSize.u32Width = uvcCfg->vi_cfg[chnType].assign_width;
+  viCtx.stChnAttr.stSize.u32Height = uvcCfg->vi_cfg[chnType].assign_height;
   LOG_INFO("chnType:%d uvc out:%dx%d, vi resolution:%dx%d\n", chnType,
-           uvcCfg.uvc_cfg.width, uvcCfg.uvc_cfg.height,
+           uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
            viCtx.stChnAttr.stSize.u32Width, viCtx.stChnAttr.stSize.u32Height);
 
   return viCtx;
@@ -162,7 +165,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
 RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   MPI_VI_CTX_S ctx;
-  ctx = uvc_get_vi_ctx(*uvcCfg, chnType);
+  ctx = uvc_get_vi_ctx(uvcCfg, chnType);
 
   // 0. get dev config status
   s32Ret = RK_MPI_VI_GetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);

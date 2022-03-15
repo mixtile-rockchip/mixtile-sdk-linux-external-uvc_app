@@ -9,6 +9,7 @@ include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
 include_directories(param)
+include_directories(rockiva)
 include_directories(${PROJECT_SOURCE_DIR}/include
                                         ${CMAKE_SYSROOT}/usr/include/rkaiq/
                                         ${CMAKE_SYSROOT}/usr/include/rkaiq/uAPI
@@ -41,6 +42,7 @@ set(LIB_SOURCE
     param/dictionary.c
     param/iniparser.c
     param/param.c
+    rockiva/rockiva.c
 )
 
 set(SOURCE
@@ -52,6 +54,7 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
     rkaiq
+    rockiva
 )
 
 set(RK_MPI_UVC_INC

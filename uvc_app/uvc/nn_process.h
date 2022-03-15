@@ -46,13 +46,13 @@ class NNProcess {
 public:
   explicit NNProcess();
   ~NNProcess();
+  void *getCtx() { return mCtx; }
   int configProcess(UVC_MPI_CFG *uvcCfg);
   int startProcess();
   int stopProcess();
   int doProcess();
 
 private:
-  void *getCtx() { return mCtx; }
   int initialize();
   int deinitialize();
   int configVi();
@@ -63,6 +63,8 @@ private:
   int stopVpss();
   int bindViVpss();
   int unBindViVpss();
+  void releaseBuf();
+  static void *threadLoop(void *arg);
 
 private:
   void *mCtx;

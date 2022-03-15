@@ -139,14 +139,16 @@ static struct uvc_buffer *uvc_buffer_front(struct uvc_buffer_list *uvc_buffer) {
   return buffer;
 }
 
-static void _uvc_mpi_buffer_release(uvc_device *dev,
-                                    struct uvc_buffer *buffer) {
+static void _uvc_mpi_buffer_release(uvc_device *dev, struct uvc_buffer *buffer,
+                                    bool need_lock) {
   if (buffer->frame) {
     LOG_DEBUG(
         "debug info!uvc_mpi_buffer_destroy fd:%d index:%d buf:%p->mb=%p\n",
         buffer->fd, buffer->index, buffer, buffer->frame);
-    uvc_control_release_frame(dev, buffer->frame);
-    // buffer->frame = NULL;
+    if (need_lock)
+      uvc_control_release_frame(dev, buffer->frame);
+    else
+      uvc_control_release_frame_nonlock(dev, buffer->frame);
   }
 }
 
@@ -157,7 +159,7 @@ static void uvc_mpi_buffer_destroy(struct uvc_video *v,
   pthread_mutex_lock(&uvc_buffer->mutex);
   while (!uvc_buffer->buffer_list.empty()) {
     buffer = uvc_buffer->buffer_list.front();
-    _uvc_mpi_buffer_release(v->dev, buffer);
+    _uvc_mpi_buffer_release(v->dev, buffer, false);
     uvc_buffer->buffer_list.pop_front();
   }
   pthread_mutex_unlock(&uvc_buffer->mutex);
@@ -507,7 +509,6 @@ static void _uvc_buffer_deinit(struct uvc_video *v) {
     uvc_mpi_buffer_destroy(v, &v->uvc->cache); // at uvc driver buf
     LOG_INFO("_uvc_buffer_deinit all\n");
     uvc_buffer_destroy(v, &v->uvc->all);
-
     pthread_mutex_destroy(&v->uvc->write.mutex);
     pthread_mutex_destroy(&v->uvc->read.mutex);
     pthread_mutex_destroy(&v->uvc->all.mutex);
@@ -1014,7 +1015,7 @@ struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v,
       LOG_INFO("new qbuf index:%d\n", dev->get_buf_count);
     } else if (ret == -1) {
       uvc_buffer_pop_front(&v->uvc->read);
-      _uvc_mpi_buffer_release(dev, buffer);
+      _uvc_mpi_buffer_release(dev, buffer, true);
       uvc_buffer_push_back(&v->uvc->write, buffer);
       LOG_INFO("abandon buffer-mb:%p\n", buffer->frame);
       goto FAIL;
@@ -1096,7 +1097,7 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
   }
   if (matching) {
     uvc_buffer_pop_assign_cache(&v->uvc->cache, &buffer);
-    _uvc_mpi_buffer_release(dev, &buffer);
+    _uvc_mpi_buffer_release(dev, &buffer, true);
   } else {
     LOG_ERROR("not find matching: fd:%d index:%d\n", buf->m.fd, buf->index);
   }

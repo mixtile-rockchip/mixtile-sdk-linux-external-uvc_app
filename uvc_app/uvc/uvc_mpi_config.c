@@ -43,6 +43,7 @@
 #include <sys/stat.h>
 
 #define UVC_MPI_CFG_DEBUG_FILE_NAME "/data/uvc.bin"
+#define UVC_MPI_CFG_NN_DEBUG_FILE_NAME "/data/nn.bin"
 #define UVC_MPI_CFG_ORIGINAL_PATH "/oem/usr/share/uvc_mpi_cfg.conf"
 #define UVC_MPI_CFG_MODIFY_PATH "/data/uvc_mpi_cfg.conf"
 #define UVC_MPI_ARRAY_ELEMS(a) (sizeof(a) / sizeof((a)[0]))
@@ -166,6 +167,19 @@ static int parse_check_uvc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
         commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_DEBUG_FILE_CNT;
       }
       child_item =
+          cJSON_GetObjectItem(child_property_param, "nn_debug_file_name");
+      if (child_item) {
+        copy_str_to_array(commonCfg->nn_debug_file, child_item->valuestring,
+                          UVC_MPI_STREAM_SAVE_FILE_LEN);
+        commonCfg->change |= MPI_UVC_COMMON_CFG_NN_DEBUG_FILE_NAME;
+      }
+      child_item =
+          cJSON_GetObjectItem(child_property_param, "nn_debug_file_cnt");
+      if (child_item) {
+        commonCfg->nn_debug_cnt = child_item->valueint;
+        commonCfg->change |= MPI_UVC_COMMON_CFG_NN_DEBUG_FILE_CNT;
+      }
+      child_item =
           cJSON_GetObjectItem(child_property_param, "geometric_output");
       if (child_item) {
         RK_S32 cnt = 0;
@@ -177,6 +191,12 @@ static int parse_check_uvc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
         } else {
           commonCfg->change |= MPI_UVC_COMMON_CFG_GEOMETRIC_OUT;
         }
+      }
+      child_item = cJSON_GetObjectItem(child_property_param, "uvc_enable_vpss");
+      if (child_item) {
+        commonCfg->uvc_enable_vpss =
+            strstr(child_item->valuestring, "on") ? 1 : 0;
+        commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_ENABLE_VPSS;
       }
       LOG_INFO("uvc common change:0x%x\n", commonCfg->change);
     }
@@ -1436,8 +1456,12 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->common_cfg.uvc_debug_cnt = 0;
   copy_str_to_array(mpiCfg->common_cfg.uvc_debug_file,
                     UVC_MPI_CFG_DEBUG_FILE_NAME, UVC_MPI_STREAM_SAVE_FILE_LEN);
+  copy_str_to_array(mpiCfg->common_cfg.nn_debug_file,
+                    UVC_MPI_CFG_NN_DEBUG_FILE_NAME,
+                    UVC_MPI_STREAM_SAVE_FILE_LEN);
   mpiCfg->common_cfg.geometric_output_den = 1;
   mpiCfg->common_cfg.geometric_output_num = 1;
+  mpiCfg->common_cfg.uvc_enable_vpss = 1;
   // vi_cfg uvc
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].change = MPI_VI_CFG_CHANGE_ALL;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].dev_id = 0;
@@ -1509,6 +1533,7 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->venc_cfg.common_cfg.idr_gop = 5;
   mpiCfg->venc_cfg.common_cfg.idr_cnt = 5;
   mpiCfg->venc_cfg.common_cfg.idr_bps = 20000;
+  mpiCfg->venc_cfg.common_cfg.enable_vpss = 1;
   // venc mjpeg_cfg
   mpiCfg->venc_cfg.mjpeg_cfg.change = MPI_VENC_MJPEG_CFG_CHANGE_ALL;
   mpiCfg->venc_cfg.mjpeg_cfg.qp.stParamMjpeg.u32Qfactor = 85;

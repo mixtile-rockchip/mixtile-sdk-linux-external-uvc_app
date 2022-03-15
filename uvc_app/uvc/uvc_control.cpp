@@ -402,15 +402,19 @@ void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
   pthread_mutex_unlock(&lock);
 }
 
-void uvc_control_release_frame(struct uvc_device *dev, void *frame) {
+void uvc_control_release_frame_nonlock(struct uvc_device *dev, void *frame) {
   int ret = 0;
 
-  pthread_mutex_lock(&lock);
   UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(dev->video_id);
   ret = uvc_process_release_frame(uvc_ctrl_info, frame);
   if (ret < 0) {
     LOG_ERROR("%s fail: %d!\n", __func__, ret);
     abort();
   }
+}
+
+void uvc_control_release_frame(struct uvc_device *dev, void *frame) {
+  pthread_mutex_lock(&lock);
+  uvc_control_release_frame_nonlock(dev, frame);
   pthread_mutex_unlock(&lock);
 }

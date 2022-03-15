@@ -34,6 +34,8 @@
 #include "uvc_mpi_vi.h"
 #include "uvc_mpi_vpss.h"
 
+#include "rockiva.h"
+
 #include "uvc_log.h"
 #include <cstring>
 #include <ctype.h>
@@ -45,6 +47,9 @@
 #include "rk_mpi_sys.h"
 #include <sys/prctl.h>
 #include <thread>
+#include <unistd.h>
+
+#define VPSS_MAX_INPUT_COUNT 8
 
 typedef struct _NN_DEBUG_FILE_INFO {
   int debugCnt;
@@ -52,17 +57,68 @@ typedef struct _NN_DEBUG_FILE_INFO {
 } NNDegbuFileInfo;
 
 typedef struct _NN_PROCESS_CTX {
+  int getCount;
+  int doCount;
+  bool mStart;
+  std::thread *mThread;
   UVC_MPI_CFG *mUvcCfg;
   UVC_VI_CHN_CTX_S viChnCtx;
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
   NNDegbuFileInfo mDebug;
 } NNProcessCtx;
 
-extern "C" int nn_process_release_frame(void *frame) {
+typedef struct _NN_VPSS_BUF_MAP {
+  int frameId;
+  void *frame;
+  UVC_VPSS_CHN_CTX_S vpssCtx;
+} NNVpssBufMap;
+
+static pthread_mutex_t mapMutex = PTHREAD_MUTEX_INITIALIZER;
+static NNVpssBufMap VPSS_INPUT_BUF_MAP[VPSS_MAX_INPUT_COUNT];
+
+extern "C" int nn_process_release_frame(UVC_VPSS_CHN_CTX_S vpssCtx,
+                                        void *frame) {
   MB_BLK blk = (MB_BLK)frame;
 
-  if (blk)
-    RK_MPI_MB_ReleaseMB(blk);
+  if (blk) {
+    VIDEO_FRAME_INFO_S stVpssFrameInfo;
+    stVpssFrameInfo.stVFrame.pMbBlk = blk;
+    RK_MPI_VPSS_ReleaseChnFrame(vpssCtx.group, vpssCtx.channelId,
+                                &stVpssFrameInfo);
+  }
+  return 0;
+}
+
+extern "C" int nn_process_release_frame_by_id(int frameId) {
+  pthread_mutex_lock(&mapMutex);
+  for (int i = 0; i < VPSS_MAX_INPUT_COUNT; i++) {
+    if (VPSS_INPUT_BUF_MAP[i].frameId == frameId) {
+      nn_process_release_frame(VPSS_INPUT_BUF_MAP[i].vpssCtx,
+                               VPSS_INPUT_BUF_MAP[i].frame);
+      LOG_DEBUG("release i:%d id:%d frame:%p\n", i, frameId,
+                VPSS_INPUT_BUF_MAP[i].frame);
+      VPSS_INPUT_BUF_MAP[i].frame = NULL;
+      break;
+    }
+  }
+  pthread_mutex_unlock(&mapMutex);
+
+  return 0;
+}
+
+extern "C" int nn_process_insert_frame_by_id(NNProcessCtx *ctx, void *frame) {
+  pthread_mutex_lock(&mapMutex);
+  for (int i = 0; i < VPSS_MAX_INPUT_COUNT; i++) {
+    if (VPSS_INPUT_BUF_MAP[i].frame == NULL) {
+      VPSS_INPUT_BUF_MAP[i].frameId = ctx->doCount;
+      VPSS_INPUT_BUF_MAP[i].frame = frame;
+      VPSS_INPUT_BUF_MAP[i].vpssCtx = ctx->vpssChnCtx;
+      LOG_DEBUG("insert i:%d id:%d frame:%p\n", i, ctx->doCount, frame);
+      break;
+    }
+  }
+  pthread_mutex_unlock(&mapMutex);
+
   return 0;
 }
 
@@ -72,17 +128,35 @@ NNProcessCtx *getNNProcessCtx(void *ctx) {
 
 int NNProcess::initialize() {
   NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+  pthread_mutex_lock(&mapMutex);
+  memset(VPSS_INPUT_BUF_MAP, 0, sizeof(NNVpssBufMap) * VPSS_MAX_INPUT_COUNT);
+  pthread_mutex_unlock(&mapMutex);
 
   return 0;
 }
 
 int NNProcess::deinitialize() {
   NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+  releaseBuf();
 
   if (ctx)
     free(ctx);
 
   return 0;
+}
+
+void NNProcess::releaseBuf() {
+  pthread_mutex_lock(&mapMutex);
+  for (int i = 0; i < VPSS_MAX_INPUT_COUNT; i++) {
+    if (VPSS_INPUT_BUF_MAP[i].frame) {
+      nn_process_release_frame(VPSS_INPUT_BUF_MAP[i].vpssCtx,
+                               VPSS_INPUT_BUF_MAP[i].frame);
+      LOG_INFO("release i:%d id:%d frame:%p\n", i,
+               VPSS_INPUT_BUF_MAP[i].frameId, VPSS_INPUT_BUF_MAP[i].frame);
+      VPSS_INPUT_BUF_MAP[i].frame = NULL;
+    }
+  }
+  pthread_mutex_unlock(&mapMutex);
 }
 
 NNProcess::NNProcess() : mCtx(NULL) {
@@ -184,47 +258,71 @@ int NNProcess::configProcess(UVC_MPI_CFG *uvcCfg) {
 }
 
 int NNProcess::startProcess() {
+  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+
   startVi();
   startVpss();
   bindViVpss();
+
+  ctx->mStart = true;
+  // if use one thread do uvc. do not call this thread
+  ctx->mThread = new std::thread(threadLoop, reinterpret_cast<void *>(this));
 
   return 0;
 }
 
 int NNProcess::stopProcess() {
+  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+  LOG_INFO("nn process exit enter\n");
+  ctx->mStart = false;
+  if (ctx->mThread) {
+    ctx->mThread->join();
+    delete ctx->mThread;
+    ctx->mThread = nullptr;
+  }
+
   unBindViVpss();
-  startVi();
-  startVpss();
+  releaseBuf();
+  stopVi();
+  stopVpss();
+  LOG_INFO("nn process exit ok\n");
 
   return 0;
 }
 
-int NNProcess::doProcess() {
+static int process(NNProcessCtx *ctx) {
   RK_S32 s32Ret;
   VIDEO_FRAME_INFO_S videoFrame;
   RK_VOID *data;
+  RK_S32 fd;
+  RK_U32 width, height, seq;
   // for debug
   RK_U64 size;
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
 
   s32Ret = RK_MPI_VPSS_GetChnFrame(ctx->vpssChnCtx.group,
                                    ctx->vpssChnCtx.channelId, &videoFrame, 0);
   if (s32Ret == RK_SUCCESS) {
-    data =
-        RK_MPI_MB_Handle2VirAddr(videoFrame.stVFrame.pMbBlk); // for debug file
-    size = RK_MPI_MB_GetSize(videoFrame.stVFrame.pMbBlk);
-    RK_MPI_SYS_MmzFlushCache(videoFrame.stVFrame.pMbBlk, RK_TRUE);
-
+    fd = RK_MPI_MB_Handle2Fd(videoFrame.stVFrame.pMbBlk);
+    width = videoFrame.stVFrame.u32Width;
+    height = videoFrame.stVFrame.u32Height;
+    seq = videoFrame.stVFrame.u32TimeRef;
+    LOG_DEBUG("nn w:%d h:%d seq:%d fd:%d\n", width, height, seq, fd);
     // for debug file
-    if (ctx->mDebug.debugCnt < 10) {
+    if (ctx->mUvcCfg->common_cfg.uvc_debug &&
+        ctx->mDebug.debugCnt < ctx->mUvcCfg->common_cfg.nn_debug_cnt) {
+      data = RK_MPI_MB_Handle2VirAddr(videoFrame.stVFrame.pMbBlk);
+      size = RK_MPI_MB_GetSize(videoFrame.stVFrame.pMbBlk);
+      RK_MPI_SYS_MmzFlushCache(videoFrame.stVFrame.pMbBlk, RK_TRUE);
       if (!ctx->mDebug.pDebugFile) {
-        ctx->mDebug.pDebugFile = fopen("/tmp/nn.rgb888", "w+b");
-        LOG_INFO("open nn debug file\n");
+        ctx->mDebug.pDebugFile =
+            fopen(ctx->mUvcCfg->common_cfg.nn_debug_file, "w+b");
+        LOG_INFO("open nn debug file:%s\n",
+                 ctx->mUvcCfg->common_cfg.nn_debug_file);
       }
       if (ctx->mDebug.pDebugFile) {
         fwrite(data, 1, size, ctx->mDebug.pDebugFile);
         ctx->mDebug.debugCnt++;
-        if (ctx->mDebug.debugCnt >= 10) {
+        if (ctx->mDebug.debugCnt >= ctx->mUvcCfg->common_cfg.nn_debug_cnt) {
           LOG_INFO("close nn debug file\n");
           fflush(ctx->mDebug.pDebugFile);
           fclose(ctx->mDebug.pDebugFile);
@@ -232,9 +330,42 @@ int NNProcess::doProcess() {
         }
       }
     }
-    RK_MPI_VPSS_ReleaseChnFrame(ctx->vpssChnCtx.group,
-                                ctx->vpssChnCtx.channelId, &videoFrame);
+    ctx->getCount++;
+    if (ctx->getCount) { // in 3 to 1   % 3 == 1
+      ctx->doCount++;
+      rkuvc_rockiva_write_rgb888_frame_by_fd(width, height, ctx->doCount, fd);
+      nn_process_insert_frame_by_id(ctx, (void *)videoFrame.stVFrame.pMbBlk);
+    } else {
+      RK_MPI_VPSS_ReleaseChnFrame(ctx->vpssChnCtx.group,
+                                  ctx->vpssChnCtx.channelId, &videoFrame);
+    }
+  } else {
+    usleep(5000);
   }
 
   return 0;
+}
+
+int NNProcess::doProcess() {
+  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+  process(ctx);
+
+  return 0;
+}
+
+void *NNProcess::threadLoop(void *arg) {
+  prctl(PR_SET_NAME, "nnProcessThread");
+  NNProcess *nnProcess = reinterpret_cast<NNProcess *>(arg);
+  NNProcessCtx *ctx = getNNProcessCtx(nnProcess->getCtx());
+  int ret = 0;
+
+  // when streamon start
+  while (ctx->mStart) {
+    ret = process(ctx);
+    if (ret != 0)
+      break;
+  }
+  LOG_INFO("nn thread exit ret:%d\n", ret);
+
+  return NULL;
 }

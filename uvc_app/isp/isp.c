@@ -1,7 +1,5 @@
 #include "iniparser.h"
 #include "param.h"
-#include "param.h"
-#include "uvc_log.h"
 #include "uvc_log.h"
 #include <rk_aiq_user_api2_acsm.h>
 #include <rk_aiq_user_api2_camgroup.h>

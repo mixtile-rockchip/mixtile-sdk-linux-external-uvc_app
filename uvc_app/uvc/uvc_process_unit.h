@@ -72,6 +72,7 @@ int uvc_process_start(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_stop(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_delete(UVC_CTRL_INFO uvcCtrlInfo);
 int uvc_process_release_frame(UVC_CTRL_INFO uvcCtrlInfo, void *frame);
+int nn_process_release_frame_by_id(int frameId);
 
 #ifdef __cplusplus
 }

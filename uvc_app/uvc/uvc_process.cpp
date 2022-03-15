@@ -31,6 +31,7 @@
  */
 #include "uvc_process.h"
 #include "nn_process.h"
+#include "rockiva.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
 #include "uvc_mpi_vi.h"
@@ -474,7 +475,10 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
     // choice the vi uvc fmt
     switch (ctx->mUvcCtx.fcc) {
     case V4L2_PIX_FMT_YUYV:
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC; // todo: judge need vpss or not
+      if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC;
+      else
+        ctx->mFmtType = UVC_FMT_TYPE_VI_UVC;
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt +
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
@@ -484,25 +488,31 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->mUvcBuffCount = 1;
 
       break;
-    case V4L2_PIX_FMT_NV12:                     // reserver
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC; // todo: judge need vpss or not
+    case V4L2_PIX_FMT_NV12: // reserver
+      if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC;
+      else
+        ctx->mFmtType = UVC_FMT_TYPE_VI_UVC;
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt +
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_MJPEG:
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
-      // vpss or not
+      if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;
+      else
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC;
       ctx->vencTempInfo.force_idr_cnt = 0;
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.venc_cfg.mjpeg_cfg.buf_cnt +
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H264:
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
-      // vpss or not
+      if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;
+      else
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC;
+
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
@@ -511,9 +521,11 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H265:
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
-      // vpss or not
+      if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;
+      else
+        ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC;
+
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
@@ -654,6 +666,21 @@ int UVCProcess::resetCtx() {
 
   return 0;
 }
+
+int getEptzInfo(UVCProcessCtx *ctx) {
+  RockIvaDetectResult ivaResult;
+  ivaResult = rkuvc_rockiva_get_result();
+  LOG_INFO("objNum:%d vi w:%d,h:%d uvc w:%d,h:%d nn w:%d,h:%d\n",
+           ivaResult.objNum,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height,
+           ctx->mUvcCfg.uvc_cfg.width, ctx->mUvcCfg.uvc_cfg.height,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
+
+  return 0;
+}
+
 int UVCProcess::startProcess() {
   RK_S32 s32Ret;
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
@@ -714,12 +741,16 @@ int UVCProcess::stopProcess() {
     delete ctx->mThread;
     ctx->mThread = nullptr;
   }
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->stopProcess();
 
   switch (ctx->mFmtType) {
   case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
     RK_MPI_MB_DestroyPool(ctx->debugPool);
+    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     break;
   case UVC_FMT_TYPE_VI_UVC:
+    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VENC_UVC:
@@ -728,6 +759,7 @@ int UVCProcess::stopProcess() {
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VPSS_UVC:
+    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     unBindViVpss();
     stopVpss();
     stopVi();
@@ -738,13 +770,13 @@ int UVCProcess::stopProcess() {
     stopVenc();
     stopVpss();
     stopVi();
+    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     break;
   default:
+    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
-  if (ctx->mUvcCfg.common_cfg.nn_enable)
-    ctx->nnCtx->stopProcess();
   resetCtx();
 
   return 0;
@@ -1028,8 +1060,20 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
     ret = UVC_RET_ERR;
     break;
   }
-  if (ctx->mUvcCfg.common_cfg.nn_enable)
+#if 0 // reduce thread do this
+  if (ctx->mUvcCfg.common_cfg.nn_enable) {
+    int32_t use_time_us, now_time_us, last_time_us;
+    struct timespec now_tm = {0, 0};
+    clock_gettime(CLOCK_MONOTONIC, &now_tm);
+    last_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
     ctx->nnCtx->doProcess();
+    clock_gettime(CLOCK_MONOTONIC, &now_tm);
+    now_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
+    use_time_us = now_time_us - last_time_us;
+    LOG_INFO("nn process use time:%d us\n", use_time_us);
+  }
+#endif
+  // getEptzInfo(ctx);
 
   return ret;
 }

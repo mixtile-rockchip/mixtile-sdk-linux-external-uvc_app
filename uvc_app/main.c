@@ -99,6 +99,10 @@ int main(int argc, char *argv[]) {
            rkuvc_ini_path_, rkuvc_iq_file_path_, rkuvc_log_level);
   rk_param_init(rkuvc_ini_path_);
   camera_control_init();
+
+  if (rk_param_get_int("video.source:enable_npu", 0))
+    rkuvc_rockiva_init();
+
   uvc_control_start_setcallback(camera_control_start);
   uvc_control_stop_setcallback(camera_control_stop);
   // uevent_monitor_run(UVC_CONTROL_CAMERA);
@@ -110,6 +114,9 @@ int main(int argc, char *argv[]) {
   }
   uvc_video_id_exit_all();
   camera_control_deinit();
+  if (rk_param_get_int("video.source:enable_npu", 0))
+    rkuvc_rockiva_deinit();
+  rk_param_deinit();
   LOG_INFO("uvc_app exit.\n");
   return 0;
 }

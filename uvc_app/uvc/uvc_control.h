@@ -82,6 +82,7 @@ void uvc_control_inbuf_deinit();
 int uvc_control_run(uint32_t flags);
 void set_uvc_control_suspend(int suspend);
 void uvc_control_release_frame(struct uvc_device *dev, void *frame);
+void uvc_control_release_frame_nonlock(struct uvc_device *dev, void *frame);
 
 #ifdef __cplusplus
 }
