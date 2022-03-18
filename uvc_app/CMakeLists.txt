@@ -35,8 +35,8 @@ set(LIB_SOURCE
     uvc/uevent.c
     uvc/drm.c
     uvc/uvc_configfs.c
-    uvc/camera_control.cpp
-    uvc/camera_pu_control.cpp
+    uvc/camera_control.c
+    uvc/camera_pu_control.c
     uvc/cJSON/cJSON.c
     isp/isp.c
     param/dictionary.c

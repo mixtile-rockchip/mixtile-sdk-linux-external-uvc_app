@@ -33,10 +33,6 @@
 #ifndef __VIDEO_H__
 #define __VIDEO_H__
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <uvc-gadget.h>
 
 void camera_pu_control_init(int type, int def, int min, int max);
@@ -44,9 +40,5 @@ int camera_pu_control_get(int type, int def);
 int camera_pu_control_set(int type, int value);
 int camera_pu_control_check(int deviceid);
 int check_ispserver_work();
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

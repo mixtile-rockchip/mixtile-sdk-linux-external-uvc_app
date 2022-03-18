@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #define LOG_TAG "rk_mpi_uvc"
-#define UVC_VERSION "SDK V2.00"
+#define UVC_VERSION "SDK V2.01"
 enum { LOG_ERROR, LOG_WARN, LOG_INFO, LOG_DEBUG };
 int rkuvc_log_level = LOG_DEBUG;
 char *rkuvc_ini_path_ = NULL;
@@ -98,11 +98,9 @@ int main(int argc, char *argv[]) {
            "is %d\n",
            rkuvc_ini_path_, rkuvc_iq_file_path_, rkuvc_log_level);
   rk_param_init(rkuvc_ini_path_);
-  rk_isp_init(0, rkuvc_iq_file_path_);
-  rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
   camera_control_init();
   uvc_control_start_setcallback(camera_control_start);
-  uvc_control_stop_setcallback(camera_control_deinit);
+  uvc_control_stop_setcallback(camera_control_stop);
   // uevent_monitor_run(UVC_CONTROL_CAMERA);
   uvc_control_run(UVC_CONTROL_CAMERA);
   while (1) {

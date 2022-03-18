@@ -3723,10 +3723,8 @@ static void uvc_events_process(struct uvc_device *dev) {
 
   case UVC_EVENT_STREAMOFF:
     LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
-#if USE_RK_AISERVER
-    uvc_ipc_event(UVC_IPC_EVENT_STOP, NULL);
-// sleep(1); //make sure rkispp deint
-#endif
+    uvc_control_streamoff(dev->video_id);
+    //sleep(1);
     /* Stop V4L2 streaming... */
     if (!dev->run_standalone && dev->vdev->is_streaming) {
       /* UVC - V4L2 integrated path. */
@@ -3746,7 +3744,6 @@ static void uvc_events_process(struct uvc_device *dev) {
       dev->first_buffer_queued = 0;
     }
     // join mpp thread
-    uvc_control_streamoff(dev->video_id);
     uvc_buffer_deinit(dev->video_id);
 
     LOG_INFO("UVC_EVENT_STREAMOFF exit\n");
