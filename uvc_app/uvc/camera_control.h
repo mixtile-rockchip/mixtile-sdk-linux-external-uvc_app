@@ -32,9 +32,9 @@
 
 #ifndef __VIDEO_H__
 #define __VIDEO_H__
-#include <unistd.h>
 #include "isp.h"
 #include "param.h"
+#include <unistd.h>
 
 void camera_control_init();
 void camera_control_deinit();

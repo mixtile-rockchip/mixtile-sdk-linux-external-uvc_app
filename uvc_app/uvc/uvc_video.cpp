@@ -33,7 +33,6 @@
 #include "uvc_video.h"
 #include "uvc-gadget.h"
 #include "uvc_log.h"
-#include "yuv.h"
 
 #include <fcntl.h>
 #include <list>
@@ -595,107 +594,6 @@ bool uvc_buffer_read_enable(int id) {
   pthread_mutex_unlock(&mtx_v);
 
   return ret;
-}
-
-#define EX_MAX_LEN 65535
-#define EX_DATA_LEN (EX_MAX_LEN - 2)
-static void _uvc_buffer_write(struct uvc_video *v, unsigned short stamp,
-                              void *extra_data, size_t extra_size, void *data,
-                              size_t size, unsigned int fcc) {
-  const size_t cnt = extra_size / (EX_DATA_LEN + 1) + 1;
-  pthread_mutex_lock(&v->buffer_mutex);
-  if (v->uvc && data) {
-    struct uvc_buffer *buffer = uvc_buffer_pop_front(&v->uvc->write);
-    if (buffer && buffer->buffer) {
-      if (buffer->total_size >= extra_size + size) {
-        switch (fcc) {
-        case V4L2_PIX_FMT_YUYV:
-#if YUYV_AS_RAW
-#ifdef USE_RK_MODULE
-          raw16_to_raw8(buffer->width, buffer->height, data, buffer->buffer);
-#else
-          memcpy(buffer->buffer, data, size);
-#endif
-#else
-          NV12_to_YUYV(buffer->width, buffer->height, data, buffer->buffer);
-#endif
-          break;
-        case V4L2_PIX_FMT_MJPEG:
-          if (extra_data && buffer->total_size >= extra_size + size + 4 * cnt) {
-            size_t index = 4; // FF D8 FF E0
-            size_t len = *((unsigned char *)data + index);
-            len = len * 256 + *((unsigned char *)data + index + 1);
-            index = index + len;
-            memcpy(buffer->buffer, data, index);
-            size_t ind = index;
-            for (size_t i = 1; i < cnt; i++) {
-              memset((char *)buffer->buffer + ind, 0xFF, 1);
-              ind++;
-              memset((char *)buffer->buffer + ind, 0xE2, 1);
-              ind++;
-              memset((char *)buffer->buffer + ind, EX_MAX_LEN / 256, 1);
-              ind++;
-              memset((char *)buffer->buffer + ind, EX_MAX_LEN % 256, 1);
-              ind++;
-              memcpy((char *)buffer->buffer + ind,
-                     (char *)extra_data + (i - 1) * EX_DATA_LEN, EX_DATA_LEN);
-              ind += EX_DATA_LEN;
-            }
-            memset((char *)buffer->buffer + ind, 0xFF, 1);
-            ind++;
-            memset((char *)buffer->buffer + ind, 0xE2, 1);
-            ind++;
-            memset((char *)buffer->buffer + ind,
-                   (2 + extra_size - EX_DATA_LEN * (cnt - 1)) / 256, 1);
-            ind++;
-            memset((char *)buffer->buffer + ind,
-                   (2 + extra_size - EX_DATA_LEN * (cnt - 1)) % 256, 1);
-            ind++;
-            memcpy((char *)buffer->buffer + ind,
-                   (char *)extra_data + EX_DATA_LEN * (cnt - 1),
-                   extra_size - EX_DATA_LEN * (cnt - 1));
-            ind += extra_size - EX_DATA_LEN * (cnt - 1);
-            memcpy((char *)buffer->buffer + ind, (char *)data + index,
-                   size - index);
-            extra_size += 4 * cnt;
-          } else {
-            memcpy(buffer->buffer, data, size);
-          }
-          // memcpy((char*)buffer->buffer + size, &stamp, sizeof(stamp));
-          // size += sizeof(stamp);
-          break;
-        case V4L2_PIX_FMT_H264:
-        case V4L2_PIX_FMT_H265:
-          if (extra_data && extra_size > 0)
-            memcpy(buffer->buffer, extra_data, extra_size);
-          if (extra_size >= 0)
-            memcpy((char *)buffer->buffer + extra_size, data, size);
-          break;
-        }
-        buffer->size = extra_size + size;
-        uvc_buffer_push_back(&v->uvc->read, buffer);
-      } else {
-        uvc_buffer_push_back(&v->uvc->write, buffer);
-      }
-    }
-  }
-  pthread_mutex_unlock(&v->buffer_mutex);
-}
-
-void uvc_buffer_write(unsigned short stamp, void *extra_data, size_t extra_size,
-                      void *data, size_t size, unsigned int fcc, int id) {
-  pthread_mutex_lock(&mtx_v);
-  if (_uvc_video_id_check(id)) {
-    for (std::list<struct uvc_video *>::iterator i = lst_v.begin();
-         i != lst_v.end(); ++i) {
-      struct uvc_video *l = *i;
-      if (id == l->id) {
-        _uvc_buffer_write(l, stamp, extra_data, extra_size, data, size, fcc);
-        break;
-      }
-    }
-  }
-  pthread_mutex_unlock(&mtx_v);
 }
 
 struct uvc_buffer *uvc_buffer_write_get(int id) {

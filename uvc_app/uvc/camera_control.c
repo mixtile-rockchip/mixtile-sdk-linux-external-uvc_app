@@ -31,9 +31,9 @@
  */
 
 #include "camera_control.h"
-#include "uvc_log.h"
 #include "isp.h"
 #include "param.h"
+#include "uvc_log.h"
 
 extern char *rkuvc_iq_file_path_;
 
@@ -47,28 +47,28 @@ static void camera_stop(struct Camera_Stream *stream) {
 
 static void *uvc_camera(void *arg) {}
 
-int camera_control_start(int id, int width, int height, int fps,
-                                    int format, int eptz) {
+int camera_control_start(int id, int width, int height, int fps, int format,
+                         int eptz) {
   return 0;
 }
 
 void camera_control_stop() {
   LOG_INFO("%s \n", __func__);
-  int ret=0;
+  int ret = 0;
   if (rk_param_get_int("video.source:enable_aiq", 1))
-      ret |= rk_isp_deinit(0);
+    ret |= rk_isp_deinit(0);
   if (rk_param_get_int("video.source:enable_aiq", 1))
-      ret |= rk_isp_init(0, rkuvc_iq_file_path_);
+    ret |= rk_isp_init(0, rkuvc_iq_file_path_);
   return ret;
 }
 
 void camera_control_init() {
   LOG_INFO("%s \n", __func__);
   if (rk_param_get_int("video.source:enable_aiq", 1)) {
-      rk_isp_init(0, rkuvc_iq_file_path_);
-      rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
+    rk_isp_init(0, rkuvc_iq_file_path_);
+    rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
   } else {
-     LOG_INFO("%s disabled aiq \n", __func__);
+    LOG_INFO("%s disabled aiq \n", __func__);
   }
 }
 
@@ -79,17 +79,11 @@ void camera_control_set_eptz(int val) {
     val = 0;
 }
 
-void camera_control_set_zoom(int val) {
-  LOG_INFO("set_zoom:%d\n", val);
-}
+void camera_control_set_zoom(int val) { LOG_INFO("set_zoom:%d\n", val); }
 
-void camera_control_set_pan(int val) {
-  LOG_INFO("set_pan:%d\n", val);
-}
+void camera_control_set_pan(int val) { LOG_INFO("set_pan:%d\n", val); }
 
-void camera_control_set_tilt(int val) {
-  LOG_INFO("set_tilt:%d\n", val);
-}
+void camera_control_set_tilt(int val) { LOG_INFO("set_tilt:%d\n", val); }
 
 void camera_control_set_roll(int val) {
   LOG_INFO("set_roll:%d\n", val);
@@ -98,7 +92,7 @@ void camera_control_set_roll(int val) {
 
 void camera_control_deinit() {
   LOG_INFO("%s \n", __func__);
-  if (rk_param_get_int("video.source:enable_aiq", 1)){
-      rk_isp_deinit(0);
+  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+    rk_isp_deinit(0);
   }
 }

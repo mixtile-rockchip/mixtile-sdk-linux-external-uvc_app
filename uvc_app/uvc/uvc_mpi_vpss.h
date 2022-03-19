@@ -40,10 +40,12 @@ typedef struct _uvcVpssChnCtx {
   RK_S32 channelId;
 } UVC_VPSS_CHN_CTX_S;
 
-RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg);
-RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo);
-RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg);
-RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg);
-UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg);
+RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg, MpiVpssChannelType chnType);
+RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo,
+                            MpiVpssChannelType chnType);
+RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType);
+RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType);
+UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg,
+                                        MpiVpssChannelType chnType);
 
 #endif

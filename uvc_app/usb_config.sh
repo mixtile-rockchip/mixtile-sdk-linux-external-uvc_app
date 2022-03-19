@@ -38,6 +38,21 @@ configure_uvc_resolution_yuyv_720p()
     echo -e "1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
 }
 
+configure_uvc_resolution_yuyv_1080p()
+{
+    UVC_DISPLAY_W=$1
+    UVC_DISPLAY_H=$2
+    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/uvc.gs6/streaming/uncompressed/u/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+    mkdir ${UVC_DISPLAY_DIR}
+    echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
+    echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
+    echo 2500000 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
+    echo -e "2500000\n5000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+}
+
 configure_uvc_resolution_mjpeg()
 {
     UVC_DISPLAY_W=$1
@@ -95,7 +110,8 @@ uvc_device_config()
   configure_uvc_resolution_yuyv 320 240
   configure_uvc_resolution_yuyv 640 480
   configure_uvc_resolution_yuyv_720p 1280 720
-
+  #configure_uvc_resolution_yuyv_1080p 1920 1080
+  
   ##mjpeg support config
   mkdir ${USB_FUNCTIONS_DIR}/uvc.gs6/streaming/mjpeg/m
   configure_uvc_resolution_mjpeg 320 240

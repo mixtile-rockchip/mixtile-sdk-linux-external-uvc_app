@@ -73,7 +73,6 @@ private:
   int unBindViVpss();
   int bindVpssVenc();
   int unBindVpssVenc();
-
   static void *threadLoop(void *arg);
 
 private:

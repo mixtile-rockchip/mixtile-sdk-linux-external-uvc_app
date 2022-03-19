@@ -76,6 +76,7 @@ typedef struct _RkFormatNameMap {
 const static RkFormatNameMap sRkFormatNames[] = {
     {RK_FMT_YUV420SP, "nv12"},          {RK_FMT_YUV420SP_VU, "nv21"},
     {RK_FMT_YUV422_YUYV, "yuv422yuyv"}, {RK_FMT_YUV422_UYVY, "yuv422uyvy"},
+    {RK_FMT_RGB888, "rgb888"},          {RK_FMT_BGR888, "bgr888"},
     {RK_FMT_ARGB8888, "argb8888"},      {RK_FMT_BGRA8888, "bgra8888"},
 };
 
@@ -403,113 +404,147 @@ static int parse_check_uvc_mpi_vpss_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
     version = child_version->valueint;
   }
 
-  for (int chnType = 0; chnType < 1; chnType++) {
-    mpiVpssCfg = &mpiCfg->vpss_cfg;
+  for (int chnType = MPI_VPSS_CHANNEL_TYPE_UVC;
+       chnType < MPI_VPSS_CHANNEL_TYPE_MAX; chnType++) {
+    mpiVpssCfg = &mpiCfg->vpss_cfg[chnType];
     if (NULL == mpiVpssCfg)
       return -1;
     mpiVpssCfg->version = version;
     mpiVpssCfg->change = 0;
+    switch (chnType) {
+    case MPI_VPSS_CHANNEL_TYPE_UVC:
+      child_property = cJSON_GetObjectItem(child, "uvc");
+      break;
+    case MPI_VPSS_CHANNEL_TYPE_NN:
+      child_property = cJSON_GetObjectItem(child, "nn");
+      break;
+    default:
+      LOG_ERROR("no support this chnType:%d\n", chnType);
+      child_property = NULL;
+      break;
+    }
 
-    child_property = cJSON_GetObjectItem(child, "property");
-    if (!child_property) {
-      LOG_ERROR("parse vpss property err\n");
-      return -1;
-    } else {
-      cJSON *child_property_param = NULL;
-      if (init)
-        child_property_param =
-            cJSON_GetObjectItem(child_property, "param_init");
-      else
-        child_property_param =
-            cJSON_GetObjectItem(child_property, "param_change");
-      if (child_property_param) {
-        cJSON *child_item =
-            cJSON_GetObjectItem(child_property_param, "group_id");
-        if (child_item) {
-          mpiVpssCfg->group_id = child_item->valueint;
-          mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_GROUP_ID;
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "channel_id");
-        if (child_item) {
-          mpiVpssCfg->channel_id = child_item->valueint;
-          mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_CHANNEL_ID;
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "buf_cnt");
-        if (child_item) {
-          mpiVpssCfg->buf_cnt = child_item->valueint;
-          mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_BUF_CNT;
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "fbc");
-        if (child_item) {
-          mpiVpssCfg->fbc = strstr(child_item->valuestring, "on")
-                                ? COMPRESS_AFBC_16x16
-                                : COMPRESS_MODE_NONE;
-          mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FBC;
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "fps");
-        if (child_item) {
-          RK_S32 cnt = 0;
-          cnt = sscanf(child_item->valuestring, "%d:%d", &mpiVpssCfg->fps_in,
-                       &mpiVpssCfg->fps_out);
-          if (!cnt) {
-            LOG_ERROR("invalid set vpss fps in:out,such as 30:25\n");
-          } else {
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FPS;
-          }
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "rotation");
-        if (child_item) {
-          switch (child_item->valueint) {
-          case 0:
-            mpiVpssCfg->rotation = ROTATION_0;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
-            break;
-          case 90:
-            mpiVpssCfg->rotation = ROTATION_90;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
-            break;
-          case 180:
-            mpiVpssCfg->rotation = ROTATION_180;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
-            break;
-          case 270:
-            mpiVpssCfg->rotation = ROTATION_270;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
-            break;
-          default:
-            LOG_WARN("rotation:%d not support\n", child_item->valueint);
-            mpiVpssCfg->rotation = ROTATION_0;
-            break;
-          }
-        }
-        child_item = cJSON_GetObjectItem(child_property_param, "mirror");
-        if (child_item) {
-          switch (child_item->valueint) {
-          case 0:
-            mpiVpssCfg->mirror = MIRROR_NONE;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
-            break;
-          case 1:
-            mpiVpssCfg->mirror = MIRROR_HORIZONTAL;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
-            break;
-          case 2:
-            mpiVpssCfg->mirror = MIRROR_VERTICAL;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
-            break;
-          case 3:
-            mpiVpssCfg->mirror = MIRROR_BOTH;
-            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
-            break;
-          default:
-            LOG_WARN("mirror:%d not support\n", child_item->valueint);
-            mpiVpssCfg->mirror = MIRROR_NONE;
-            break;
-          }
-        }
-        LOG_INFO("vpss_cfg change:0x%x\n", mpiVpssCfg->change);
+    for (int chn = 0; chn < 1; chn++) {
+      if (!child_property) {
+        LOG_ERROR("parse vpss property err\n");
+        return -1;
       } else {
-        LOG_WARN("no find vpss_cfg param_init or param_change\n");
+        cJSON *child_property_param = NULL;
+        if (init)
+          child_property_param =
+              cJSON_GetObjectItem(child_property, "param_init");
+        else
+          child_property_param =
+              cJSON_GetObjectItem(child_property, "param_change");
+        if (child_property_param) {
+          cJSON *child_item =
+              cJSON_GetObjectItem(child_property_param, "group_id");
+          if (child_item) {
+            mpiVpssCfg->group_id = child_item->valueint;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_GROUP_ID;
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "channel_id");
+          if (child_item) {
+            mpiVpssCfg->channel_id = child_item->valueint;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_CHANNEL_ID;
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "buf_cnt");
+          if (child_item) {
+            mpiVpssCfg->buf_cnt = child_item->valueint;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_BUF_CNT;
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "fbc");
+          if (child_item) {
+            mpiVpssCfg->fbc = strstr(child_item->valuestring, "on")
+                                  ? COMPRESS_AFBC_16x16
+                                  : COMPRESS_MODE_NONE;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FBC;
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "fps");
+          if (child_item) {
+            RK_S32 cnt = 0;
+            cnt = sscanf(child_item->valuestring, "%d:%d", &mpiVpssCfg->fps_in,
+                         &mpiVpssCfg->fps_out);
+            if (!cnt) {
+              LOG_ERROR("invalid set vpss fps in:out,such as 30:25\n");
+            } else {
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FPS;
+            }
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "format");
+          if (child_item) {
+            mpiVpssCfg->format =
+                pix_format_rt_string_to_gl(child_item->valuestring);
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FORMAT;
+            LOG_INFO("mpiVpssCfg[%d]->format:0x%x\n", chnType,
+                     mpiVpssCfg->format);
+          }
+          child_item =
+              cJSON_GetObjectItem(child_property_param, "assign_width");
+          if (child_item) {
+            mpiVpssCfg->assign_width = child_item->valueint;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ASSIGN_WIDTH;
+          }
+          child_item =
+              cJSON_GetObjectItem(child_property_param, "assign_height");
+          if (child_item) {
+            mpiVpssCfg->assign_height = child_item->valueint;
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ASSIGN_HEIGHT;
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "rotation");
+          if (child_item) {
+            switch (child_item->valueint) {
+            case 0:
+              mpiVpssCfg->rotation = ROTATION_0;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
+              break;
+            case 90:
+              mpiVpssCfg->rotation = ROTATION_90;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
+              break;
+            case 180:
+              mpiVpssCfg->rotation = ROTATION_180;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
+              break;
+            case 270:
+              mpiVpssCfg->rotation = ROTATION_270;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_ROTATION;
+              break;
+            default:
+              LOG_WARN("rotation:%d not support\n", child_item->valueint);
+              mpiVpssCfg->rotation = ROTATION_0;
+              break;
+            }
+          }
+          child_item = cJSON_GetObjectItem(child_property_param, "mirror");
+          if (child_item) {
+            switch (child_item->valueint) {
+            case 0:
+              mpiVpssCfg->mirror = MIRROR_NONE;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
+              break;
+            case 1:
+              mpiVpssCfg->mirror = MIRROR_HORIZONTAL;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
+              break;
+            case 2:
+              mpiVpssCfg->mirror = MIRROR_VERTICAL;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
+              break;
+            case 3:
+              mpiVpssCfg->mirror = MIRROR_BOTH;
+              mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_MIRROR;
+              break;
+            default:
+              LOG_WARN("mirror:%d not support\n", child_item->valueint);
+              mpiVpssCfg->mirror = MIRROR_NONE;
+              break;
+            }
+          }
+          LOG_INFO("vpss_cfg change:0x%x\n", mpiVpssCfg->change);
+        } else {
+          LOG_WARN("no find vpss_cfg param_init or param_change\n");
+        }
       }
     }
   }
@@ -1404,8 +1439,8 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].max_width = 2560;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].max_height = 1440;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].format = RK_FMT_YUV420SP;
-  mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt =
-      3; // 3588 need up to 3 for fps to 30
+  // 3588 need up to 3 for fps to 30
+  mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt = 3;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].fps_in = -1;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].fps_out = -1;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].fbc = COMPRESS_MODE_NONE;
@@ -1428,17 +1463,34 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
       VI_V4L2_MEMORY_TYPE_DMABUF;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].rotation = ROTATION_0;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].mirror = MIRROR_NONE;
-  // vpss_cfg
-  mpiCfg->vpss_cfg.change = MPI_VPSS_CFG_CHANGE_ALL;
-  mpiCfg->vpss_cfg.group_id = 0;
-  mpiCfg->vpss_cfg.channel_id = 0; // now only support chn 0
-  mpiCfg->vpss_cfg.buf_cnt =
-      5; // now the rockit limit min 3/now the rga limit min 5
-  mpiCfg->vpss_cfg.fps_in = -1;
-  mpiCfg->vpss_cfg.fps_out = -1;
-  mpiCfg->vpss_cfg.fbc = COMPRESS_MODE_NONE;
-  mpiCfg->vpss_cfg.rotation = ROTATION_0;
-  mpiCfg->vpss_cfg.mirror = MIRROR_NONE;
+  // vpss_cfg uvc
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].change = MPI_VPSS_CFG_CHANGE_ALL;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].group_id = 0;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].channel_id =
+      0; // now only support chn 0
+  // now the rockit limit min 3/now the rga limit min 5
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt = 5;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].fps_in = -1;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].fps_out = -1;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].fbc = COMPRESS_MODE_NONE;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].rotation = ROTATION_0;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].mirror = MIRROR_NONE;
+  // vpss_cfg nn
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].change = MPI_VPSS_CFG_CHANGE_ALL;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].group_id = 0;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].channel_id =
+      0; // now only support chn 0
+  // now the rockit limit min 3/now the rga limit min 5
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].buf_cnt = 5;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].fps_in = -1;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].fps_out = -1;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].fbc = COMPRESS_MODE_NONE;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].rotation = ROTATION_0;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].mirror = MIRROR_NONE;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].assign_width = 1280;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].assign_height = 720;
+  mpiCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_NN].format = RK_FMT_RGB888;
+
   // venc common_cfg
   mpiCfg->venc_cfg.common_cfg.change = MPI_VENC_COMMON_CFG_CHANGE_ALL;
   mpiCfg->venc_cfg.common_cfg.channel_id = 0;

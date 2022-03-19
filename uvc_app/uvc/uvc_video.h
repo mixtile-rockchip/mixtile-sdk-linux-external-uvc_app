@@ -126,8 +126,6 @@ bool uvc_video_get_uvc_process(int id);
 int uvc_buffer_init(struct uvc_device *dev);
 void uvc_buffer_deinit(int id);
 bool uvc_buffer_write_enable(int id);
-void uvc_buffer_write(unsigned short stamp, void *extra_data, size_t extra_size,
-                      void *data, size_t size, unsigned int fcc, int id);
 void uvc_set_user_resolution(int width, int height, int id);
 void uvc_get_user_resolution(int *width, int *height, int id);
 bool uvc_get_user_run_state(int id);

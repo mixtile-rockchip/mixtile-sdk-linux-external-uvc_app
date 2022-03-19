@@ -69,72 +69,55 @@ int video_record_set_staturation(int staturation) {
   return 0;
 }
 
-int video_record_set_sharpness(int sharpness) {
-  return 0;
-}
+int video_record_set_sharpness(int sharpness) { return 0; }
 
-int video_record_set_fps(int fixfps) {
-  return 0;
-}
+int video_record_set_fps(int fixfps) { return 0; }
 
-int video_record_set_gamma(int gamma) {
-  return 0;
-}
+int video_record_set_gamma(int gamma) { return 0; }
 
-int video_record_set_white_balance_temperature(int balance) {
-  return 0;
-}
+int video_record_set_white_balance_temperature(int balance) { return 0; }
 
-int video_record_set_white_balance_temperature_auto(int balance) {
-  return 0;
-}
+int video_record_set_white_balance_temperature_auto(int balance) { return 0; }
 
-int video_record_set_gain(int gain) {
-  return 0;
-}
+int video_record_set_gain(int gain) { return 0; }
 
-int video_record_set_hue_auto(int hue_auto) {
-  return 0;
-}
+int video_record_set_hue_auto(int hue_auto) { return 0; }
 
-int video_record_set_frequency_mode(int mode) {
-  return 0;
-}
+int video_record_set_frequency_mode(int mode) { return 0; }
 
 int video_record_set_roll_mode(int mode) {
   switch (mode) {
   case 0: {
-  //  json_object_object_add(js, "sImageFlip", json_object_new_string("close"));
+    //  json_object_object_add(js, "sImageFlip",
+    //  json_object_new_string("close"));
     break;
   }
   case 1: {
-    //json_object_object_add(js, "sImageFlip", json_object_new_string("flip"));
+    // json_object_object_add(js, "sImageFlip", json_object_new_string("flip"));
     break;
   }
   case 2: {
-    //json_object_object_add(js, "sImageFlip",
+    // json_object_object_add(js, "sImageFlip",
     //                       json_object_new_string("centrosymmetric"));
     break;
   }
   case 3: {
-    //json_object_object_add(js, "sImageFlip", json_object_new_string("mirror"));
+    // json_object_object_add(js, "sImageFlip",
+    // json_object_new_string("mirror"));
     break;
   }
   default: {
-    //json_object_object_add(js, "sImageFlip", json_object_new_string("close"));
+    // json_object_object_add(js, "sImageFlip",
+    // json_object_new_string("close"));
     break;
   }
   }
   return 0;
 }
 
-int video_record_set_exposure_time(int time) {
-  return 0;
-}
+int video_record_set_exposure_time(int time) { return 0; }
 
-int video_record_set_ae_mode(int mode) {
-  return 0;
-}
+int video_record_set_ae_mode(int mode) { return 0; }
 
 void camera_pu_control_init(int type, int def, int min, int max) {
   LOG_DEBUG("%s!\n", __func__);
@@ -145,9 +128,7 @@ int camera_pu_control_get(int type, int def) {
   return def;
 }
 
-int check_ispserver_work() {
-  return 1;
-}
+int check_ispserver_work() { return 1; }
 
 int camera_pu_control_set(int type, int value) {
   LOG_DEBUG("%s! type is %d,value is %d\n", __func__, type, value);

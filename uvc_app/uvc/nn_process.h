@@ -30,37 +30,42 @@
  * SOFTWARE.
  */
 
-#include "yuv.h"
+#ifndef __NN_PROCESS_H__
+#define __NN_PROCESS_H__
 
-void NV12_to_YUYV(int width, int height, void *src, void *dst) {
-  int i = 0, j = 0;
-  int *src_y = (int *)src;
-  int *src_uv = (int *)((char *)src + width * height);
-  int *line = (int *)dst;
+#ifdef __cplusplus
+extern "C" {
+#endif
+#include "uvc_mpi_config.h"
 
-  for (j = 0; j < height; j++) {
-    if (j % 2 != 0)
-      src_uv -= width >> 2;
-    for (i = 0; i<width>> 2; i++) {
-      *line++ = ((*src_y & 0x000000ff)) | ((*src_y & 0x0000ff00) << 8) |
-                ((*src_uv & 0x000000ff) << 8) | ((*src_uv & 0x0000ff00) << 16);
-      *line++ = ((*src_y & 0x00ff0000) >> 16) | ((*src_y & 0xff000000) >> 8) |
-                ((*src_uv & 0x00ff0000) >> 8) | ((*src_uv & 0xff000000));
-      src_y++;
-      src_uv++;
-    }
-  }
+#ifdef __cplusplus
 }
+#endif
 
-void raw16_to_raw8(int width, int height, void *src, void *dst) {
-  unsigned int i, j;
-  unsigned int *buf_src, *buf_dst;
-  unsigned int cycle;
-  buf_src = (unsigned int *)src;
-  buf_dst = (unsigned int *)dst;
-  cycle = width * height * 2 * 2 / 8;
+class NNProcess {
+public:
+  explicit NNProcess();
+  ~NNProcess();
+  int configProcess(UVC_MPI_CFG *uvcCfg);
+  int startProcess();
+  int stopProcess();
+  int doProcess();
 
-  for (i = 0, j = 0; j < cycle; j++, i += 2)
-    buf_dst[j] = ((buf_src[i] | (buf_src[i] >> 8)) & 0x0000FFFF) |
-                 ((buf_src[i + 1] << 8 | (buf_src[i + 1] << 16)) & 0xFFFF0000);
-}
+private:
+  void *getCtx() { return mCtx; }
+  int initialize();
+  int deinitialize();
+  int configVi();
+  int startVi();
+  int stopVi();
+  int configVpss();
+  int startVpss();
+  int stopVpss();
+  int bindViVpss();
+  int unBindViVpss();
+
+private:
+  void *mCtx;
+};
+
+#endif

@@ -43,6 +43,7 @@ extern "C" {
 
 #define UVC_MPI_CFG_CHANGE_BIT(x) (1 << x)
 #define UVC_MPI_STREAM_SAVE_FILE_LEN 32
+#define VPSS_MAX_CHN 1 // now only support one chn.
 
 typedef enum _MpiUvcCommonCfgChange {
   MPI_UVC_COMMON_CFG_NEED_CHECK = UVC_MPI_CFG_CHANGE_BIT(0),
@@ -81,6 +82,9 @@ typedef enum _MpiVpssCfgChange {
   MPI_VPSS_CFG_CHANGE_ROTATION = UVC_MPI_CFG_CHANGE_BIT(4),
   MPI_VPSS_CFG_CHANGE_MIRROR = UVC_MPI_CFG_CHANGE_BIT(5),
   MPI_VPSS_CFG_CHANGE_FPS = UVC_MPI_CFG_CHANGE_BIT(6),
+  MPI_VPSS_CFG_CHANGE_FORMAT = UVC_MPI_CFG_CHANGE_BIT(7),
+  MPI_VPSS_CFG_CHANGE_ASSIGN_WIDTH = UVC_MPI_CFG_CHANGE_BIT(8),
+  MPI_VPSS_CFG_CHANGE_ASSIGN_HEIGHT = UVC_MPI_CFG_CHANGE_BIT(9),
   MPI_VPSS_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVpssCfgChange;
 
@@ -143,6 +147,12 @@ typedef enum _MpiViChannelType {
   MPI_VI_CHANNEL_TYPE_NN = 1,
   MPI_VI_CHANNEL_TYPE_MAX = 2,
 } MpiViChannelType;
+
+typedef enum _MpiVpssChannelType {
+  MPI_VPSS_CHANNEL_TYPE_UVC = 0,
+  MPI_VPSS_CHANNEL_TYPE_NN = 1,
+  MPI_VPSS_CHANNEL_TYPE_MAX = 2,
+} MpiVpssChannelType;
 
 typedef struct {
   RK_U32 change;
@@ -263,6 +273,9 @@ typedef struct {
   RK_U32 buf_cnt;
   RK_S32 fps_in;
   RK_S32 fps_out;
+  RK_U32 assign_width;
+  RK_U32 assign_height;
+  PIXEL_FORMAT_E format;
   COMPRESS_MODE_E fbc;
   ROTATION_E rotation;
   MIRROR_E mirror;
@@ -292,7 +305,7 @@ typedef struct _rkUvcMpiCfg {
   MpiUvcCfg uvc_cfg; // for uvc setting
   MpiUvcCommonCfg common_cfg;
   MpiViCfg vi_cfg[MPI_VI_CHANNEL_TYPE_MAX];
-  MpiVpssCfg vpss_cfg;
+  MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;
 } UVC_MPI_CFG;
 

@@ -3724,7 +3724,7 @@ static void uvc_events_process(struct uvc_device *dev) {
   case UVC_EVENT_STREAMOFF:
     LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
     uvc_control_streamoff(dev->video_id);
-    //sleep(1);
+    // sleep(1);
     /* Stop V4L2 streaming... */
     if (!dev->run_standalone && dev->vdev->is_streaming) {
       /* UVC - V4L2 integrated path. */

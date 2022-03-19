@@ -30,6 +30,7 @@
  * SOFTWARE.
  */
 #include "uvc_process.h"
+#include "nn_process.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
 #include "uvc_mpi_vi.h"
@@ -37,7 +38,6 @@
 #include "uvc_video.h"
 
 #include "uvc_log.h"
-#include "yuv.h"
 #include <cstring>
 #include <ctype.h>
 #include <stdio.h>
@@ -92,6 +92,7 @@ typedef struct _UVC_PROCESS_CTX {
   pthread_cond_t mCond;
   pthread_mutex_t mCondMutex;
   struct uvc_buffer *mUvcBuf;
+  NNProcess *nnCtx;
 } UVCProcessCtx;
 
 static UVC_RET_TYPE do_process(UVCProcessCtx *ctx);
@@ -188,6 +189,7 @@ UVCProcessCtx *getUVCProcessCtx(void *ctx) {
 
 int UVCProcess::initialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+  ctx->nnCtx = new NNProcess();
   uvc_mpi_cfg_set_default(&ctx->mUvcCfg);
 
   return 0;
@@ -196,6 +198,8 @@ int UVCProcess::initialize() {
 int UVCProcess::deinitialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
 
+  if (ctx->nnCtx)
+    free(ctx->nnCtx);
   if (ctx)
     free(ctx);
 
@@ -229,8 +233,9 @@ int UVCProcess::configVenc() {
 
 int UVCProcess::configVpss() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_vpss_config(&ctx->mUvcCfg);
-  ctx->vpssChnCtx = uvc_get_vpss_chn_ctx(ctx->mUvcCfg);
+  uvc_vpss_config(&ctx->mUvcCfg, MPI_VPSS_CHANNEL_TYPE_UVC);
+  ctx->vpssChnCtx =
+      uvc_get_vpss_chn_ctx(ctx->mUvcCfg, MPI_VPSS_CHANNEL_TYPE_UVC);
 
   return 0;
 }
@@ -251,14 +256,14 @@ int UVCProcess::stopVi() {
 
 int UVCProcess::startVpss() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_vpss_start(ctx->mUvcCfg);
+  uvc_vpss_start(ctx->mUvcCfg, MPI_VPSS_CHANNEL_TYPE_UVC);
 
   return 0;
 }
 
 int UVCProcess::stopVpss() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_vpss_stop(ctx->mUvcCfg);
+  uvc_vpss_stop(ctx->mUvcCfg, MPI_VPSS_CHANNEL_TYPE_UVC);
 
   return 0;
 }
@@ -412,21 +417,22 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC; // todo: judge need vpss or not
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt +
-          ctx->mUvcCfg.vpss_cfg.buf_cnt;
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_NV12:                     // reserver
       ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC; // todo: judge need vpss or not
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt +
-          ctx->mUvcCfg.vpss_cfg.buf_cnt;
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_MJPEG:
       ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
       // ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;  // todo: judge need
       // vpss or not
       ctx->vencTempInfo.force_idr_cnt = 0;
-      ctx->mUvcBuffCount = ctx->mUvcCfg.venc_cfg.mjpeg_cfg.buf_cnt +
-                           ctx->mUvcCfg.vpss_cfg.buf_cnt;
+      ctx->mUvcBuffCount =
+          ctx->mUvcCfg.venc_cfg.mjpeg_cfg.buf_cnt +
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H264:
       ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
@@ -435,8 +441,9 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
-      ctx->mUvcBuffCount = ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
-                           ctx->mUvcCfg.vpss_cfg.buf_cnt;
+      ctx->mUvcBuffCount =
+          ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H265:
       ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
@@ -445,8 +452,9 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
-      ctx->mUvcBuffCount = ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
-                           ctx->mUvcCfg.vpss_cfg.buf_cnt;
+      ctx->mUvcBuffCount =
+          ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     default:
       LOG_ERROR("process not support this fcc 0x%x\n", ctx->mUvcCtx.fcc);
@@ -459,6 +467,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
     case UVC_FMT_TYPE_VI_VPSS_UVC:
       configVi();
       configVpss();
+#if 1 // for test crop
       srcRect.s32X = 0;
       srcRect.s32Y = 0;
       srcRect.u32Width =
@@ -470,6 +479,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       dstRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
       dstRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
       configCropScale(srcRect, dstRect);
+#endif
       break;
     case UVC_FMT_TYPE_VI_VENC_UVC:
       configVi();
@@ -478,17 +488,6 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
     case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
       configVi();
       configVpss();
-      srcRect.s32X = 0;
-      srcRect.s32Y = 0;
-      srcRect.u32Width =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width;
-      srcRect.u32Height =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height;
-      dstRect.s32X = 0;
-      dstRect.s32Y = 0;
-      dstRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
-      dstRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
-      configCropScale(srcRect, dstRect);
       configVenc();
       break;
     default:
@@ -496,6 +495,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       break;
     }
   }
+  ctx->nnCtx->configProcess(&ctx->mUvcCfg);
 
   return ctx->mUvcBuffCount;
 }
@@ -512,7 +512,7 @@ int UVCProcess::configCropScale(RECT_S src, RECT_S dst) {
   } else {
     stCropInfo.bEnable = RK_FALSE;
   }
-  uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo);
+  uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
 
   return 0;
 }
@@ -541,7 +541,7 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
         stCropInfo.stCropRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
       }
       //
-      uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo);
+      uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
       break;
     case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
 
@@ -586,6 +586,8 @@ int UVCProcess::startProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
+  ctx->nnCtx->startProcess();
+
   ctx->mStart = true;
   // if use one thread do uvc. do not call this thread
   ctx->mThread = new std::thread(threadLoop, reinterpret_cast<void *>(this));
@@ -628,6 +630,7 @@ int UVCProcess::stopProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
+  ctx->nnCtx->stopProcess();
 
   if (ctx->mBuff) {
     free(ctx->mBuff);
@@ -856,6 +859,7 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
     ret = UVC_RET_ERR;
     break;
   }
+  ctx->nnCtx->doProcess();
 
   return ret;
 }

@@ -25,15 +25,14 @@ include_directories(${PROJECT_SOURCE_DIR}/include
 set(LIB_SOURCE
     uvc/uvc-gadget.c
     uvc/uvc_video.cpp
-    uvc/yuv.c
     uvc/uvc_control.cpp
     uvc/uvc_process.cpp
+    uvc/nn_process.cpp
     uvc/uvc_mpi_config.c
     uvc/uvc_mpi_venc.cpp
     uvc/uvc_mpi_vi.cpp
     uvc/uvc_mpi_vpss.cpp
     uvc/uevent.c
-    uvc/drm.c
     uvc/uvc_configfs.c
     uvc/camera_control.c
     uvc/camera_pu_control.c
@@ -51,9 +50,7 @@ set(SOURCE
 
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
-    drm
     rt
-    rga
     rkaiq
 )
 

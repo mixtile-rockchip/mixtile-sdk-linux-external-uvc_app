@@ -47,74 +47,95 @@ typedef struct _rkMpiVpssCtx {
   VPSS_CFG_S stVpssCfg;
 } MPI_VPSS_CTX_S;
 
-UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg) {
+UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg,
+                                        MpiVpssChannelType chnType) {
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
   memset(&vpssChnCtx, 0, sizeof(UVC_VPSS_CHN_CTX_S));
 
-  vpssChnCtx.group = uvcCfg.vpss_cfg.group_id;
-  vpssChnCtx.channelId = uvcCfg.vpss_cfg.channel_id;
+  vpssChnCtx.group = uvcCfg.vpss_cfg[chnType].group_id;
+  vpssChnCtx.channelId = uvcCfg.vpss_cfg[chnType].channel_id;
 
   return vpssChnCtx;
 }
 
 // todo: read cfg
-static MPI_VPSS_CTX_S uvc_get_vpss_ctx(UVC_MPI_CFG uvcCfg) {
+static MPI_VPSS_CTX_S uvc_get_vpss_ctx(UVC_MPI_CFG uvcCfg,
+                                       MpiVpssChannelType chnType) {
   MPI_VPSS_CTX_S vpssCtx;
   PIXEL_FORMAT_E outFormat = RK_FMT_YUV420SP;
-  int chn = uvcCfg.vpss_cfg.channel_id;
+  int chn = uvcCfg.vpss_cfg[chnType].channel_id;
 
   memset(&vpssCtx, 0, sizeof(MPI_VPSS_CTX_S));
-  switch (uvcCfg.uvc_cfg.fcc) {
-  case V4L2_PIX_FMT_YUYV:
-    outFormat = RK_FMT_YUV422_YUYV;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth = uvcCfg.vpss_cfg.buf_cnt;
+  switch (chnType) {
+  case MPI_VPSS_CHANNEL_TYPE_UVC:
+    switch (uvcCfg.uvc_cfg.fcc) {
+    case V4L2_PIX_FMT_YUYV:
+      outFormat = RK_FMT_YUV422_YUYV;
+      vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth =
+          uvcCfg.vpss_cfg[chnType].buf_cnt;
+      break;
+    case V4L2_PIX_FMT_NV12:
+      outFormat = RK_FMT_YUV420SP;
+      vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth =
+          uvcCfg.vpss_cfg[chnType].buf_cnt;
+      break;
+    case V4L2_PIX_FMT_MJPEG:
+    case V4L2_PIX_FMT_H264:
+    case V4L2_PIX_FMT_H265:
+      outFormat = RK_FMT_YUV420SP;
+      vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth = 0; // bind venc.
+      break;
+    default:
+      LOG_ERROR("vpss not support this fcc 0x%x\n", uvcCfg.uvc_cfg.fcc);
+      break;
+    }
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Width = uvcCfg.uvc_cfg.width;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Height = uvcCfg.uvc_cfg.height;
     break;
-  case V4L2_PIX_FMT_NV12:
-    outFormat = RK_FMT_YUV420SP;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth = uvcCfg.vpss_cfg.buf_cnt;
-    break;
-  case V4L2_PIX_FMT_MJPEG:
-  case V4L2_PIX_FMT_H264:
-  case V4L2_PIX_FMT_H265:
-    outFormat = RK_FMT_YUV420SP;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth = 0; // bind venc.
+  case MPI_VPSS_CHANNEL_TYPE_NN:
+    outFormat = uvcCfg.vpss_cfg[chnType].format;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Width =
+        uvcCfg.vpss_cfg[chnType].assign_width;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Height =
+        uvcCfg.vpss_cfg[chnType].assign_height;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth =
+        uvcCfg.vpss_cfg[chnType].buf_cnt;
     break;
   default:
-    LOG_ERROR("vpss not support this fcc 0x%x\n", uvcCfg.uvc_cfg.fcc);
+    LOG_ERROR("vpss not support this type 0x%x\n", chnType);
     break;
   }
 
-  vpssCtx.stChnCtx = uvc_get_vpss_chn_ctx(uvcCfg);
+  vpssCtx.stChnCtx = uvc_get_vpss_chn_ctx(uvcCfg, chnType);
   vpssCtx.stVpssCfg.stGrpVpssAttr.u32MaxW = 4096;
   vpssCtx.stVpssCfg.stGrpVpssAttr.u32MaxH = 4096;
   vpssCtx.stVpssCfg.stGrpVpssAttr.enPixelFormat = outFormat;
   vpssCtx.stVpssCfg.stGrpVpssAttr.stFrameRate.s32SrcFrameRate =
-      uvcCfg.vpss_cfg.fps_in;
+      uvcCfg.vpss_cfg[chnType].fps_in;
   vpssCtx.stVpssCfg.stGrpVpssAttr.stFrameRate.s32DstFrameRate =
-      uvcCfg.vpss_cfg.fps_out;
-  vpssCtx.stVpssCfg.stGrpVpssAttr.enCompressMode = uvcCfg.vpss_cfg.fbc;
+      uvcCfg.vpss_cfg[chnType].fps_out;
+  vpssCtx.stVpssCfg.stGrpVpssAttr.enCompressMode = uvcCfg.vpss_cfg[chnType].fbc;
   { // chn
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enChnMode = VPSS_CHN_MODE_USER;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enDynamicRange = DYNAMIC_RANGE_SDR8;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enPixelFormat = outFormat;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32SrcFrameRate =
-        uvcCfg.vpss_cfg.fps_in;
+        uvcCfg.vpss_cfg[chnType].fps_in;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32DstFrameRate =
-        uvcCfg.vpss_cfg.fps_out;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Width = uvcCfg.uvc_cfg.width;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Height = uvcCfg.uvc_cfg.height;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].enCompressMode = uvcCfg.vpss_cfg.fbc;
+        uvcCfg.vpss_cfg[chnType].fps_out;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].enCompressMode =
+        uvcCfg.vpss_cfg[chnType].fbc;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32FrameBufCnt =
-        uvcCfg.vpss_cfg.buf_cnt;
+        uvcCfg.vpss_cfg[chnType].buf_cnt;
   }
 
   return vpssCtx;
 }
 
-RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg) {
+RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg, MpiVpssChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   MPI_VPSS_CTX_S ctx;
-  ctx = uvc_get_vpss_ctx(*uvcCfg);
+  ctx = uvc_get_vpss_ctx(*uvcCfg, chnType);
 
   s32Ret =
       RK_MPI_VPSS_CreateGrp(ctx.stChnCtx.group, &ctx.stVpssCfg.stGrpVpssAttr);
@@ -135,10 +156,11 @@ RK_S32 uvc_vpss_config(UVC_MPI_CFG *uvcCfg) {
 }
 
 // from the data.
-RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo) {
+RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo,
+                            MpiVpssChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   UVC_VPSS_CHN_CTX_S ctx;
-  ctx = uvc_get_vpss_chn_ctx(uvcCfg);
+  ctx = uvc_get_vpss_chn_ctx(uvcCfg, chnType);
 
   s32Ret = RK_MPI_VPSS_SetChnCrop(ctx.group, ctx.channelId, &stCropInfo);
   if (s32Ret != RK_SUCCESS) {
@@ -149,10 +171,10 @@ RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo) {
   return RK_SUCCESS;
 }
 
-RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg) {
+RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   UVC_VPSS_CHN_CTX_S ctx;
-  ctx = uvc_get_vpss_chn_ctx(uvcCfg);
+  ctx = uvc_get_vpss_chn_ctx(uvcCfg, chnType);
 
   s32Ret = RK_MPI_VPSS_EnableChn(ctx.group, ctx.channelId);
   if (s32Ret != RK_SUCCESS) {
@@ -168,10 +190,10 @@ RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg) {
   return RK_SUCCESS;
 }
 
-RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg) {
+RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   UVC_VPSS_CHN_CTX_S ctx;
-  ctx = uvc_get_vpss_chn_ctx(uvcCfg);
+  ctx = uvc_get_vpss_chn_ctx(uvcCfg, chnType);
 
   s32Ret = RK_MPI_VPSS_StopGrp(ctx.group);
   if (s32Ret != RK_SUCCESS) {
