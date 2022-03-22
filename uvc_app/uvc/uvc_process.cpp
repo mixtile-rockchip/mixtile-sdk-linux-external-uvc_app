@@ -505,7 +505,8 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       break;
     }
   }
-  ctx->nnCtx->configProcess(&ctx->mUvcCfg);
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->configProcess(&ctx->mUvcCfg);
 
   return ctx->mUvcBuffCount;
 }
@@ -606,7 +607,8 @@ int UVCProcess::startProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
-  ctx->nnCtx->startProcess();
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->startProcess();
 
   ctx->mStart = true;
   // if use one thread do uvc. do not call this thread
@@ -653,7 +655,8 @@ int UVCProcess::stopProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
-  ctx->nnCtx->stopProcess();
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->stopProcess();
 
   if (ctx->mBuff) {
     free(ctx->mBuff);
@@ -911,7 +914,8 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
     ret = UVC_RET_ERR;
     break;
   }
-  ctx->nnCtx->doProcess();
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->doProcess();
 
   return ret;
 }
