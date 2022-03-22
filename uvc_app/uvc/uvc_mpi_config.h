@@ -51,6 +51,7 @@ typedef enum _MpiUvcCommonCfgChange {
   MPI_UVC_COMMON_CFG_UVC_DEBUG_FILE_NAME = UVC_MPI_CFG_CHANGE_BIT(2),
   MPI_UVC_COMMON_CFG_UVC_DEBUG_FILE_CNT = UVC_MPI_CFG_CHANGE_BIT(3),
   MPI_UVC_COMMON_CFG_GEOMETRIC_OUT = UVC_MPI_CFG_CHANGE_BIT(4),
+  MPI_UVC_COMMON_CFG_UVC_YUYV_DEBUG = UVC_MPI_CFG_CHANGE_BIT(5),
   MPI_UVC_COMMON_CFG_CHANGE_ALL = (0xffffffff),
 } MpiUvcCommonCfgChange;
 
@@ -287,6 +288,7 @@ typedef struct {
   RK_U32 need_check;
   RK_U32 uvc_debug_cnt;
   RK_U32 uvc_debug;
+  RK_U32 yuyv_debug;
   RK_U32 geometric_output_num;
   RK_U32 geometric_output_den;
   RK_CHAR uvc_debug_file[UVC_MPI_STREAM_SAVE_FILE_LEN];

@@ -55,8 +55,9 @@ static pthread_mutex_t gUvcProcessLock = PTHREAD_MUTEX_INITIALIZER;
 static UVCProcess *gUvcProcess[CAM_MAX_NUM];
 
 typedef enum _UVC_FMT_TYPE {
-  UVC_FMT_TYPE_VI_UVC = 0,  // now only run VI_VPSS_UVC
-  UVC_FMT_TYPE_VI_VENC_UVC, // now only run VI_VPSS_VENC_UVC
+  UVC_FMT_TYPE_DEBUG_YUYV_UVC = 0, // for debug
+  UVC_FMT_TYPE_VI_UVC,             // now only run VI_VPSS_UVC
+  UVC_FMT_TYPE_VI_VENC_UVC,        // now only run VI_VPSS_VENC_UVC
   UVC_FMT_TYPE_VI_VPSS_UVC,
   UVC_FMT_TYPE_VI_VPSS_VENC_UVC,
   UVC_FMT_TYPE_MAX,
@@ -93,6 +94,8 @@ typedef struct _UVC_PROCESS_CTX {
   pthread_mutex_t mCondMutex;
   struct uvc_buffer *mUvcBuf;
   NNProcess *nnCtx;
+  // debug
+  MB_POOL debugPool;
 } UVCProcessCtx;
 
 static UVC_RET_TYPE do_process(UVCProcessCtx *ctx);
@@ -460,7 +463,14 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       LOG_ERROR("process not support this fcc 0x%x\n", ctx->mUvcCtx.fcc);
       break;
     }
+    if (ctx->mUvcCfg.common_cfg.yuyv_debug)
+      ctx->mFmtType = UVC_FMT_TYPE_DEBUG_YUYV_UVC;
+
     switch (ctx->mFmtType) {
+    case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
+      LOG_INFO("uvc debug\n");
+      ctx->mUvcBuffCount = 3;
+      break;
     case UVC_FMT_TYPE_VI_UVC:
       configVi();
       break;
@@ -562,6 +572,16 @@ int UVCProcess::startProcess() {
       (UVCProcessBuff *)calloc(sizeof(UVCProcessBuff), ctx->mUvcBuffCount);
 
   switch (ctx->mFmtType) {
+  case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
+    MB_POOL_CONFIG_S stMbPoolCfg;
+    memset(&stMbPoolCfg, 0, sizeof(MB_POOL_CONFIG_S));
+    stMbPoolCfg.u64MBSize =
+        ctx->mUvcCfg.uvc_cfg.width * ctx->mUvcCfg.uvc_cfg.height * 2;
+    stMbPoolCfg.u32MBCnt = 3;
+    stMbPoolCfg.enAllocType = MB_ALLOC_TYPE_DMA;
+    stMbPoolCfg.bPreAlloc = RK_TRUE;
+    ctx->debugPool = RK_MPI_MB_CreatePool(&stMbPoolCfg);
+    break;
   case UVC_FMT_TYPE_VI_UVC:
     startVi();
     break;
@@ -606,6 +626,9 @@ int UVCProcess::stopProcess() {
   }
 
   switch (ctx->mFmtType) {
+  case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
+    RK_MPI_MB_DestroyPool(ctx->debugPool);
+    break;
   case UVC_FMT_TYPE_VI_UVC:
     stopVi();
     break;
@@ -669,6 +692,7 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   if (ctx->mUvcBuf) {
     struct uvc_buffer *uvc_buf = ctx->mUvcBuf;
     switch (ctx->mFmtType) {
+    case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
     case UVC_FMT_TYPE_VI_UVC:
     case UVC_FMT_TYPE_VI_VPSS_UVC:
       videoFrame = reinterpret_cast<VIDEO_FRAME_INFO_S *>(frame);
@@ -761,6 +785,31 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   return UVC_RET_OK;
 }
 
+static void uvc_out_yuyv_debug(UVCProcessCtx *ctx,
+                               VIDEO_FRAME_INFO_S *videoFrame) {
+  static int debugCnt;
+  MB_BLK blk;
+  RK_U8 *p;
+  int width, height, x, y;
+  width = ctx->mUvcCfg.uvc_cfg.width;
+  height = ctx->mUvcCfg.uvc_cfg.height;
+  blk = RK_MPI_MB_GetMB(ctx->debugPool, width * height * 2, RK_TRUE);
+  p = (RK_U8 *)RK_MPI_MB_Handle2VirAddr(blk);
+
+  debugCnt++;
+  for (y = 0; y < height; y++, p += width * 2) {
+    for (x = 0; x < width / 2; x++) {
+      p[x * 4 + 0] = x * 2 + 0 + y + debugCnt * 3;
+      p[x * 4 + 2] = x * 2 + 1 + y + debugCnt * 3;
+      p[x * 4 + 1] = 128 + y / 2 + debugCnt * 2;
+      p[x * 4 + 3] = 64 + x + debugCnt * 5;
+    }
+  }
+
+  RK_MPI_SYS_MmzFlushCache(blk, RK_TRUE);
+  videoFrame->stVFrame.pMbBlk = blk;
+}
+
 static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
   VIDEO_FRAME_INFO_S videoFrame;
   RK_S32 s32Ret;
@@ -777,6 +826,8 @@ static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
     else if (ctx->mFmtType == UVC_FMT_TYPE_VI_VPSS_UVC)
       s32Ret = RK_MPI_VPSS_GetChnFrame(
           ctx->vpssChnCtx.group, ctx->vpssChnCtx.channelId, &videoFrame, 33);
+    else if (ctx->mFmtType == UVC_FMT_TYPE_DEBUG_YUYV_UVC)
+      uvc_out_yuyv_debug(ctx, &videoFrame);
     else
       ret = UVC_RET_ERR;
 
@@ -846,6 +897,7 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
   UVC_RET_TYPE ret = UVC_RET_OK;
 
   switch (ctx->mFmtType) {
+  case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
   case UVC_FMT_TYPE_VI_UVC:
   case UVC_FMT_TYPE_VI_VPSS_UVC:
     ret = uvc_out_yuv_process(ctx);

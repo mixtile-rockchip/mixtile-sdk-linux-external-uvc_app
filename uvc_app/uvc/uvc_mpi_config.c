@@ -142,6 +142,11 @@ static int parse_check_uvc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
         commonCfg->uvc_debug = strstr(child_item->valuestring, "on") ? 1 : 0;
         commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_DEBUG;
       }
+      child_item = cJSON_GetObjectItem(child_property_param, "yuyv_debug");
+      if (child_item) {
+        commonCfg->yuyv_debug = strstr(child_item->valuestring, "on") ? 1 : 0;
+        commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_YUYV_DEBUG;
+      }
       child_item =
           cJSON_GetObjectItem(child_property_param, "uvc_debug_file_name");
       if (child_item) {
