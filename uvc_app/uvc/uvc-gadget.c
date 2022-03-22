@@ -3331,7 +3331,9 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         memcpy(&dev->roll_val, data->data, data->length);
         LOG_INFO("set roll :%d \n", dev->roll_val);
         // camera_control_set_roll(dev->roll_val);
-        camera_pu_control_set(UVC_PU_ROLL_CONTROL, dev->roll_val);
+        // camera_pu_control_set(UVC_PU_ROLL_CONTROL, dev->roll_val);
+        // reserver
+        // uvc_control_config_eptz(dev, UVC_EPTZ_ROLL, dev->roll_val);
       }
       break;
     case UVC_CT_PANTILT_ABSOLUTE_CONTROL:
@@ -3341,8 +3343,9 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         if (old_pan_val != dev->pan_val) {
           LOG_INFO("set pan :%d \n",
                    dev->pan_val / CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
-          camera_control_set_pan(dev->pan_val /
-                                 CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+          uvc_control_config_eptz(dev, UVC_EPTZ_PAN,
+                                  dev->pan_val /
+                                      CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
         }
       }
       if (sizeof(dev->tilt_val) >= (data->length / 2)) {
@@ -3351,8 +3354,9 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         if (old_tilt_val != dev->tilt_val) {
           LOG_INFO("set tilt :%d \n",
                    dev->tilt_val / CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
-          camera_control_set_tilt(dev->tilt_val /
-                                  CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+          uvc_control_config_eptz(dev, UVC_EPTZ_TILT,
+                                  dev->tilt_val /
+                                      CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
         }
       }
       break;

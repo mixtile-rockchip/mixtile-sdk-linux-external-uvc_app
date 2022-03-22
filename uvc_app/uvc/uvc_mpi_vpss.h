@@ -35,6 +35,10 @@
 
 #include "uvc_mpi_config.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct _uvcVpssChnCtx {
   RK_S32 group;
   RK_S32 channelId;
@@ -47,5 +51,9 @@ RK_S32 uvc_vpss_start(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType);
 RK_S32 uvc_vpss_stop(UVC_MPI_CFG uvcCfg, MpiVpssChannelType chnType);
 UVC_VPSS_CHN_CTX_S uvc_get_vpss_chn_ctx(UVC_MPI_CFG uvcCfg,
                                         MpiVpssChannelType chnType);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

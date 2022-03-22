@@ -147,6 +147,13 @@ typedef enum _MpiVencH265CfgChange {
   MPI_VENC_H265_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVencH265CfgChange;
 
+typedef enum _MpiEptzCfgChange {
+  MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ = UVC_MPI_CFG_CHANGE_BIT(0),
+  MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ_BOOT = UVC_MPI_CFG_CHANGE_BIT(1),
+  MPI_EPTZ_CFG_CHANGE_ENABLE_DEBUG = UVC_MPI_CFG_CHANGE_BIT(2),
+  MPI_EPTZ_CFG_CHANGE_ALL = (0xffffffff),
+} MpiEptzCfgChange;
+
 typedef enum _MpiViChannelType {
   MPI_VI_CHANNEL_TYPE_UVC = 0,
   MPI_VI_CHANNEL_TYPE_NN = 1,
@@ -299,9 +306,19 @@ typedef struct {
   RK_U32 geometric_output_num;
   RK_U32 geometric_output_den;
   RK_U32 uvc_enable_vpss;
+  RK_U32 eptz_enable;
+  RK_U32 eptz_enable_boot;
   RK_CHAR uvc_debug_file[UVC_MPI_STREAM_SAVE_FILE_LEN];
   RK_CHAR nn_debug_file[UVC_MPI_STREAM_SAVE_FILE_LEN];
 } MpiUvcCommonCfg;
+
+typedef struct {
+  RK_U32 version;
+  RK_U32 change;
+  RK_U32 enable;
+  RK_U32 enable_boot;
+  RK_U32 debug;
+} MpiUvcEptzCfg;
 
 typedef struct {
   RK_S32 width;
@@ -315,6 +332,7 @@ typedef struct _rkUvcMpiCfg {
   RK_U32 version;
   MpiUvcCfg uvc_cfg; // for uvc setting
   MpiUvcCommonCfg common_cfg;
+  MpiUvcEptzCfg eptz_cfg;
   MpiViCfg vi_cfg[MPI_VI_CHANNEL_TYPE_MAX];
   MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;

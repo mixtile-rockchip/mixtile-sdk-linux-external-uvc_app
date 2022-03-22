@@ -48,6 +48,12 @@ typedef enum _UVC_EPTZ_TYPE {
   UVC_EPTZ_MAX,
 } UVC_EPTZ_TYPE;
 
+typedef enum _UVC_RATIO_TYPE {
+  VERTICAL = 0,
+  HORIZONTAL = 1,
+  UVC_RATIO_MAX,
+} UVC_RATIO_TYPE;
+
 typedef enum _UVC_RET_TYPE {
   UVC_RET_ERR = -1,
   UVC_RET_OK = 0,

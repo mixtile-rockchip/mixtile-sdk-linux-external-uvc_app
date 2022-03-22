@@ -30,6 +30,7 @@
  * SOFTWARE.
  */
 #include "uvc_process.h"
+#include "eptz.h"
 #include "nn_process.h"
 #include "rockiva.h"
 #include "uvc_mpi_config.h"
@@ -87,6 +88,7 @@ typedef struct _UVC_PROCESS_CTX {
   UVC_VI_CHN_CTX_S viChnCtx;
   UVC_VENC_CHN_CTX_S vencChnCtx;
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
+  EPTZ_CTX_S eptzCtx;
   UVCVencTempInfo vencTempInfo;
   UVCProcessBuff *mBuff;
   UVCFmtType mFmtType;
@@ -566,6 +568,10 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
   }
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->configProcess(&ctx->mUvcCfg);
+  if (ctx->mUvcCfg.eptz_cfg.enable) {
+    ctx->eptzCtx.mUvcCfg = &ctx->mUvcCfg;
+    eptz_init(&ctx->eptzCtx);
+  }
 
   return ctx->mUvcBuffCount;
 }
@@ -596,51 +602,9 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
   RECT_S srcRect, dstRect;
 
   if (memcmp(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO))) {
-    LOG_INFO("index:%d config process paramter change.\n", uvcCtrlInfo.index);
-    memcpy(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO));
-
-    switch (ctx->mFmtType) {
-    case UVC_FMT_TYPE_VI_VPSS_UVC:
-    case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
-#if 0
-      // tets ZOOM
-      VPSS_CROP_INFO_S stCropInfo;
-      stCropInfo.bEnable = RK_TRUE;
-      stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR;
-      stCropInfo.stCropRect.s32X = 0;
-      stCropInfo.stCropRect.s32Y = 0;
-      stCropInfo.stCropRect.u32Width = 400 - uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
-      stCropInfo.stCropRect.u32Height = 300 + uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
-      if (uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM] == 10) {
-        stCropInfo.bEnable = RK_FALSE;
-        stCropInfo.stCropRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
-        stCropInfo.stCropRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
-      }
-      uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
-#endif
-      srcRect.s32X = 0;
-      srcRect.s32Y = 0;
-      srcRect.u32Width =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width;
-      srcRect.u32Height =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height;
-      dstRect.s32X = 0;
-      dstRect.s32Y = 0;
-      dstRect.u32Width =
-          ctx->mUvcCfg.uvc_cfg.width - uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
-      dstRect.u32Height =
-          ctx->mUvcCfg.uvc_cfg.height + uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
-      if (uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM] == 10) {
-        dstRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
-        dstRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
-        srcRect = dstRect;
-      }
-      configCropScale(srcRect, dstRect);
-      break;
-    default:
-      LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
-      break;
-    }
+    LOG_INFO("index:%d config process paramter change type:%d.\n",
+             uvcCtrlInfo.index, uvcCtrlInfo.type);
+    eptz_config(&ctx->eptzCtx, uvcCtrlInfo);
   }
 
   return 0;
@@ -743,6 +707,9 @@ int UVCProcess::stopProcess() {
   }
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->stopProcess();
+  if (ctx->mUvcCfg.eptz_cfg.enable) {
+    eptz_deinit(&ctx->eptzCtx);
+  }
 
   switch (ctx->mFmtType) {
   case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
@@ -818,6 +785,8 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
     struct uvc_buffer uvc_buf;
     memcpy(&uvc_buf, ctx->mUvcBuf, sizeof(struct uvc_buffer));
 
+    if (ctx->mUvcCfg.eptz_cfg.enable)
+      eptz_process(&ctx->eptzCtx);
     switch (ctx->mFmtType) {
     case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
     case UVC_FMT_TYPE_VI_UVC:
@@ -994,6 +963,7 @@ static UVC_RET_TYPE uvc_out_venc_process(UVCProcessCtx *ctx) {
   UVC_RET_TYPE ret = UVC_RET_WAT;
 
   queue_uvc_buf(ctx);
+  // LOG_INFO("test lqh\n");
   if (!ctx->mUvcBuf) {
     LOG_INFO("uvc_buffer_write_get null buff\n");
     usleep(2 * 1000);

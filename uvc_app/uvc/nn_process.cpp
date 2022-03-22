@@ -299,8 +299,8 @@ static int process(NNProcessCtx *ctx) {
   // for debug
   RK_U64 size;
 
-  s32Ret = RK_MPI_VPSS_GetChnFrame(ctx->vpssChnCtx.group,
-                                   ctx->vpssChnCtx.channelId, &videoFrame, 0);
+  s32Ret = RK_MPI_VPSS_GetChnFrame(
+      ctx->vpssChnCtx.group, ctx->vpssChnCtx.channelId, &videoFrame, 2000);
   if (s32Ret == RK_SUCCESS) {
     fd = RK_MPI_MB_Handle2Fd(videoFrame.stVFrame.pMbBlk);
     width = videoFrame.stVFrame.u32Width;

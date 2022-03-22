@@ -71,9 +71,10 @@ int rkuvc_rockiva_init() {
   ROCKIVA_Init(&rkba_handle, ROCKIVA_MODE_VIDEO, &globalParams, NULL);
   LOG_INFO("ROCKIVA_Init over\n");
 
-  initParams.detObjectType = ROCKIVA_OBJECT_TYPE_PERSON |
-                             ROCKIVA_OBJECT_TYPE_FACE |
-                             ROCKIVA_OBJECT_TYPE_HEAD;
+  // ROCKIVA_OBJECT_TYPE_PERSON |
+  // ROCKIVA_OBJECT_TYPE_FACE |
+  // ROCKIVA_OBJECT_TYPE_HEAD;
+  initParams.detObjectType = ROCKIVA_OBJECT_TYPE_FACE;
   ret = ROCKIVA_DETECT_Init(rkba_handle, &initParams, detect_result_callback);
   if (ret != ROCKIVA_RET_SUCCESS) {
     LOG_ERROR("ROCKIVA_DETECT_Init error %d\n", ret);

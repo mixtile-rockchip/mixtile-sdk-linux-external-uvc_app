@@ -320,6 +320,9 @@ void uvc_control_config(struct uvc_device *dev) {
   uvc_ctrl_info.fps = dev->fps;
   uvc_ctrl_info.eptz[UVC_EPTZ_AUTO] = dev->eptz_flag; // read by cfg
   uvc_ctrl_info.video_id = dev->video_id;
+  uvc_ctrl_info.eptz[UVC_EPTZ_ZOOM] = 10;
+  uvc_ctrl_info.eptz[UVC_EPTZ_PAN] = 0;
+  uvc_ctrl_info.eptz[UVC_EPTZ_TILT] = 0;
   camera_control_set_rate(uvc_ctrl_info.index, dev->fps);
   dev->nbufs = uvc_process_config(uvc_ctrl_info);
   if (dev->nbufs <= 0) {
