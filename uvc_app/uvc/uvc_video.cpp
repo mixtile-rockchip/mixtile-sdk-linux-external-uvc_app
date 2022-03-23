@@ -134,11 +134,12 @@ static struct uvc_buffer *uvc_buffer_front(struct uvc_buffer_list *uvc_buffer) {
   return buffer;
 }
 
-static void _uvc_mpi_buffer_release(struct uvc_buffer *buffer) {
+static void _uvc_mpi_buffer_release(uvc_device *dev,
+                                    struct uvc_buffer *buffer) {
   if (buffer->frame) {
     LOG_DEBUG("debug info!uvc_mpi_buffer_destroy fd:%d buf:%p->mb=%p\n",
               buffer->fd, buffer, buffer->frame);
-    uvc_process_release_frame(buffer->frame);
+    uvc_control_release_frame(dev, buffer->frame);
     // buffer->frame = NULL;
   }
 }
@@ -150,7 +151,7 @@ static void uvc_mpi_buffer_destroy(struct uvc_video *v,
   pthread_mutex_lock(&uvc_buffer->mutex);
   while (!uvc_buffer->buffer_list.empty()) {
     buffer = uvc_buffer->buffer_list.front();
-    _uvc_mpi_buffer_release(buffer);
+    _uvc_mpi_buffer_release(v->dev, buffer);
     uvc_buffer->buffer_list.pop_front();
   }
   pthread_mutex_unlock(&uvc_buffer->mutex);
@@ -1002,7 +1003,7 @@ struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v,
       LOG_INFO("new qbuf index:%d\n", dev->get_buf_count);
     } else if (ret == -1) {
       uvc_buffer_pop_front(&v->uvc->read);
-      _uvc_mpi_buffer_release(buffer);
+      _uvc_mpi_buffer_release(dev, buffer);
       uvc_buffer_push_back(&v->uvc->write, buffer);
       LOG_INFO("abandon buffer-mb:%p\n", buffer->frame);
       goto FAIL;
@@ -1083,7 +1084,7 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
   }
   if (matching) {
     uvc_buffer_pop_assign_cache(&v->uvc->cache, &buffer);
-    _uvc_mpi_buffer_release(&buffer);
+    _uvc_mpi_buffer_release(dev, &buffer);
   } else {
     LOG_ERROR("not find matching:%d\n", buf->m.fd);
   }

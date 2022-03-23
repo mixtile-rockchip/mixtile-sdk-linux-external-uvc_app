@@ -53,6 +53,7 @@ public:
   int startProcess();
   int stopProcess();
   int doProcess();
+  int releaseFrame(void *frame);
 
 private:
   int initialize();
