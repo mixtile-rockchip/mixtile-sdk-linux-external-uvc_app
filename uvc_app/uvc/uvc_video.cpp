@@ -477,6 +477,7 @@ int uvc_buffer_init(struct uvc_device *dev) {
          i != lst_v.end(); ++i) {
       struct uvc_video *l = *i;
       if (id == l->id) {
+        l->dev = dev;
         l->uvc_buf_cnt = dev->nbufs;
         ret = _uvc_buffer_init(l);
         break;

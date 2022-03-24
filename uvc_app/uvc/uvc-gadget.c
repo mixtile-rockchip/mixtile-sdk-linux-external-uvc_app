@@ -3723,6 +3723,7 @@ static void uvc_events_process(struct uvc_device *dev) {
 
   case UVC_EVENT_STREAMOFF:
     LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
+    // uvc_buffer_deinit(dev->video_id);
     uvc_control_streamoff(dev->video_id);
     // sleep(1);
     /* Stop V4L2 streaming... */
@@ -3743,9 +3744,6 @@ static void uvc_events_process(struct uvc_device *dev) {
       dev->is_streaming = 0;
       dev->first_buffer_queued = 0;
     }
-    // join mpp thread
-    uvc_buffer_deinit(dev->video_id);
-
     LOG_INFO("UVC_EVENT_STREAMOFF exit\n");
     return;
   case UVC_EVENT_RESUME:
@@ -4001,10 +3999,9 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
     udev->is_streaming = 0;
   }
 
-  uvc_close(udev);
-  // join mpp thread
-  uvc_control_streamoff(id);
   uvc_buffer_deinit(id);
+  uvc_control_streamoff(id);
+  uvc_close(udev);
   set_uvc_control_restart();
 
   LOG_INFO("uvc_gadget_main exit");
