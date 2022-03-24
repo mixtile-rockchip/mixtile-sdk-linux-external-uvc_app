@@ -36,7 +36,8 @@ post_chk()
 	if [ ! -f "$rkuvc_ini" ]; then
 		cp $default_rkuvc_ini $rkuvc_ini -f
 	fi
-
+	export rk_mpi_uvc_log_level=2
+	export rt_log_level=3
 	if [ -d "/oem/usr/share/iqfiles" ];then
 		rk_mpi_uvc -a /oem/usr/share/iqfiles &
 	else
