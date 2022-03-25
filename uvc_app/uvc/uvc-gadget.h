@@ -231,6 +231,7 @@ struct uvc_device {
 
   struct v4l2_buffer_info *vbuf_info;
   int drop_count;
+  int try_count;
   enum USB_STATE usb_state;
   unsigned int first_usb_get_ready_pts;
   unsigned int first_usb_get_ok_pts;

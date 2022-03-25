@@ -1034,24 +1034,32 @@ static int uvc_video_process(struct uvc_device *dev) {
       struct uvc_buffer *uvc_buf = uvc_video_fill_buffer(dev, &dev->ubuf);
       if (!uvc_buf) { // !dev->ubuf.bytesused && !dev->ubuf.m.fd
         dev->drop_count++;
-        LOG_INFO("%d: UVC: Unable to queue buffer length is 0, drop count:%d\n",
-                 dev->video_id, dev->drop_count);
+        LOG_INFO("%d: UVC: Unable to queue buffer length is 0, dqbuf:%lld "
+                 "qbuf:%lld drop count:%d\n",
+                 dev->video_id, dev->dqbuf_count, dev->qbuf_count,
+                 dev->drop_count);
         goto REDQBUF; // ret null packet will cause uvc err between send
                       // data(need alloc a null buf fix this case?)
                       // return 0;
       }
       ret = ioctl(dev->uvc_fd, VIDIOC_QBUF, &dev->ubuf);
       if (ret < 0) {
-        LOG_ERROR("%d: UVC: Unable to queue buffer: %s (%d).\n", dev->video_id,
-                  strerror(errno), errno);
+        dev->try_count++;
+        LOG_ERROR("%d: UVC: Unable to queue buffer:fd:%d frame:%p %s "
+                  "(%d).retry qbuf:%d\n",
+                  dev->video_id, uvc_buf->fd, uvc_buf->frame, strerror(errno),
+                  errno, dev->try_count);
         uvc_buffer_read_set(dev->video_id, uvc_buf);
-        return ret;
+        // wait for moment
+        usleep(1000);
+        goto REDQBUF;
+        // return ret;  // will err if just return.
       } else {
+        dev->qbuf_count++;
         uvc_buffer_write_set(dev->video_id, uvc_buf);
         // for save mb buf(when destory uvc need clear cache mb buf)
         uvc_buffer_cache_set(dev->video_id, uvc_buf);
       }
-      dev->qbuf_count++;
 #ifdef ENABLE_BUFFER_DEBUG
       LOG_INFO("dev->qbuf_count:%lld,%d: ReQueueing buffer at UVC side = %d "
                "size = %d\n",
@@ -3707,6 +3715,9 @@ static void uvc_events_process(struct uvc_device *dev) {
       uvc_handle_streamon_event(dev);
     dev->drop_count = 0;
     dev->get_buf_count = 0;
+    dev->qbuf_count = 0;
+    dev->dqbuf_count = 0;
+    dev->try_count = 0;
     dev->usb_state = USB_STATE_FIRST_GET_READY;
 
     struct timespec now_tm = {0, 0};
@@ -3725,6 +3736,7 @@ static void uvc_events_process(struct uvc_device *dev) {
     LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
     // uvc_buffer_deinit(dev->video_id);
     uvc_control_streamoff(dev->video_id);
+    uvc_buffer_deinit(dev->video_id);
     // sleep(1);
     /* Stop V4L2 streaming... */
     if (!dev->run_standalone && dev->vdev->is_streaming) {
@@ -3999,8 +4011,8 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
     udev->is_streaming = 0;
   }
 
-  uvc_buffer_deinit(id);
   uvc_control_streamoff(id);
+  uvc_buffer_deinit(id);
   uvc_close(udev);
   set_uvc_control_restart();
 
