@@ -105,11 +105,13 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
     switch (uvcCfg.uvc_cfg.fcc) {
     case V4L2_PIX_FMT_YUYV:
     case V4L2_PIX_FMT_NV12: // reserver
+#if 0
       if (uvcCfg.uvc_cfg.width == 1280) {
         LOG_ERROR("vi workaround and here alloc 1 buf count!!!\n");
         uvcCfg.vi_cfg[chnType].buf_cnt =
             1; // workaround for 1280*720 vpss stuck
       }
+#endif
       viCtx.stChnAttr.enPixelFormat =
           uvcCfg.vi_cfg[chnType].format; // RK_FMT_YUV422_YUYV;
       viCtx.stChnAttr.u32Depth = 0; // viCtx.stChnAttr.stIspOpt.u32BufCount;  //
@@ -137,7 +139,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG uvcCfg,
 
   // common cfg
   viCtx.stChnCtx = uvc_get_vi_chn_ctx(uvcCfg, chnType);
-  viCtx.stChnAttr.stIspOpt.bNoUseLibV4L2 = RK_TRUE;
+  viCtx.stChnAttr.stIspOpt.bNoUseLibV4L2 = RK_FALSE;
   viCtx.stChnAttr.stIspOpt.u32BufCount = uvcCfg.vi_cfg[chnType].buf_cnt;
   viCtx.stChnAttr.stIspOpt.u32BufSize =
       0; // uvcCfg.vi_cfg[chnType].width * uvcCfg.vi_cfg[chnType].height * 2;

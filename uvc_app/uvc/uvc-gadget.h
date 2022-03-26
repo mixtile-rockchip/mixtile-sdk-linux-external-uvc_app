@@ -143,7 +143,7 @@ struct v4l2_buffer_info {
   // struct uvc_buffer *uvc_buf;
   void *frame; // mb
   int fd;
-  // int index;
+  int index;
 };
 
 enum USB_STATE {

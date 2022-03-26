@@ -63,7 +63,10 @@ typedef enum _UVC_FMT_TYPE {
   UVC_FMT_TYPE_MAX,
 } UVCFmtType;
 
-typedef struct _UVC_PROCESS_BUFF { int fd; } UVCProcessBuff;
+typedef struct _UVC_PROCESS_BUFF {
+  int fd;
+  void *frame;
+} UVCProcessBuff;
 
 typedef struct _UVC_VENC_TEMP_INFO {
   VENC_STREAM_S stVencFrame;
@@ -88,7 +91,6 @@ typedef struct _UVC_PROCESS_CTX {
   UVCFmtType mFmtType;
   UVCDegbuFileInfo mUvcDebug;
   int mUvcBuffCount;
-  int mUvcCommitCount;
   bool mStart;
   std::thread *mThread;
   pthread_cond_t mCond;
@@ -97,6 +99,8 @@ typedef struct _UVC_PROCESS_CTX {
   NNProcess *nnCtx;
   // debug
   MB_POOL debugPool;
+  int getBufCnt;
+  int releaseBufCnt;
 } UVCProcessCtx;
 
 typedef void (*uvc_release_callback)();
@@ -172,10 +176,19 @@ extern "C" int uvc_process_start(UVC_CTRL_INFO uvcCtrlInfo) {
 }
 
 extern "C" void uvc_process_stop(UVC_CTRL_INFO uvcCtrlInfo) {
-  LOG_INFO("exit uvc process index %d\n", uvcCtrlInfo.index);
+  LOG_INFO("stop uvc process index %d\n", uvcCtrlInfo.index);
 
   if (gUvcProcess[uvcCtrlInfo.index]) {
     gUvcProcess[uvcCtrlInfo.index]->stopProcess();
+    // delete remove to process_delete.
+  }
+}
+
+extern "C" void uvc_process_delete(UVC_CTRL_INFO uvcCtrlInfo) {
+  LOG_INFO("delete uvc process index %d %p\n", uvcCtrlInfo.index,
+           gUvcProcess[uvcCtrlInfo.index]);
+
+  if (gUvcProcess[uvcCtrlInfo.index]) {
     delete gUvcProcess[uvcCtrlInfo.index];
     gUvcProcess[uvcCtrlInfo.index] = nullptr;
   }
@@ -188,6 +201,43 @@ extern "C" int uvc_process_release_frame(UVC_CTRL_INFO uvcCtrlInfo,
   }
 
   return 0;
+}
+
+void _uvc_process_release_frame(UVCProcessCtx *ctx, void *frame) {
+  MB_BLK blk = (MB_BLK)frame;
+  if (!blk) {
+    LOG_ERROR("blk is null\n");
+    return;
+  }
+  ctx->releaseBufCnt++;
+  LOG_DEBUG("releaseFrame:%p, cnt:%d\n", blk, ctx->releaseBufCnt);
+
+  switch (ctx->mFmtType) {
+  case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
+    RK_MPI_MB_ReleaseMB(blk);
+    break;
+  case UVC_FMT_TYPE_VI_UVC:
+    VIDEO_FRAME_INFO_S stViFrameInfo;
+    stViFrameInfo.stVFrame.pMbBlk = blk;
+    RK_MPI_VI_ReleaseChnFrame(ctx->viChnCtx.pipeId, ctx->viChnCtx.channelId,
+                              &stViFrameInfo);
+    break;
+  case UVC_FMT_TYPE_VI_VPSS_UVC:
+    VIDEO_FRAME_INFO_S stVpssFrameInfo;
+    stVpssFrameInfo.stVFrame.pMbBlk = blk;
+    RK_MPI_VPSS_ReleaseChnFrame(ctx->vpssChnCtx.group,
+                                ctx->vpssChnCtx.channelId, &stVpssFrameInfo);
+    break;
+  case UVC_FMT_TYPE_VI_VENC_UVC:
+  case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
+    ctx->vencTempInfo.stReleaseVencFrame.pstPack->pMbBlk = blk;
+    RK_MPI_VENC_ReleaseStream(ctx->vencChnCtx.channelId,
+                              &ctx->vencTempInfo.stReleaseVencFrame);
+    break;
+  default:
+    LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
+    break;
+  }
 }
 
 UVCProcessCtx *getUVCProcessCtx(void *ctx) {
@@ -401,7 +451,6 @@ int UVCProcess::unBindVpssVenc() {
 
 int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  RECT_S srcRect, dstRect;
   int32_t use_time_us, now_time_us, last_time_us;
   struct timespec now_tm = {0, 0};
 
@@ -431,6 +480,9 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       if (ctx->mUvcCfg.common_cfg.yuyv_debug)
         ctx->mFmtType = UVC_FMT_TYPE_DEBUG_YUYV_UVC;
+      // tmp for workaround vpss stuck
+      ctx->mUvcBuffCount = 1;
+
       break;
     case V4L2_PIX_FMT_NV12:                     // reserver
       ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC; // todo: judge need vpss or not
@@ -439,8 +491,8 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_MJPEG:
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;  // todo: judge need
+      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
+      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
       // vpss or not
       ctx->vencTempInfo.force_idr_cnt = 0;
       ctx->mUvcBuffCount =
@@ -448,8 +500,8 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H264:
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;  // todo: judge need
+      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
+      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
       // vpss or not
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
@@ -459,8 +511,8 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H265:
-      ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
-      // ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;  // todo: judge need
+      // ctx->mFmtType = UVC_FMT_TYPE_VI_VENC_UVC; // now vi-vpss-venc not okay
+      ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC; // todo: judge need
       // vpss or not
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
@@ -485,19 +537,6 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
     case UVC_FMT_TYPE_VI_VPSS_UVC:
       configVi();
       configVpss();
-#if 1 // for test crop
-      srcRect.s32X = 0;
-      srcRect.s32Y = 0;
-      srcRect.u32Width =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width;
-      srcRect.u32Height =
-          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height;
-      dstRect.s32X = 0;
-      dstRect.s32Y = 0;
-      dstRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
-      dstRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
-      configCropScale(srcRect, dstRect);
-#endif
       break;
     case UVC_FMT_TYPE_VI_VENC_UVC:
       configVi();
@@ -528,8 +567,11 @@ int UVCProcess::configCropScale(RECT_S src, RECT_S dst) {
     stCropInfo.bEnable = RK_TRUE;
     stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR;
     stCropInfo.stCropRect = dst;
-  } else {
-    stCropInfo.bEnable = RK_FALSE;
+  } else { // workaround
+    // stCropInfo.bEnable = RK_FALSE;
+    stCropInfo.bEnable = RK_TRUE;
+    stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR;
+    stCropInfo.stCropRect = dst;
   }
   uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
 
@@ -539,6 +581,7 @@ int UVCProcess::configCropScale(RECT_S src, RECT_S dst) {
 // TODO: EPTZ
 int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+  RECT_S srcRect, dstRect;
 
   if (memcmp(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO))) {
     LOG_INFO("index:%d config process paramter change.\n", uvcCtrlInfo.index);
@@ -546,10 +589,12 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
 
     switch (ctx->mFmtType) {
     case UVC_FMT_TYPE_VI_VPSS_UVC:
+    case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
+#if 0
       // tets ZOOM
       VPSS_CROP_INFO_S stCropInfo;
       stCropInfo.bEnable = RK_TRUE;
-      stCropInfo.enCropCoordinate = VPSS_CROP_RATIO_COOR;
+      stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR;
       stCropInfo.stCropRect.s32X = 0;
       stCropInfo.stCropRect.s32Y = 0;
       stCropInfo.stCropRect.u32Width = 400 - uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
@@ -559,11 +604,26 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
         stCropInfo.stCropRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
         stCropInfo.stCropRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
       }
-      //
       uvc_vpss_config_crop(ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
-      break;
-    case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
-
+#endif
+      srcRect.s32X = 0;
+      srcRect.s32Y = 0;
+      srcRect.u32Width =
+          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width;
+      srcRect.u32Height =
+          ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height;
+      dstRect.s32X = 0;
+      dstRect.s32Y = 0;
+      dstRect.u32Width =
+          ctx->mUvcCfg.uvc_cfg.width - uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
+      dstRect.u32Height =
+          ctx->mUvcCfg.uvc_cfg.height + uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM];
+      if (uvcCtrlInfo.eptz[UVC_EPTZ_ZOOM] == 10) {
+        dstRect.u32Width = ctx->mUvcCfg.uvc_cfg.width;
+        dstRect.u32Height = ctx->mUvcCfg.uvc_cfg.height;
+        srcRect = dstRect;
+      }
+      configCropScale(srcRect, dstRect);
       break;
     default:
       LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
@@ -571,9 +631,29 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
     }
   }
 
-  return ctx->mUvcBuffCount;
+  return 0;
 }
 
+int UVCProcess::resetCtx() {
+  RK_S32 s32Ret;
+  UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+
+  if (ctx->mBuff) {
+    free(ctx->mBuff);
+    ctx->mBuff = nullptr;
+  }
+  if (ctx->mUvcBuf)
+    ctx->mUvcBuf = nullptr;
+  if (ctx->mUvcDebug.pDebugFile)
+    fclose(ctx->mUvcDebug.pDebugFile);
+  memset(&ctx->mUvcDebug, 0, sizeof(UVCDegbuFileInfo));
+  memset(&ctx->mUvcCtx, 0, sizeof(UVC_CTRL_INFO));
+  ctx->vencTempInfo.recvCnt = 0;
+  ctx->getBufCnt = 0;
+  ctx->releaseBufCnt = 0;
+
+  return 0;
+}
 int UVCProcess::startProcess() {
   RK_S32 s32Ret;
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
@@ -665,49 +745,14 @@ int UVCProcess::stopProcess() {
   }
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->stopProcess();
-
-  if (ctx->mBuff) {
-    free(ctx->mBuff);
-    ctx->mBuff = nullptr;
-  }
+  resetCtx();
 
   return 0;
 }
 
 int UVCProcess::releaseFrame(void *frame) {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  MB_BLK blk = (MB_BLK)frame;
-  if (!blk) {
-    LOG_ERROR("blk is null\n");
-    return -1;
-  }
-
-  switch (ctx->mFmtType) {
-  case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
-    RK_MPI_MB_ReleaseMB(blk);
-    break;
-  case UVC_FMT_TYPE_VI_UVC:
-    VIDEO_FRAME_INFO_S stViFrameInfo;
-    stViFrameInfo.stVFrame.pMbBlk = blk;
-    RK_MPI_VI_ReleaseChnFrame(ctx->viChnCtx.pipeId, ctx->viChnCtx.channelId,
-                              &stViFrameInfo);
-    break;
-  case UVC_FMT_TYPE_VI_VPSS_UVC:
-    VIDEO_FRAME_INFO_S stVpssFrameInfo;
-    stVpssFrameInfo.stVFrame.pMbBlk = blk;
-    RK_MPI_VPSS_ReleaseChnFrame(ctx->vpssChnCtx.group,
-                                ctx->vpssChnCtx.channelId, &stVpssFrameInfo);
-    break;
-  case UVC_FMT_TYPE_VI_VENC_UVC:
-  case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
-    ctx->vencTempInfo.stReleaseVencFrame.pstPack->pMbBlk = blk;
-    RK_MPI_VENC_ReleaseStream(ctx->vencChnCtx.channelId,
-                              &ctx->vencTempInfo.stReleaseVencFrame);
-    break;
-  default:
-    LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
-    break;
-  }
+  _uvc_process_release_frame(ctx, frame);
 
   return 0;
 }
@@ -726,8 +771,7 @@ int UVCProcess::doProcess() {
 UVC_RET_TYPE queue_uvc_buf(UVCProcessCtx *ctx) {
   if (!ctx->mUvcBuf) {
     ctx->mUvcBuf = uvc_buffer_write_get(ctx->mUvcCtx.video_id);
-    LOG_DEBUG("uvc_buffer_write_get (buf: %p) fd:%d\n", ctx->mUvcBuf,
-              ctx->mUvcBuf->fd);
+    LOG_DEBUG("uvc_buffer_write_get (buf: %p)\n", ctx->mUvcBuf);
   }
 
   return UVC_RET_OK;
@@ -739,19 +783,21 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   int idx = 0;
 
   if (ctx->mUvcBuf) {
-    struct uvc_buffer *uvc_buf = ctx->mUvcBuf;
+    struct uvc_buffer uvc_buf;
+    memcpy(&uvc_buf, ctx->mUvcBuf, sizeof(struct uvc_buffer));
+
     switch (ctx->mFmtType) {
     case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
     case UVC_FMT_TYPE_VI_UVC:
     case UVC_FMT_TYPE_VI_VPSS_UVC:
       videoFrame = reinterpret_cast<VIDEO_FRAME_INFO_S *>(frame);
-      uvc_buf->frame = reinterpret_cast<void *>(videoFrame->stVFrame.pMbBlk);
-      uvc_buf->buffer = RK_MPI_MB_Handle2VirAddr(
+      uvc_buf.frame = reinterpret_cast<void *>(videoFrame->stVFrame.pMbBlk);
+      uvc_buf.buffer = RK_MPI_MB_Handle2VirAddr(
           videoFrame->stVFrame.pMbBlk); // for debug file
-      uvc_buf->fd = RK_MPI_MB_Handle2Fd(videoFrame->stVFrame.pMbBlk);
-      uvc_buf->seq = videoFrame->stVFrame.u32TimeRef;
-      uvc_buf->pts = videoFrame->stVFrame.u64PTS;
-      uvc_buf->size = uvc_buf->total_size; // tmp
+      uvc_buf.fd = RK_MPI_MB_Handle2Fd(videoFrame->stVFrame.pMbBlk);
+      uvc_buf.seq = videoFrame->stVFrame.u32TimeRef;
+      uvc_buf.pts = videoFrame->stVFrame.u64PTS;
+      uvc_buf.size = ctx->mUvcBuf->total_size; // tmp
       // uvc_buf->size = RK_MPI_MB_GetLength(videoFrame->stVFrame.pMbBlk);  //
       // need update rockit
       RK_MPI_SYS_MmzFlushCache(videoFrame->stVFrame.pMbBlk, RK_TRUE);
@@ -760,13 +806,13 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
     case UVC_FMT_TYPE_VI_VENC_UVC:
     case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
       vencFrame = reinterpret_cast<VENC_STREAM_S *>(frame);
-      uvc_buf->frame = reinterpret_cast<void *>(vencFrame->pstPack->pMbBlk);
-      uvc_buf->buffer = RK_MPI_MB_Handle2VirAddr(
+      uvc_buf.frame = reinterpret_cast<void *>(vencFrame->pstPack->pMbBlk);
+      uvc_buf.buffer = RK_MPI_MB_Handle2VirAddr(
           vencFrame->pstPack->pMbBlk); // for debug file
-      uvc_buf->fd = RK_MPI_MB_Handle2Fd(vencFrame->pstPack->pMbBlk);
-      uvc_buf->seq = vencFrame->u32Seq;
-      uvc_buf->pts = vencFrame->pstPack->u64PTS;
-      uvc_buf->size = vencFrame->pstPack->u32Len;
+      uvc_buf.fd = RK_MPI_MB_Handle2Fd(vencFrame->pstPack->pMbBlk);
+      uvc_buf.seq = vencFrame->u32Seq;
+      uvc_buf.pts = vencFrame->pstPack->u64PTS;
+      uvc_buf.size = vencFrame->pstPack->u32Len;
       if (vencFrame->pstPack->u32Offset) {
         LOG_ERROR("u32Offset:%d\n", vencFrame->pstPack->u32Offset);
       }
@@ -782,8 +828,8 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
         if (ctx->mFmtType != UVC_FMT_TYPE_VI_VENC_UVC &&
             ctx->mFmtType !=
                 UVC_FMT_TYPE_VI_VPSS_VENC_UVC) // venc will flush cache
-          RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf->frame, RK_TRUE);
-        fwrite(uvc_buf->buffer, 1, uvc_buf->size, ctx->mUvcDebug.pDebugFile);
+          RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf.frame, RK_TRUE);
+        fwrite(uvc_buf.buffer, 1, uvc_buf.size, ctx->mUvcDebug.pDebugFile);
         ctx->mUvcDebug.debugCnt++;
         if (ctx->mUvcDebug.debugCnt >= ctx->mUvcCfg.common_cfg.uvc_debug_cnt) {
           LOG_INFO("debugCnt:%d, close debug file\n", ctx->mUvcDebug.debugCnt);
@@ -802,8 +848,8 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
           if (ctx->mFmtType != UVC_FMT_TYPE_VI_VENC_UVC &&
               ctx->mFmtType !=
                   UVC_FMT_TYPE_VI_VPSS_VENC_UVC) // venc will flush cache
-            RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf->frame, RK_TRUE);
-          fwrite(uvc_buf->buffer, 1, uvc_buf->size, ctx->mUvcDebug.pDebugFile);
+            RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf.frame, RK_TRUE);
+          fwrite(uvc_buf.buffer, 1, uvc_buf.size, ctx->mUvcDebug.pDebugFile);
           ctx->mUvcDebug.debugCnt = 1;
           if (ctx->mUvcDebug.debugCnt >=
               ctx->mUvcCfg.common_cfg.uvc_debug_cnt) {
@@ -824,20 +870,31 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
     }
 
     for (int i = 0; i < ctx->mUvcBuffCount; i++) {
-      if (uvc_buf->fd == ctx->mBuff[i].fd) {
+      if (uvc_buf.fd == ctx->mBuff[i].fd &&
+          uvc_buf.frame == ctx->mBuff[i].frame) {
         idx = i;
         break;
       } else if (ctx->mBuff[i].fd) {
         idx++;
       }
     }
-    uvc_buf->index = idx;
-    ctx->mBuff[idx].fd = uvc_buf->fd;
-    uvc_buffer_read_set(ctx->mUvcCtx.video_id, uvc_buf);
-    LOG_DEBUG("debug info!idx:%d frame mb:%p uvc_buf->fd:%d size=%d "
-              "uvc_buf->seq:%d \n",
-              idx, uvc_buf->frame, uvc_buf->fd, uvc_buf->size, uvc_buf->seq);
-    ctx->mUvcBuf = NULL;
+    if (idx == ctx->mUvcBuffCount) {
+      LOG_DEBUG("exceed max uvc buf:%d, abdon mb:%p\n", ctx->mUvcBuffCount,
+                uvc_buf.frame);
+      _uvc_process_release_frame(ctx, uvc_buf.frame);
+    } else {
+      uvc_buf.index = idx;
+      ctx->mBuff[idx].fd = uvc_buf.fd;
+      ctx->mBuff[idx].frame = uvc_buf.frame;
+      memcpy(ctx->mUvcBuf, &uvc_buf, sizeof(struct uvc_buffer));
+      uvc_buffer_read_set(ctx->mUvcCtx.video_id, ctx->mUvcBuf);
+      LOG_DEBUG("debug info!idx:%d frame mb:%p uvc_buf->fd:%d size=%d "
+                "uvc_buf->seq:%d \n",
+                idx, uvc_buf.frame, uvc_buf.fd, uvc_buf.size, uvc_buf.seq);
+      ctx->mUvcBuf = NULL;
+    }
+    ctx->getBufCnt++;
+    LOG_DEBUG("get buff cnt:%d\n", ctx->getBufCnt);
   }
 
   return UVC_RET_OK;
@@ -875,7 +932,7 @@ static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
 
   queue_uvc_buf(ctx);
   if (!ctx->mUvcBuf) {
-    LOG_INFO("uvc_buffer_write_get null buff\n");
+    LOG_DEBUG("uvc_buffer_write_get null buff\n");
     usleep(2 * 1000);
   } else {
     if (ctx->mFmtType == UVC_FMT_TYPE_VI_UVC)
@@ -892,6 +949,7 @@ static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
     if (s32Ret == RK_SUCCESS) {
       ret = dequeue_uvc_buf(ctx, (void *)&videoFrame);
     } else {
+      LOG_DEBUG("get yuv timeout:0x%x\n", s32Ret);
       // usleep(5*1000);   // wait
     }
   }
@@ -943,6 +1001,7 @@ static UVC_RET_TYPE uvc_out_venc_process(UVCProcessCtx *ctx) {
       LOG_ERROR("venc chn:%d not config\n", ctx->vencChnCtx.channelId);
       ret = UVC_RET_ERR;
     } else {
+      LOG_DEBUG("get venc timeout:0x%x\n", s32Ret);
       // usleep(5*1000);   // wait
     }
   }

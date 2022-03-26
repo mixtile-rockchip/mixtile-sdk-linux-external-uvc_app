@@ -30,8 +30,8 @@
  * SOFTWARE.
  */
 
-#ifndef __VIDEO_H__
-#define __VIDEO_H__
+#ifndef __CARERA_PU_CONTROL_H__
+#define __CARERA_PU_CONTROL_H__
 
 #include <uvc-gadget.h>
 

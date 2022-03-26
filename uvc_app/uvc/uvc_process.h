@@ -64,6 +64,7 @@ private:
   int configVenc();
   int startVenc();
   int stopVenc();
+  int resetCtx();
   int configVpss();
   int configCropScale(RECT_S src, RECT_S dst);
   int startVpss();

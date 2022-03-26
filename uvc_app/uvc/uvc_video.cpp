@@ -77,6 +77,9 @@ static struct uvc_buffer *uvc_buffer_create(int width, int height,
   buffer->total_size = buffer->width * buffer->height * 2;
   buffer->size = 0; // buffer->total_size;
   buffer->video_id = v->id;
+
+  LOG_INFO("uvc buffer = %p, total_size=%d\n", buffer, buffer->total_size);
+
   return buffer;
 }
 
@@ -110,13 +113,15 @@ uvc_buffer_pop_assign_cache(struct uvc_buffer_list *uvc_buffer_l,
            uvc_buffer_l->buffer_list.begin();
        i != uvc_buffer_l->buffer_list.end(); ++i) {
     buffer = *i;
-    if (assign_buffer->fd == buffer->fd) {
+    if (assign_buffer->fd == buffer->fd &&
+        assign_buffer->frame == buffer->frame) {
       uvc_buffer_l->buffer_list.erase(i);
       break;
     }
   }
-  LOG_DEBUG("debug info!uvc_buffer_pop_assign_cache=fd:%d uvc_buf:%p\n",
-            assign_buffer->fd, buffer);
+  LOG_DEBUG(
+      "debug info!uvc_buffer_pop_assign_cache=fd:%d frame:%p uvc_buf:%p\n",
+      assign_buffer->fd, assign_buffer->frame, buffer);
   pthread_mutex_unlock(&uvc_buffer_l->mutex);
   return buffer;
 }
@@ -137,8 +142,9 @@ static struct uvc_buffer *uvc_buffer_front(struct uvc_buffer_list *uvc_buffer) {
 static void _uvc_mpi_buffer_release(uvc_device *dev,
                                     struct uvc_buffer *buffer) {
   if (buffer->frame) {
-    LOG_DEBUG("debug info!uvc_mpi_buffer_destroy fd:%d buf:%p->mb=%p\n",
-              buffer->fd, buffer, buffer->frame);
+    LOG_DEBUG(
+        "debug info!uvc_mpi_buffer_destroy fd:%d index:%d buf:%p->mb=%p\n",
+        buffer->fd, buffer->index, buffer, buffer->frame);
     uvc_control_release_frame(dev, buffer->frame);
     // buffer->frame = NULL;
   }
@@ -664,6 +670,7 @@ void uvc_buffer_cache_set(int id, struct uvc_buffer *buf) {
       struct uvc_video *l = *i;
       if (id == l->id) {
         pthread_mutex_lock(&l->buffer_mutex);
+        LOG_DEBUG("set cache mb:%p\n", buf->frame);
         uvc_buffer_push_back(&l->uvc->cache, buf);
         pthread_mutex_unlock(&l->buffer_mutex);
         break;
@@ -763,10 +770,10 @@ int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
         dev->nbufs, sizeof(struct v4l2_buffer_info));
   } else { // check if init qbuf ever
     for (i = 0; i < dev->nbufs; i++) {
-      if (send_buf->fd == dev->vbuf_info[i].fd) {
-        LOG_DEBUG(
-            "debug info!index:%d find allocated i:%d fd:%d send_buf_fd:%d\n",
-            index, i, dev->vbuf_info[i].fd, send_buf->fd);
+      if (send_buf->fd == dev->vbuf_info[i].fd &&
+          send_buf->frame == dev->vbuf_info[i].frame) {
+        LOG_DEBUG("debug info!index:%d find allocated i:%d fd:%d fram:%p\n",
+                  index, i, send_buf->fd, send_buf->frame);
         ret = 1; // find
         break;
       }
@@ -777,12 +784,15 @@ int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
       LOG_ERROR("had qbuf:%d exceed max uvc buf:%d\n", index, dev->nbufs);
       ret = -1; // err, full buflist.
     } else {
+      dev->vbuf_info[index].index = send_buf->index;
       dev->vbuf_info[index].fd = send_buf->fd;
       dev->vbuf_info[index].frame = send_buf->frame;
-      LOG_INFO("debug info! index:%d fd:%d send_buf_fd:%d send_buf_frame:%p "
+      LOG_INFO("debug info! save index:%d send index:%d i:%d send_buf_fd:%d "
+               "send_buf_frame:%p "
                "total:%d size:%d\n",
-               index, i, dev->vbuf_info[index].fd, dev->vbuf_info[index].frame,
-               send_buf->total_size, send_buf->size);
+               index, send_buf->index, i, dev->vbuf_info[index].fd,
+               dev->vbuf_info[index].frame, send_buf->total_size,
+               send_buf->size);
     }
   }
 
@@ -1075,7 +1085,8 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
   bool matching = false;
 
   for (int i = 0; i < dev->nbufs; i++) {
-    if (dev->vbuf_info[i].fd == buf->m.fd) {
+    if (dev->vbuf_info[i].fd == buf->m.fd &&
+        dev->vbuf_info[i].index == buf->index) {
       buffer.frame = dev->vbuf_info[i].frame;
       buffer.fd = dev->vbuf_info[i].fd;
       matching = true;
@@ -1087,7 +1098,7 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
     uvc_buffer_pop_assign_cache(&v->uvc->cache, &buffer);
     _uvc_mpi_buffer_release(dev, &buffer);
   } else {
-    LOG_ERROR("not find matching:%d\n", buf->m.fd);
+    LOG_ERROR("not find matching: fd:%d index:%d\n", buf->m.fd, buf->index);
   }
 }
 

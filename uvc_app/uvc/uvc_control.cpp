@@ -31,6 +31,7 @@
  */
 
 #include "uvc_control.h"
+#include "camera_control.h"
 #include "uevent.h"
 #include "uvc-gadget.h"
 #include "uvc_configfs.h"
@@ -44,8 +45,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-//#include "camera_control.h"
 
 #define UVC_STREAMING_INTF_PATH                                                \
   "/sys/kernel/config/usb_gadget/rockchip/functions/uvc.gs6/streaming/"        \
@@ -90,6 +89,7 @@ static int uvc_streaming_intf = -1;
 static int uvc_streaming_maxpacket = 1024;
 
 bool uvc_process_init_flag = false;
+bool uvc_process_config_flag = false;
 
 static pthread_t run_id = 0;
 static bool uvc_restart = false;
@@ -320,6 +320,7 @@ void uvc_control_config(struct uvc_device *dev) {
   uvc_ctrl_info.fps = dev->fps;
   uvc_ctrl_info.eptz[UVC_EPTZ_AUTO] = dev->eptz_flag; // read by cfg
   uvc_ctrl_info.video_id = dev->video_id;
+  camera_control_set_rate(uvc_ctrl_info.index, dev->fps);
   dev->nbufs = uvc_process_config(uvc_ctrl_info);
   if (dev->nbufs <= 0) {
     LOG_ERROR("%s fail!\n", __func__);
@@ -328,6 +329,7 @@ void uvc_control_config(struct uvc_device *dev) {
   LOG_INFO("uvc_enc->video_id:%d dev->nbufs:%d\n", uvc_ctrl_info.video_id,
            dev->nbufs);
   uvc_process_init_flag = true;
+  uvc_process_config_flag = true;
   pthread_mutex_unlock(&lock);
 }
 
@@ -364,6 +366,16 @@ void uvc_control_streamoff(int video_id) {
     uvc_process_stop(uvc_ctrl_info);
   }
   uvc_process_init_flag = false;
+  pthread_mutex_unlock(&lock);
+}
+
+void uvc_control_delete(int video_id) {
+  pthread_mutex_lock(&lock);
+  if (uvc_process_config_flag) {
+    UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
+    uvc_process_delete(uvc_ctrl_info);
+  }
+  uvc_process_config_flag = false;
   pthread_mutex_unlock(&lock);
 }
 

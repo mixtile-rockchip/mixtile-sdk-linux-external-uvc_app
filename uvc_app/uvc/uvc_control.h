@@ -77,6 +77,7 @@ void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
                              unsigned int value);
 void uvc_control_streamon(struct uvc_device *dev);
 void uvc_control_streamoff(int video_id);
+void uvc_control_delete(int video_id);
 void uvc_control_inbuf_deinit();
 int uvc_control_run(uint32_t flags);
 void set_uvc_control_suspend(int suspend);

@@ -72,6 +72,13 @@ void camera_control_init() {
   }
 }
 
+void camera_control_set_rate(int index, int rate) {
+  LOG_INFO("camera index:%d rate:%d \n", index, rate);
+  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+    rk_isp_set_frame_rate(index, rate);
+  }
+}
+
 void camera_control_set_eptz(int val) {
   if (val > 0)
     val = 1;

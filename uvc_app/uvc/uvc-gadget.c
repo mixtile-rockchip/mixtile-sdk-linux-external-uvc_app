@@ -952,10 +952,15 @@ err:
 }
 
 static void uvc_close(struct uvc_device *dev) {
-  close(dev->uvc_fd);
-  free(dev->vbuf_info);
-  free(dev->imgdata);
-  free(dev);
+  if (dev) {
+    if (dev->uvc_fd)
+      close(dev->uvc_fd);
+    if (dev->vbuf_info)
+      free(dev->vbuf_info);
+    if (dev->imgdata)
+      free(dev->imgdata);
+    free(dev);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -975,7 +980,9 @@ static int uvc_video_process(struct uvc_device *dev) {
   struct v4l2_buffer vbuf;
   unsigned int i;
   int ret;
+  int retry_cnt = 0;
   bool get_ok = false;
+  struct uvc_buffer *uvc_buf = NULL;
 
   /*
    * Return immediately if UVC video output device has not started
@@ -1016,11 +1023,9 @@ static int uvc_video_process(struct uvc_device *dev) {
       if (ret == 0) {
         dev->dqbuf_count++;
         uvc_video_release_cache_buffer(dev, &dev->ubuf);
-#ifdef ENABLE_BUFFER_DEBUG
-        LOG_INFO(
+        LOG_DEBUG(
             "dev->dqbuf_count:%lld, %d: DeQueued buffer at UVC side = %d\n",
             dev->dqbuf_count, dev->video_id, dev->ubuf.index);
-#endif
       } else if (ret < 0) {
         break;
         // when stream on(not qbuf ever) dqbuf will go here.
@@ -1031,27 +1036,34 @@ static int uvc_video_process(struct uvc_device *dev) {
     } while (ret == 0);
 
     do {
-      struct uvc_buffer *uvc_buf = uvc_video_fill_buffer(dev, &dev->ubuf);
+      if (!uvc_buf)
+        uvc_buf = uvc_video_fill_buffer(dev, &dev->ubuf);
       if (!uvc_buf) { // !dev->ubuf.bytesused && !dev->ubuf.m.fd
         dev->drop_count++;
         LOG_INFO("%d: UVC: Unable to queue buffer length is 0, dqbuf:%lld "
                  "qbuf:%lld drop count:%d\n",
                  dev->video_id, dev->dqbuf_count, dev->qbuf_count,
                  dev->drop_count);
-        goto REDQBUF; // ret null packet will cause uvc err between send
-                      // data(need alloc a null buf fix this case?)
-                      // return 0;
+        if (dev->qbuf_count && retry_cnt < 50) {
+          retry_cnt++;
+          goto REDQBUF; // ret null packet will cause uvc err between send
+                        // data(need alloc a null buf fix this case?)
+        } else {
+          // todo: how to aviod this case?
+          return 0;
+        }
       }
       ret = ioctl(dev->uvc_fd, VIDIOC_QBUF, &dev->ubuf);
-      if (ret < 0) {
+      if (ret < 0 && errno != 19) { // 19:No such device,disconnect
         dev->try_count++;
         LOG_ERROR("%d: UVC: Unable to queue buffer:fd:%d frame:%p %s "
                   "(%d).retry qbuf:%d\n",
                   dev->video_id, uvc_buf->fd, uvc_buf->frame, strerror(errno),
                   errno, dev->try_count);
-        uvc_buffer_read_set(dev->video_id, uvc_buf);
+        // uvc_buffer_read_set(dev->video_id, uvc_buf);
         // wait for moment
         usleep(1000);
+        // reqbuf this uvc_buf
         goto REDQBUF;
         // return ret;  // will err if just return.
       } else {
@@ -1060,18 +1072,17 @@ static int uvc_video_process(struct uvc_device *dev) {
         // for save mb buf(when destory uvc need clear cache mb buf)
         uvc_buffer_cache_set(dev->video_id, uvc_buf);
       }
-#ifdef ENABLE_BUFFER_DEBUG
-      LOG_INFO("dev->qbuf_count:%lld,%d: ReQueueing buffer at UVC side = %d "
-               "size = %d\n",
-               dev->qbuf_count, dev->video_id, dev->ubuf.index,
-               dev->ubuf.bytesused);
-#endif
+      LOG_DEBUG("dev->qbuf_count:%lld,%d: ReQueueing buffer at UVC side = %d "
+                "size = %d\n",
+                dev->qbuf_count, dev->video_id, dev->ubuf.index,
+                dev->ubuf.bytesused);
 #ifdef ENABLE_BUFFER_TIME_DEBUG
       struct timeval buffer_time;
       gettimeofday(&buffer_time, NULL);
       LOG_ERROR("UVC V4L2 BUFFER TIME END:%d.%d (s)", buffer_time.tv_sec,
                 buffer_time.tv_usec);
 #endif
+      uvc_buf = NULL;
     } while (uvc_buffer_read_enable(dev->video_id));
   }
 
@@ -4013,6 +4024,7 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
 
   uvc_control_streamoff(id);
   uvc_buffer_deinit(id);
+  uvc_control_delete(id);
   uvc_close(udev);
   set_uvc_control_restart();
 
