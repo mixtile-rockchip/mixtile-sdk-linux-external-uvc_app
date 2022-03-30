@@ -105,7 +105,7 @@ int main(int argc, char *argv[]) {
 
   uvc_control_start_setcallback(camera_control_start);
   uvc_control_stop_setcallback(camera_control_stop);
-  // uevent_monitor_run(UVC_CONTROL_CAMERA);
+  uevent_monitor_run(UVC_CONTROL_CAMERA);
   uvc_control_run(UVC_CONTROL_CAMERA);
   while (1) {
     if (0 == uvc_control_loop())

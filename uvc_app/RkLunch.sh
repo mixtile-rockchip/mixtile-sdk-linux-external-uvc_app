@@ -1,4 +1,34 @@
 #!/bin/sh
+check_usb_state()
+{
+   if [[ ! -f "/oem/usr/bin/rk_mpi_uvc"  && ! -f "/usr/bin/rk_mpi_uvc" ]]; then
+   return 1
+  fi
+  PID=`ps |grep rk_mpi_uvc |grep -v grep | wc -l`
+  if [ $PID -le 0 ];then
+       echo " exit rk_mpi_uvc ,restart it for uvc recovery..."
+       killall adbd
+       killall uac_app &
+       sleep 1
+       killall -9 adbd
+       killall -9 uac_app
+       rm -rf /sys/kernel/config/usb_gadget/rockchip/configs/b.1/f*
+       echo none > /sys/kernel/config/usb_gadget/rockchip/UDC
+       rmdir /sys/kernel/config/usb_gadget/rockchip/functions/ffs.adb
+       rmdir /sys/kernel/config/usb_gadget/rockchip/functions/uac*
+       UDC=`ls /sys/class/udc/| awk '{print $1}'`
+       echo $UDC  > /sys/bus/platform/drivers/dwc3/unbind
+       echo $UDC  > /sys/bus/platform/drivers/dwc3/bind
+       /oem/usr/bin/usb_config.sh uac1 #off #disable adb
+       if [ -d "/oem/usr/share/iqfiles" ];then
+                rk_mpi_uvc -a /oem/usr/share/iqfiles &
+        else
+                rk_mpi_uvc &
+        fi
+        /oem/usr/bin/uac_app &
+  fi
+}
+
 post_chk()
 {
 	#TODO: ensure /userdata mount done
@@ -21,8 +51,6 @@ post_chk()
 		cd $default_ko_dir && sh insmod_ko.sh && cd -
 	fi
 
-        ifconfig lo 127.0.0.1
-
 	# if /data/rkuvc not exist, cp /usr/share
 	rkuvc_ini=/userdata/rkuvc.ini
 	default_rkuvc_ini=/usr/share/rkuvc.ini
@@ -36,30 +64,40 @@ post_chk()
 	if [ ! -f "$rkuvc_ini" ]; then
 		cp $default_rkuvc_ini $rkuvc_ini -f
 	fi
+
 	export rk_mpi_uvc_log_level=2
 	export rt_log_level=3
+
+        touch /tmp/uvc_no_timeout
+        /oem/usr/bin/usb_config.sh uac1
+        ifconfig lo 127.0.0.1
+
 	if [ -d "/oem/usr/share/iqfiles" ];then
 		rk_mpi_uvc -a /oem/usr/share/iqfiles &
 	else
 		rk_mpi_uvc &
 	fi
         /oem/usr/bin/uac_app &
+
+        while true
+        do
+           if [ -f "/tmp/uvc_stop_check" ]; then
+              echo " stop check usb state sh " && break
+           else
+              check_usb_state
+           fi
+           sleep 2
+        done
 }
 start_app()
 {
-  rm /etc/init.d/S50usb* -rf
+  if [ -f "/etc/init.d/S50usbdevice" ];then
+     mv /etc/init.d/S50usbdevice /etc/S50usbdevice -f
+  fi
   echo "##### start uvc app ..."
-  /oem/usr/bin/usb_config.sh uac1
   post_chk &
 }
 ulimit -c unlimited
 echo "/data/core-%p-%e" > /proc/sys/kernel/core_pattern
-
-# cpu
-# echo performance > /sys/devices/system/cpu/cpufreq/policy0/scaling_governor
-# echo userspce > /sys/devices/system/cpu/cpufreq/policy4/scaling_governor
-# echo 1896000 > /sys/devices/system/cpu/cpufreq/policy4/scaling_setspeed
-# echo userspce > /sys/devices/system/cpu/cpufreq/policy6/scaling_governor
-# echo 1896000 > /sys/devices/system/cpu/cpufreq/policy6/scaling_setspeed
 
 start_app

@@ -1,6 +1,12 @@
 #!/bin/sh
+program_kill()
+{
+        P_PID=`ps | grep $1 | grep -v grep | awk '{print $1}'`
+        test -z ${P_PID} || kill -9 ${P_PID}
+}
 
 echo "Stop Application ..."
+program_kill RkLunch.sh
 killall uac_app
 killall rk_mpi_uvc
 
