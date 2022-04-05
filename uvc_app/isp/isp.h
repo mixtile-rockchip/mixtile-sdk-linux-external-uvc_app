@@ -23,13 +23,6 @@ int rk_isp_get_exposure_time(int cam_id, const char **value);
 int rk_isp_set_exposure_time(int cam_id, const char *value);
 int rk_isp_get_exposure_gain(int cam_id, int *value);
 int rk_isp_set_exposure_gain(int cam_id, int value);
-// night_to_day
-int rk_isp_get_night_to_day(int cam_id, const char **value);
-int rk_isp_set_night_to_day(int cam_id, const char *value);
-int rk_isp_get_fill_light_mode(int cam_id, const char **value);
-int rk_isp_set_fill_light_mode(int cam_id, const char *value);
-int rk_isp_get_light_brightness(int cam_id, int *value);
-int rk_isp_set_light_brightness(int cam_id, int value);
 // blc
 int rk_isp_get_hdr(int cam_id, const char **value);
 int rk_isp_set_hdr(int cam_id, const char *value);

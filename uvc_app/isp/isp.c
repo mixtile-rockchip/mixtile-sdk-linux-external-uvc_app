@@ -236,7 +236,7 @@ int rk_isp_set_contrast(int cam_id, int value) {
   acp_attrib_t attrib;
   ret = rk_aiq_user_api2_acp_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   attrib.contrast = value * 2.55; // value[0,255]
-  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), attrib);
+  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   snprintf(entry, 127, "isp.%d.adjustment:contrast", cam_id);
   rk_param_set_int(entry, value);
 
@@ -259,7 +259,7 @@ int rk_isp_set_brightness(int cam_id, int value) {
   acp_attrib_t attrib;
   ret = rk_aiq_user_api2_acp_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   attrib.brightness = value * 2.55; // value[0,255]
-  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), attrib);
+  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   snprintf(entry, 127, "isp.%d.adjustment:brightness", cam_id);
   rk_param_set_int(entry, value);
 
@@ -282,7 +282,7 @@ int rk_isp_set_saturation(int cam_id, int value) {
   acp_attrib_t attrib;
   ret = rk_aiq_user_api2_acp_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   attrib.saturation = value * 2.55; // value[0,255]
-  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), attrib);
+  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   snprintf(entry, 127, "isp.%d.adjustment:saturation", cam_id);
   rk_param_set_int(entry, value);
 
@@ -331,7 +331,7 @@ int rk_isp_set_hue(int cam_id, int value) {
   acp_attrib_t attrib;
   ret = rk_aiq_user_api2_acp_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   attrib.hue = value * 2.55; // value[0,255]
-  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), attrib);
+  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
   snprintf(entry, 127, "isp.%d.adjustment:hue", cam_id);
   rk_param_set_int(entry, value);
 
@@ -460,82 +460,6 @@ int rk_isp_set_exposure_gain(int cam_id, int value) {
       rk_aiq_user_api2_ae_setExpSwAttr(rkuvc_aiq_get_ctx(cam_id), stExpSwAttr);
   char entry[128] = {'\0'};
   snprintf(entry, 127, "isp.%d.exposure:exposure_gain", cam_id);
-  rk_param_set_int(entry, value);
-
-  return ret;
-}
-
-// night_to_day
-int rk_isp_get_night_to_day(int cam_id, const char **value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:night_to_day", cam_id);
-  *value = rk_param_get_string(entry, NULL);
-
-  return 0;
-}
-
-int rk_isp_set_night_to_day(int cam_id, const char *value) {
-  int ret;
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  aie_attrib_t attr;
-  rk_aiq_user_api2_aie_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attr);
-  if (!strcmp(value, "night"))
-    attr.mode = RK_AIQ_IE_EFFECT_BW;
-  else
-    attr.mode = RK_AIQ_IE_EFFECT_NONE;
-  rk_aiq_user_api2_aie_SetAttrib(rkuvc_aiq_get_ctx(cam_id), attr);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:night_to_day", cam_id);
-  rk_param_set_string(entry, value);
-
-  return ret;
-}
-
-int rk_isp_get_fill_light_mode(int cam_id, const char **value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:fill_light_mode", cam_id);
-  *value = rk_param_get_string(entry, NULL);
-
-  return 0;
-}
-
-int rk_isp_set_fill_light_mode(int cam_id, const char *value) {
-  int ret;
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  rk_aiq_cpsl_cfg_t cpsl_cfg;
-  if (!strcmp(value, "IR")) {
-    cpsl_cfg.lght_src = RK_AIQ_CPSLS_IR;
-  } else if (!strcmp(value, "LED")) {
-    cpsl_cfg.lght_src = RK_AIQ_CPSLS_LED;
-  }
-  ret = rk_aiq_uapi2_sysctl_setCpsLtCfg(rkuvc_aiq_get_ctx(cam_id), &cpsl_cfg);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:fill_light_mode", cam_id);
-  rk_param_set_string(entry, value);
-
-  return ret;
-}
-
-int rk_isp_get_light_brightness(int cam_id, int *value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:light_brightness", cam_id);
-  *value = rk_param_get_int(entry, -1);
-
-  return 0;
-}
-
-int rk_isp_set_light_brightness(int cam_id, int value) {
-  int ret;
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  rk_aiq_cpsl_cfg_t cpsl_cfg;
-  cpsl_cfg.u.m.strength_led = value;
-  cpsl_cfg.u.m.strength_ir = value;
-  ret = rk_aiq_uapi2_sysctl_setCpsLtCfg(rkuvc_aiq_get_ctx(cam_id), &cpsl_cfg);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.night_to_day:light_brightness", cam_id);
   rk_param_set_int(entry, value);
 
   return ret;
