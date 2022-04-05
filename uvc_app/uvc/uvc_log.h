@@ -9,6 +9,8 @@
 #include "minilogger/log.h"
 #else
 #include <stdio.h>
+#include <string.h>
+#include <sys/time.h>
 #define minilog_warn(...)
 #define minilog_error(...)
 #define minilog_info(...)
@@ -36,9 +38,12 @@ extern int rk_mpi_uvc_log_level;
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_info("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
-    else                                                                       \
-      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
-              ##__VA_ARGS__);                                                  \
+    else {                                                                     \
+      struct timeval tv;                                                       \
+      gettimeofday(&tv, NULL);                                                 \
+      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+              LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
+    }                                                                          \
   } while (0)
 
 #define LOG_WARN(format, ...)                                                  \
@@ -47,9 +52,12 @@ extern int rk_mpi_uvc_log_level;
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_warn("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
-    else                                                                       \
-      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
-              ##__VA_ARGS__);                                                  \
+    else {                                                                     \
+      struct timeval tv;                                                       \
+      gettimeofday(&tv, NULL);                                                 \
+      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+              LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
+    }                                                                          \
   } while (0)
 
 #define LOG_ERROR(format, ...)                                                 \
@@ -58,9 +66,12 @@ extern int rk_mpi_uvc_log_level;
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_error("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
-    else                                                                       \
-      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
-              ##__VA_ARGS__);                                                  \
+    else {                                                                     \
+      struct timeval tv;                                                       \
+      gettimeofday(&tv, NULL);                                                 \
+      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+              LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
+    }                                                                          \
   } while (0)
 
 #define LOG_DEBUG(format, ...)                                                 \
@@ -69,9 +80,12 @@ extern int rk_mpi_uvc_log_level;
       break;                                                                   \
     if (enable_minilog)                                                        \
       minilog_debug("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
-    else                                                                       \
-      fprintf(stderr, "[%s][%s][%d]:" format, LOG_TAG, __FUNCTION__, __LINE__, \
-              ##__VA_ARGS__);                                                  \
+    else {                                                                     \
+      struct timeval tv;                                                       \
+      gettimeofday(&tv, NULL);                                                 \
+      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+              LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
+    }                                                                          \
   } while (0)
 
 #endif

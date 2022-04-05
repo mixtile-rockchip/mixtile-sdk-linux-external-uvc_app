@@ -711,13 +711,12 @@ int UVCProcess::stopProcess() {
     eptz_deinit(&ctx->eptzCtx);
   }
 
+  uvc_buffer_deinit(ctx->mUvcCtx.video_id);
   switch (ctx->mFmtType) {
   case UVC_FMT_TYPE_DEBUG_YUYV_UVC:
     RK_MPI_MB_DestroyPool(ctx->debugPool);
-    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     break;
   case UVC_FMT_TYPE_VI_UVC:
-    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VENC_UVC:
@@ -726,7 +725,6 @@ int UVCProcess::stopProcess() {
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VPSS_UVC:
-    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     unBindViVpss();
     stopVpss();
     stopVi();
@@ -737,10 +735,8 @@ int UVCProcess::stopProcess() {
     stopVenc();
     stopVpss();
     stopVi();
-    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     break;
   default:
-    uvc_buffer_deinit(ctx->mUvcCtx.video_id);
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }

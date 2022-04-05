@@ -511,7 +511,12 @@ RK_S32 uvc_venc_stop(UVC_MPI_CFG uvcCfg) {
   if (s32Ret != RK_SUCCESS) {
     return s32Ret;
   }
-  LOG_INFO("destroy enc chn:%d", vencChnCtx.channelId);
+  LOG_INFO("reset enc chn:%d\n", vencChnCtx.channelId);
+  s32Ret = RK_MPI_VENC_ResetChn(vencChnCtx.channelId);
+  if (s32Ret != RK_SUCCESS) {
+    return s32Ret;
+  }
+  LOG_INFO("destroy enc chn:%d\n", vencChnCtx.channelId);
   s32Ret = RK_MPI_VENC_DestroyChn(vencChnCtx.channelId);
   if (s32Ret != RK_SUCCESS) {
     LOG_ERROR("RK_MPI_VDEC_DestroyChn :%d fail %x", vencChnCtx.channelId,
