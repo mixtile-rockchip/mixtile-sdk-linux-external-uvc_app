@@ -338,6 +338,37 @@ int rk_isp_set_hue(int cam_id, int value) {
   return ret;
 }
 
+int rk_isp_get_hue_mode(int cam_id, int *value) {
+  RK_ISP_CHECK_CAMERA_ID(cam_id);
+  char entry[128] = {'\0'};
+  snprintf(entry, 127, "isp.%d.adjustment:hueauto", cam_id);
+  *value = rk_param_get_int(entry, -1);
+
+  return 0;
+}
+
+int rk_isp_set_hue_mode(int cam_id, int value) {
+  RK_ISP_CHECK_CAMERA_ID(cam_id);
+  if(value == 1)
+      value = 50;//auto
+  else {
+      rk_isp_get_hue(cam_id,&value);
+      if (value == -1)
+         value = 50;
+  }
+    LOG_INFO("hue_mode: value: %d\n",value);
+  int ret;
+  char entry[128] = {'\0'};
+  acp_attrib_t attrib;
+  ret = rk_aiq_user_api2_acp_GetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
+  attrib.hue = value * 2.55; // value[0,255]
+  ret |= rk_aiq_user_api2_acp_SetAttrib(rkuvc_aiq_get_ctx(cam_id), &attrib);
+  snprintf(entry, 127, "isp.%d.adjustment:hueauto", cam_id);
+  rk_param_set_int(entry, value);
+
+  return ret;
+}
+
 // exposure
 int rk_isp_get_exposure_mode(int cam_id, const char **value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);

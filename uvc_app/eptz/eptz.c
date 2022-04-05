@@ -83,9 +83,9 @@ int eptz_init(EPTZ_CTX_S *ctx) {
   ctx->mPosition[2] = ctx->mInitInfo.eptz_dst_width;
   ctx->mPosition[3] = ctx->mInitInfo.eptz_dst_height;
   if (ctx->mUvcCfg->eptz_cfg.enable_boot) {
-    ctx->mCurrentInfo[UVC_EPTZ_AUTO] = 1;
+    ctx->mSetInfo[UVC_EPTZ_AUTO] = 1;
   } else {
-    ctx->mCurrentInfo[UVC_EPTZ_AUTO] = 0;
+    ctx->mSetInfo[UVC_EPTZ_AUTO] = 0;
   }
   ctx->mCurrentInfo[UVC_EPTZ_ZOOM] = 10;
   ctx->mCurrentInfo[UVC_EPTZ_PAN] = 0;
@@ -151,7 +151,7 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     }
     if (access("/tmp/eptz", 0) == 0) {
       LOG_INFO("eptz_process eptz\n");
-      ctx->mCurrentInfo[UVC_EPTZ_AUTO] = 1;
+      ctx->mSetInfo[UVC_EPTZ_AUTO] = 1;
       ctx->mUvcCfg->eptz_cfg.enable = 1;
       if (ctx->mInit == false) {
         eptz_init(ctx);
@@ -159,8 +159,8 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     }
   }
 
-  ctx->mSetInfo[UVC_EPTZ_AUTO] = ctx->mCurrentInfo[UVC_EPTZ_AUTO];
-  if (ctx->mSetInfo[UVC_EPTZ_AUTO] == 1) {
+  ctx->mCurrentInfo[UVC_EPTZ_AUTO] = ctx->mSetInfo[UVC_EPTZ_AUTO];
+  if (ctx->mCurrentInfo[UVC_EPTZ_AUTO] == 1) {
     RockIvaDetectResult ivaResult = rkuvc_rockiva_get_result();
     int faceCount = ivaResult.objNum;
     if (faceCount > MAX_OBJECT_NUM) { // max to MAX_OBJECT_NUM

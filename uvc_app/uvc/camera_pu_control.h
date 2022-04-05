@@ -32,7 +32,7 @@
 
 #ifndef __CARERA_PU_CONTROL_H__
 #define __CARERA_PU_CONTROL_H__
-
+#include "camera_control.h"
 #include <uvc-gadget.h>
 
 void camera_pu_control_init(int type, int def, int min, int max);

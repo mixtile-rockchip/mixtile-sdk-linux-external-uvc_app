@@ -14,6 +14,8 @@ int rk_isp_get_sharpness(int cam_id, int *value);
 int rk_isp_set_sharpness(int cam_id, int value);
 int rk_isp_get_hue(int cam_id, int *value);
 int rk_isp_set_hue(int cam_id, int value);
+int rk_isp_get_hue_mode(int cam_id, int *value);
+int rk_isp_set_hue_mode(int cam_id, int value);
 // exposure
 int rk_isp_get_exposure_mode(int cam_id, const char **value);
 int rk_isp_set_exposure_mode(int cam_id, const char *value);

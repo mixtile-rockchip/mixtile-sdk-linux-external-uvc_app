@@ -3331,7 +3331,7 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         memcpy(&dev->roll_val, data->data, data->length);
         LOG_INFO("set roll :%d \n", dev->roll_val);
         // camera_control_set_roll(dev->roll_val);
-        // camera_pu_control_set(UVC_PU_ROLL_CONTROL, dev->roll_val);
+        camera_pu_control_set(UVC_PU_ROLL_CONTROL, dev->roll_val);
         // reserver
         // uvc_control_config_eptz(dev, UVC_EPTZ_ROLL, dev->roll_val);
       }
@@ -3393,7 +3393,6 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
     case UVC_PU_BRIGHTNESS_CONTROL:
       if (sizeof(dev->brightness_val) >= data->length) {
         memcpy(&dev->brightness_val, data->data, data->length);
-        // camera_pu_control_set(UVC_PU_BRIGHTNESS_CONTROL,*val);
       }
       if (!dev->run_standalone)
         /*
@@ -3421,22 +3420,18 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
       LOG_INFO("UVC_PU_CONTRAST_CONTROL receive\n");
       if (sizeof(dev->contrast_val) >= data->length) {
         memcpy(&dev->contrast_val, data->data, data->length);
-        // video_record_set_time(dev->contrast_val);
         LOG_INFO("UVC_PU_CONTRAST_CONTROL: 0x%02x 0x%02x\n", data->data[0],
                  data->data[1]);
-        // video_record_set_contrast(*val);
       }
       break;
     case UVC_PU_HUE_CONTROL:
       if (sizeof(dev->hue_val) >= data->length) {
         memcpy(&dev->hue_val, data->data, data->length);
-        // video_record_set_hue(*val);
       }
       break;
     case UVC_PU_SATURATION_CONTROL:
       if (sizeof(dev->saturation_val) >= data->length) {
         memcpy(&dev->saturation_val, data->data, data->length);
-        // video_record_set_saturation(*val);
       }
       break;
     case UVC_PU_SHARPNESS_CONTROL:
@@ -3448,7 +3443,6 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         memcpy(&dev->gamma_val, data->data, data->length);
       break;
     case UVC_PU_WHITE_BALANCE_TEMPERATURE_CONTROL:
-      /* 0:auto, 1:Daylight 2:fluocrescence 3:cloudysky 4:tungsten */
       LOG_INFO("UVC_PU_WHITE_BALANCE_TEMPERATURE_CONTROL: 0x%02x 0x%02x\n",
                data->data[0], data->data[1]);
       if (sizeof(dev->white_balance_temperature_val) >= data->length) {
@@ -3512,7 +3506,8 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
       if (sizeof(dev->eptz_flag) >= data->length) {
         memcpy(&dev->eptz_flag, data->data, data->length);
         LOG_INFO("Extension: CMD_SET_EPTZ set cur data: %d\n", dev->eptz_flag);
-        camera_control_set_eptz(dev->eptz_flag);
+        //camera_control_set_eptz(dev->eptz_flag);
+        uvc_control_config_eptz(dev, UVC_EPTZ_AUTO, dev->eptz_flag);
       }
       break;
 
