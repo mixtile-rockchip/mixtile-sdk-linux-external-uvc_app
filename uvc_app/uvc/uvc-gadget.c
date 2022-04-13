@@ -3604,11 +3604,14 @@ static int uvc_events_process_data(struct uvc_device *dev,
   uvc_fill_streaming_control(dev, target, ctrl->bFormatIndex, ctrl->bFrameIndex,
                              ctrl->dwFrameInterval);
   dev->fps = 10000000 / target->dwFrameInterval;
-  uvc_control_config(dev);
+  //uvc_control_config(dev);
 
   if (dev->control == UVC_VS_COMMIT_CONTROL) {
     if (uvc_video_get_uvc_process(dev->video_id))
       return 0;
+
+    uvc_control_config(dev);
+
     /*
      * Try to set the default format at the V4L2 video capture
      * device as requested by the user.
