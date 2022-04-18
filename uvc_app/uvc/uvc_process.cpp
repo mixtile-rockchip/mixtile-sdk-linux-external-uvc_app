@@ -799,6 +799,7 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
       uvc_buf.seq = videoFrame->stVFrame.u32TimeRef;
       uvc_buf.pts = videoFrame->stVFrame.u64PTS;
       uvc_buf.size = ctx->mUvcBuf->total_size; // tmp
+      uvc_buf.offset = 0;
       // uvc_buf->size = RK_MPI_MB_GetLength(videoFrame->stVFrame.pMbBlk);  //
       // need update rockit
       RK_MPI_SYS_MmzFlushCache(videoFrame->stVFrame.pMbBlk, RK_TRUE);
@@ -814,8 +815,9 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
       uvc_buf.seq = vencFrame->u32Seq;
       uvc_buf.pts = vencFrame->pstPack->u64PTS;
       uvc_buf.size = vencFrame->pstPack->u32Len;
+      uvc_buf.offset = vencFrame->pstPack->u32Offset;
       if (vencFrame->pstPack->u32Offset) {
-        LOG_ERROR("u32Offset:%d\n", vencFrame->pstPack->u32Offset);
+        LOG_DEBUG("u32Offset:%d\n", vencFrame->pstPack->u32Offset);
       }
       break;
     default:

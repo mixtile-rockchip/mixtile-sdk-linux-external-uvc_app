@@ -1040,6 +1040,7 @@ static struct uvc_buffer *_uvc_user_fill_buffer(struct uvc_video *v,
     buf->index = buffer->index;
     buf->sequence = buffer->seq;
     buf->m.fd = buffer->fd;
+    buf->reserved2 = buffer->offset;
 
     if (_uvc_get_user_run_state(v) && _uvc_video_get_uvc_process(v)) {
       // buf->bytesused = 550*1024;//for test

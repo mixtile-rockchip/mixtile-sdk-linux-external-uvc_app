@@ -77,6 +77,7 @@ struct uvc_buffer {
   void *buffer;
   size_t size; // encode out size
   size_t total_size;
+  unsigned int offset;
   int width;
   int height;
   int video_id;
