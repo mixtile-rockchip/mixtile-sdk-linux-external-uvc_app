@@ -52,6 +52,7 @@
 #include <thread>
 
 #define UVC_DYNAMIC_DEBUG_OUT_CHECK "/tmp/uvc_out"
+#define UVC_DYNAMIC_DEBUG_FPS "/tmp/uvc_fps"
 
 static pthread_mutex_t gUvcProcessLock = PTHREAD_MUTEX_INITIALIZER;
 static UVCProcess *gUvcProcess[CAM_MAX_NUM];
@@ -104,6 +105,9 @@ typedef struct _UVC_PROCESS_CTX {
   MB_POOL debugPool;
   int getBufCnt;
   int releaseBufCnt;
+  // fps debug
+  struct timeval enterTime;
+  int sendCount;
 } UVCProcessCtx;
 
 typedef void (*uvc_release_callback)();
@@ -889,6 +893,18 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
                 "uvc_buf->seq:%d \n",
                 idx, uvc_buf.frame, uvc_buf.fd, uvc_buf.size, uvc_buf.seq);
       ctx->mUvcBuf = NULL;
+      if (ctx->mUvcCfg.common_cfg.uvc_debug && !access(UVC_DYNAMIC_DEBUG_FPS, 0)) {
+          ctx->sendCount++;
+          if (ctx->sendCount % 100 == 0) {
+              struct timeval now_time;
+              gettimeofday(&now_time, NULL);
+              int64_t use_timems = (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
+                                    (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
+              ctx->enterTime.tv_sec = now_time.tv_sec;
+              ctx->enterTime.tv_usec = now_time.tv_usec;
+              LOG_INFO("uvc process fps:%0.1f\n", (1000.0 * 100) / use_timems);
+          }
+      }
     }
     ctx->getBufCnt++;
     LOG_DEBUG("get buff cnt:%d\n", ctx->getBufCnt);

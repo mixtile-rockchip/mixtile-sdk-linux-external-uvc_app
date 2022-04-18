@@ -50,6 +50,7 @@
 #include <unistd.h>
 
 #define VPSS_MAX_INPUT_COUNT 8
+#define NN_DYNAMIC_DEBUG_FPS "/tmp/nn_fps"
 
 typedef struct _NN_DEBUG_FILE_INFO {
   int debugCnt;
@@ -65,6 +66,7 @@ typedef struct _NN_PROCESS_CTX {
   UVC_VI_CHN_CTX_S viChnCtx;
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
   NNDegbuFileInfo mDebug;
+  struct timeval enterTime;
 } NNProcessCtx;
 
 typedef struct _NN_VPSS_BUF_MAP {
@@ -335,6 +337,17 @@ static int process(NNProcessCtx *ctx) {
       ctx->doCount++;
       rkuvc_rockiva_write_rgb888_frame_by_fd(width, height, ctx->doCount, fd);
       nn_process_insert_frame_by_id(ctx, (void *)videoFrame.stVFrame.pMbBlk);
+      if (ctx->mUvcCfg->common_cfg.uvc_debug && !access(NN_DYNAMIC_DEBUG_FPS, 0)) {
+          if (ctx->doCount % 100 == 0) {
+              struct timeval now_time;
+              gettimeofday(&now_time, NULL);
+              int64_t use_timems = (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
+                                    (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
+              ctx->enterTime.tv_sec = now_time.tv_sec;
+              ctx->enterTime.tv_usec = now_time.tv_usec;
+              LOG_INFO("nn process fps:%0.1f\n", (1000.0 * 100) / use_timems);
+          }
+      }
     } else {
       RK_MPI_VPSS_ReleaseChnFrame(ctx->vpssChnCtx.group,
                                   ctx->vpssChnCtx.channelId, &videoFrame);

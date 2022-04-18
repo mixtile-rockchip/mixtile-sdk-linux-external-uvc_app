@@ -119,10 +119,8 @@ static MPI_VPSS_CTX_S uvc_get_vpss_ctx(UVC_MPI_CFG uvcCfg,
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enChnMode = VPSS_CHN_MODE_USER;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enDynamicRange = DYNAMIC_RANGE_SDR8;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enPixelFormat = outFormat;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32SrcFrameRate =
-        uvcCfg.vpss_cfg[chnType].fps_in;
-    vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32DstFrameRate =
-        uvcCfg.vpss_cfg[chnType].fps_out;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32SrcFrameRate = -1;
+    vpssCtx.stVpssCfg.stVpssChnAttr[chn].stFrameRate.s32DstFrameRate = -1;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].enCompressMode =
         uvcCfg.vpss_cfg[chnType].fbc;
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32FrameBufCnt =
