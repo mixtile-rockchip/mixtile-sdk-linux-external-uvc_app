@@ -25,7 +25,6 @@ check_usb_state()
         else
                 rk_mpi_uvc &
         fi
-        /oem/usr/bin/uac_app &
   fi
 }
 
@@ -77,7 +76,6 @@ post_chk()
 	else
 		rk_mpi_uvc &
 	fi
-        /oem/usr/bin/uac_app &
 
         while true
         do

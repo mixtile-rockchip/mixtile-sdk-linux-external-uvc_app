@@ -128,11 +128,11 @@ extern "C" int uvc_process_config(UVC_CTRL_INFO uvcCtrlInfo) {
     return -1;
   }
   if (gUvcProcess[0] == NULL) {
-    s32Ret = RK_MPI_SYS_Init();
-    if (s32Ret != RK_SUCCESS) {
-      LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
-      return -1;
-    }
+    //s32Ret = RK_MPI_SYS_Init();
+    //if (s32Ret != RK_SUCCESS) {
+    //  LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
+    //  return -1;
+    //}
   }
   if (gUvcProcess[uvcCtrlInfo.index] == NULL) {
     LOG_INFO("new uvc process index %d\n", uvcCtrlInfo.index);

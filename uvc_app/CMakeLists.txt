@@ -25,6 +25,10 @@ include_directories(${PROJECT_SOURCE_DIR}/include
                                         ${CMAKE_SYSROOT}/usr/include/libdrm
                                         )
 
+option(COMPILE_FOR_UVC_UAC "compile for uac" OFF)
+if(COMPILE_FOR_UVC_UAC)
+  include(uac/uac.cmake)
+endif()
 
 set(LIB_SOURCE
     uvc/uvc-gadget.c
@@ -49,10 +53,22 @@ set(LIB_SOURCE
     rockiva/rockiva.c
 )
 
+if(COMPILE_FOR_UVC_UAC)
+add_definitions(-DCOMPILE_FOR_UVC_UAC)
+set(SOURCE
+    main.c
+    ${LIB_SOURCE}
+    ${UAC_SOURCE}
+)
+
+else()
+
 set(SOURCE
     main.c
     ${LIB_SOURCE}
 )
+
+endif()
 
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
