@@ -18,6 +18,7 @@
 
 #include "uac_control_mpi.h"
 #include "mpi_control_common.h"
+#include "uac_amixer.h"
 #include "uac_log.h"
 
 #ifdef LOG_TAG
@@ -56,6 +57,9 @@ UACControlMpi::UACControlMpi(int mode) {
     ctx->stream.idCfg.aoDevId = (AUDIO_DEV)AO_SPK_DEV;
     ctx->stream.config.samplerate =
         UacMpiUtil::getDataSamplerate(UAC_MPI_TYPE_AI, ctx->mode);
+
+    // always set index of spk's sound card(hw:0,0)
+    amix_set_ref_mode(MIC_SPK_SOUNDCARD_INDEX);
   }
 
   mCtx = reinterpret_cast<void *>(ctx);
@@ -273,7 +277,7 @@ int UACControlMpi::startVqe() {
   attr.st3AAttr.enBitWidth = AUDIO_BIT_WIDTH_16;
   attr.st3AAttr.u32Channels = UacMpiUtil::getVqeChannels();
   attr.st3AAttr.u32ChnLayout = UacMpiUtil::getVqeChnLayout();
-  attr.st3AAttr.u32RecLayout = UacMpiUtil::getVqeRecLayout();
+  attr.st3AAttr.u32RecLayout = UacMpiUtil::getVqeMicLayout();
   attr.st3AAttr.u32RefLayout = UacMpiUtil::getVqeRefLayout();
   result = RK_MPI_AF_Create(vqeChnId, &attr);
   if (result != RK_SUCCESS) {

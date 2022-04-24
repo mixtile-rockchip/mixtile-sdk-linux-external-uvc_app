@@ -21,6 +21,7 @@ if (${UAC_MPI})
     add_definitions(-DUAC_MPI)
     set(SOURCE_FILES_MPI
         ${CMAKE_CURRENT_LIST_DIR}/src/mpi/uac_control_mpi.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/src/mpi_common/uac_amixer.cpp
         ${CMAKE_CURRENT_LIST_DIR}/src/mpi_common/mpi_control_common.cpp
     )
     message(STATUS "Build With Rockit Mpi")

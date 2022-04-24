@@ -17,6 +17,8 @@
 //#ifdef __cplusplus
 
 #include "mpi_control_common.h"
+#include "uac_amixer.h"
+#include "uac_log.h"
 #include "uac_log.h"
 
 #ifdef LOG_TAG
@@ -38,15 +40,6 @@ typedef struct _MpiAioDeviceAttrConfigMap {
   AUDIO_SOUND_MODE_E dataSoundmode;
 } MpiAioDeviceAttrConfigMap;
 
-typedef struct _MpiAfChnAttrConfigMap {
-  const char *cfgPath;
-  RK_U32 u32SampleRate;
-  RK_U32 u32Channels;
-  RK_U32 u32ChnLayout;
-  RK_U32 u32RefLayout;
-  RK_U32 u32RecLayout;
-} MpiAfVqeChnAttrConfigMap;
-
 const static MpiAioDeviceAttrConfigMap sAioDevAttrCfgs[] = {
     // usb
     {UAC_MPI_TYPE_AI, UAC_STREAM_RECORD, "hw:1,0", 2, 44100, AUDIO_BIT_WIDTH_16,
@@ -62,10 +55,8 @@ const static MpiAioDeviceAttrConfigMap sAioDevAttrCfgs[] = {
      AUDIO_BIT_WIDTH_16, 44100, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_STEREO},
 };
 
-const static MpiAfVqeChnAttrConfigMap sAfAttrCfgs[] = {
-    {"/oem/usr/share/uac_app/configs_skv.json", 16000, 2, 3, 0, 3},
-};
-
+const static char *sAfVqeCfgPath = "/oem/usr/share/uac_app/configs_skv.json";
+#define VQE_SAMPLERATE 16000
 RK_U32 UacMpiUtil::getSndCardSampleRate(UacMpiType type, int mode) {
   GET_ENTRY_VALUE(type, mode, sAioDevAttrCfgs, mpiType, uacMode,
                   sndCardSampleRate);
@@ -105,17 +96,27 @@ AUDIO_SOUND_MODE_E UacMpiUtil::getDataSoundmode(UacMpiType type, int mode) {
   return AUDIO_SOUND_MODE_BUTT;
 }
 
-const char *UacMpiUtil::getVqeCfgPath() { return sAfAttrCfgs[0].cfgPath; }
+const char *UacMpiUtil::getVqeCfgPath() { return sAfVqeCfgPath; }
 
-RK_U32 UacMpiUtil::getVqeSampleRate() { return sAfAttrCfgs[0].u32SampleRate; }
+RK_U32 UacMpiUtil::getVqeSampleRate() { return VQE_SAMPLERATE; }
 
-RK_U32 UacMpiUtil::getVqeChannels() { return sAfAttrCfgs[0].u32Channels; }
+RK_U32 UacMpiUtil::getVqeChannels() {
+  return sChnAttrCfgs[sRefMode].u32Channels;
+}
 
-RK_U32 UacMpiUtil::getVqeChnLayout() { return sAfAttrCfgs[0].u32ChnLayout; }
+RK_U32 UacMpiUtil::getVqeChnLayout() {
+  RK_U32 layout =
+      sChnAttrCfgs[sRefMode].u32MicLayout + sChnAttrCfgs[sRefMode].u32RefLayout;
+  return layout;
+}
 
-RK_U32 UacMpiUtil::getVqeRefLayout() { return sAfAttrCfgs[0].u32RefLayout; }
+RK_U32 UacMpiUtil::getVqeRefLayout() {
+  return sChnAttrCfgs[sRefMode].u32RefLayout;
+}
 
-RK_U32 UacMpiUtil::getVqeRecLayout() { return sAfAttrCfgs[0].u32RecLayout; }
+RK_U32 UacMpiUtil::getVqeMicLayout() {
+  return sChnAttrCfgs[sRefMode].u32MicLayout;
+}
 
 void mpi_set_samplerate(int type, UacMpiStream &streamCfg) {
   int sampleRate = streamCfg.config.samplerate;
@@ -168,24 +169,6 @@ void mpi_set_volume(int type, UacMpiStream &streamCfg) {
 
 void mpi_set_ppm(int type, UacMpiStream &streamCfg) {
   int ppm = streamCfg.config.ppm;
-  AUDIO_DEV aiDevId = streamCfg.idCfg.aiDevId;
-  AI_CHN aiChn = streamCfg.idCfg.aiChnId;
-  AUDIO_DEV aoDevId = streamCfg.idCfg.aoDevId;
-  AO_CHN aoChn = streamCfg.idCfg.aoChnId;
-  ALOGD("type = %d, ppm = %d\n", type, ppm);
-  AI_CHN_ATTR_S aiParams;
-  memset(&aiParams, 0, sizeof(AI_CHN_ATTR_S));
-  AO_CHN_ATTR_S aoParams;
-  memset(&aoParams, 0, sizeof(AO_CHN_ATTR_S));
-  aiParams.s32Ppm = ppm;
-  aoParams.s32Ppm = ppm;
-
-  aoParams.enChnAttr = AUDIO_CHN_ATTR_PPM;
-  aiParams.enChnAttr = AUDIO_CHN_ATTR_PPM;
-  if (type == UAC_STREAM_RECORD) {
-    RK_MPI_AO_SetChnAttr(aoDevId, aoChn, &aoParams);
-  } else {
-    RK_MPI_AI_SetChnAttr(aiDevId, aiChn, &aiParams);
-  }
+  amix_set_ppm(MIC_SPK_SOUNDCARD_INDEX, ppm);
 }
 //#endif

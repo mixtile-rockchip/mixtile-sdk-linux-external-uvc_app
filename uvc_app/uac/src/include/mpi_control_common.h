@@ -25,11 +25,13 @@
 #include <rk_debug.h>
 #include <rk_mpi_af.h>
 #include <rk_mpi_ai.h>
+#include <rk_mpi_amix.h>
 #include <rk_mpi_ao.h>
 #include <rk_mpi_sys.h>
 #include <rk_type.h>
 
 #define UAC_MPI_ENABLE (1 << 1)
+#define MIC_SPK_SOUNDCARD_INDEX 0
 
 typedef enum _UacMpiType {
   UAC_MPI_TYPE_AI = 0,
@@ -80,7 +82,7 @@ public:
   static RK_U32 getVqeChannels();
   static RK_U32 getVqeChnLayout();
   static RK_U32 getVqeRefLayout();
-  static RK_U32 getVqeRecLayout();
+  static RK_U32 getVqeMicLayout();
 };
 
 void mpi_set_samplerate(int type, UacMpiStream &streamCfg);
