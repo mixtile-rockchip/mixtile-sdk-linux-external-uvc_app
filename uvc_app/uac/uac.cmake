@@ -54,7 +54,7 @@ install(DIRECTORY ./uac DESTINATION include
 
 option(ENABLE_DEMO_BOARD  "use demo board conf" OFF)
 if (${ENABLE_DEMO_BOARD})
-    install(DIRECTORY configs/demo/ DESTINATION share/uac_app FILES_MATCHING PATTERN "*.json")
+    install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/configs/demo/ DESTINATION share/uac_app FILES_MATCHING PATTERN "*.json")
 else()
-    install(DIRECTORY configs/ DESTINATION share/uac_app FILES_MATCHING PATTERN "configs_skv.json")
+    install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/configs/ DESTINATION share/uac_app FILES_MATCHING PATTERN "configs_skv.json")
 endif()
