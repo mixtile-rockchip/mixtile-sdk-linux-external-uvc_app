@@ -7,8 +7,7 @@ program_kill()
 
 echo "Stop Application ..."
 program_kill RkLunch.sh
-killall uac_app
-killall rk_mpi_uvc
+killall rk_mpi_uvc &
 
 cnt=0
 while [ 1 ];
