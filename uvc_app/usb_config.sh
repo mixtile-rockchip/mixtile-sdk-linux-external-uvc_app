@@ -153,11 +153,19 @@ uac1_device_config()
   UAC_GS0=${USB_FUNCTIONS_DIR}/${UAC}.gs0
   echo 3 > ${UAC_GS0}/p_chmask
   echo 2 > ${UAC_GS0}/p_ssize
+  echo 1 > ${UAC_GS0}/p_mute_present
+  echo 1 > ${UAC_GS0}/p_volume_present
+  echo -5120 > ${UAC_GS0}/p_volume_min #-20db min must > -96db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/p_srate
 
   echo 3 > ${UAC_GS0}/c_chmask
   echo 2 > ${UAC_GS0}/c_ssize
   echo 4 > ${UAC_GS0}/req_number
+  echo 1 > ${UAC_GS0}/c_mute_present
+  echo 1 > ${UAC_GS0}/c_volume_present
+  echo -3200 > ${UAC_GS0}/c_volume_min #-12.5db
+  echo 0 > ${UAC_GS0}/c_volume_max   #0db
+  echo 32 > ${UAC_GS0}/c_volume_res #0.125db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/c_srate
 
   ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f2
@@ -169,11 +177,19 @@ uac2_device_config()
   UAC_GS0=${USB_FUNCTIONS_DIR}/${UAC}.gs0
   echo 3 > ${UAC_GS0}/p_chmask
   echo 2 > ${UAC_GS0}/p_ssize
+  echo 1 > ${UAC_GS0}/p_mute_present
+  echo 1 > ${UAC_GS0}/p_volume_present
+  echo -5120 > ${UAC_GS0}/p_volume_min #-20db min must > -96db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/p_srate
 
   echo 3 > ${UAC_GS0}/c_chmask
   echo 2 > ${UAC_GS0}/c_ssize
   echo 4 > ${UAC_GS0}/req_number
+  echo 1 > ${UAC_GS0}/c_mute_present
+  echo 1 > ${UAC_GS0}/c_volume_present
+  echo -3200 > ${UAC_GS0}/c_volume_min #-12.5db
+  echo 0 > ${UAC_GS0}/c_volume_max   #0db
+  echo 32 > ${UAC_GS0}/c_volume_res #0.125db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/c_srate
 
   ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f2
