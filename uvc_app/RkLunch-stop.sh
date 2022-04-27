@@ -16,7 +16,6 @@ do
 	cnt=$(( cnt + 1 ))
 	if [ $cnt -eq 8 ]; then
 		echo "killall -9 rk_mpi_uvc"
-		killall -9 uac_app
 		killall -9 rk_mpi_uvc
 		sleep 0.1
 		break

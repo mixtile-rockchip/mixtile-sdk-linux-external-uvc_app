@@ -8,10 +8,8 @@ check_usb_state()
   if [ $PID -le 0 ];then
        echo " exit rk_mpi_uvc ,restart it for uvc recovery..."
        killall adbd
-       killall uac_app &
        sleep 1
        killall -9 adbd
-       killall -9 uac_app
        rm -rf /sys/kernel/config/usb_gadget/rockchip/configs/b.1/f*
        echo none > /sys/kernel/config/usb_gadget/rockchip/UDC
        rmdir /sys/kernel/config/usb_gadget/rockchip/functions/ffs.adb
