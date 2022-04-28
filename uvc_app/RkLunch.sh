@@ -63,7 +63,7 @@ post_chk()
 	fi
 
 	export rk_mpi_uvc_log_level=2
-	export rt_log_level=3
+	export uac_app_log_level=2
 
         touch /tmp/uvc_no_timeout
         /oem/usr/bin/usb_config.sh uac1
