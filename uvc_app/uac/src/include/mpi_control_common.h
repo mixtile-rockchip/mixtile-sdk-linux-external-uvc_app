@@ -48,9 +48,9 @@ typedef enum _UacMpiAIDevId {
     AI_USB_DEV,    // ai[1]
 } UacMpiAIDevId;
 
-typedef enum _UacMpiVqeDevId {
-    AF_VQE_CHN,    // afVqe[0]
-} UacMpiVqeDevId;
+typedef enum _UacMpiAFChnId {
+    AF_VQE_CHN,    // af[0]
+} UacMpiAFChnId;
 
 typedef struct _UacMpiIdConfig {
     AUDIO_DEV aoDevId;
@@ -86,6 +86,7 @@ class UacMpiUtil {
 void mpi_set_samplerate(int type, UacMpiStream& streamCfg);
 void mpi_set_volume(int type, UacMpiStream& streamCfg);
 void mpi_set_ppm(int type, UacMpiStream& streamCfg);
+
 #endif
 #endif  // SRC_MPI_MPI_CONTROL_H_
 

@@ -187,6 +187,8 @@ int UACControlMpi::startAi() {
         }
     } else {
         rate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
+        // update samplerate of usb cards which coming from uevent
+        aiAttr.soundCard.sampleRate = rate;
     }
 
     aiAttr.enBitwidth = UacMpiUtil::getDataBitwidth(UAC_MPI_TYPE_AI, ctx->mode);
