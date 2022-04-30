@@ -18,12 +18,13 @@
 #include "uac_common_def.h"
 
 uint64_t getRelativeTimeMs() {
-    return getRelativeTimeUs()/1000;    /* milliseconds */
+  return getRelativeTimeUs() / 1000; /* milliseconds */
 }
 
 uint64_t getRelativeTimeUs() {
-    struct timespec time = {0, 0};
-    clock_gettime(CLOCK_MONOTONIC, &time);
-    return (uint64_t)time.tv_sec * 1000000LL + (uint64_t)time.tv_nsec / 1000; /* microseconds */
+  struct timespec time = {0, 0};
+  clock_gettime(CLOCK_MONOTONIC, &time);
+  return (uint64_t)time.tv_sec * 1000000LL +
+         (uint64_t)time.tv_nsec / 1000; /* microseconds */
 }
 //#endif

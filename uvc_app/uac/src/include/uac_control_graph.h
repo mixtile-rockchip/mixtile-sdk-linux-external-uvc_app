@@ -21,20 +21,20 @@
 #include "uac_control.h"
 
 class UACControlGraph : public UACControl {
- public:
-    UACControlGraph(int mode);
-    virtual ~UACControlGraph();
+public:
+  UACControlGraph(int mode);
+  virtual ~UACControlGraph();
 
- public:
-    virtual int uacStart();
-    virtual void uacStop();
-    virtual void uacSetSampleRate(int sampleRate);
-    virtual void uacSetVolume(int volume);
-    virtual void uacSetMute(int mute);
-    virtual void uacSetPpm(int ppm);
+public:
+  virtual int uacStart();
+  virtual void uacStop();
+  virtual void uacSetSampleRate(int sampleRate);
+  virtual void uacSetVolume(int volume);
+  virtual void uacSetMute(int mute);
+  virtual void uacSetPpm(int ppm);
 
- private:
-    void *mCtx;
+private:
+  void *mCtx;
 };
-#endif 
-#endif  // SRC_INCLUDE_UAC_CONTROL_GRAPH_H_
+#endif
+#endif // SRC_INCLUDE_UAC_CONTROL_GRAPH_H_

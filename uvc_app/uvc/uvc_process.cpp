@@ -128,8 +128,8 @@ extern "C" int uvc_process_config(UVC_CTRL_INFO uvcCtrlInfo) {
     return -1;
   }
   if (gUvcProcess[0] == NULL) {
-    //s32Ret = RK_MPI_SYS_Init();
-    //if (s32Ret != RK_SUCCESS) {
+    // s32Ret = RK_MPI_SYS_Init();
+    // if (s32Ret != RK_SUCCESS) {
     //  LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
     //  return -1;
     //}
@@ -895,17 +895,19 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
                 "uvc_buf->seq:%d \n",
                 idx, uvc_buf.frame, uvc_buf.fd, uvc_buf.size, uvc_buf.seq);
       ctx->mUvcBuf = NULL;
-      if (ctx->mUvcCfg.common_cfg.uvc_debug && !access(UVC_DYNAMIC_DEBUG_FPS, 0)) {
-          ctx->sendCount++;
-          if (ctx->sendCount % 100 == 0) {
-              struct timeval now_time;
-              gettimeofday(&now_time, NULL);
-              int64_t use_timems = (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
-                                    (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
-              ctx->enterTime.tv_sec = now_time.tv_sec;
-              ctx->enterTime.tv_usec = now_time.tv_usec;
-              LOG_INFO("uvc process fps:%0.1f\n", (1000.0 * 100) / use_timems);
-          }
+      if (ctx->mUvcCfg.common_cfg.uvc_debug &&
+          !access(UVC_DYNAMIC_DEBUG_FPS, 0)) {
+        ctx->sendCount++;
+        if (ctx->sendCount % 100 == 0) {
+          struct timeval now_time;
+          gettimeofday(&now_time, NULL);
+          int64_t use_timems =
+              (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
+              (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
+          ctx->enterTime.tv_sec = now_time.tv_sec;
+          ctx->enterTime.tv_usec = now_time.tv_usec;
+          LOG_INFO("uvc process fps:%0.1f\n", (1000.0 * 100) / use_timems);
+        }
       }
     }
     ctx->getBufCnt++;

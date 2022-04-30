@@ -349,14 +349,14 @@ int rk_isp_get_hue_mode(int cam_id, int *value) {
 
 int rk_isp_set_hue_mode(int cam_id, int value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);
-  if(value == 1)
-      value = 50;//auto
+  if (value == 1)
+    value = 50; // auto
   else {
-      rk_isp_get_hue(cam_id,&value);
-      if (value == -1)
-         value = 50;
+    rk_isp_get_hue(cam_id, &value);
+    if (value == -1)
+      value = 50;
   }
-    LOG_INFO("hue_mode: value: %d\n",value);
+  LOG_INFO("hue_mode: value: %d\n", value);
   int ret;
   char entry[128] = {'\0'};
   acp_attrib_t attrib;

@@ -1,6 +1,7 @@
 #include "camera_control.h"
 #include "isp.h"
 #include "param.h"
+#include "rk_mpi_sys.h"
 #include "uevent.h"
 #include "uevent.h"
 #include "uvc_control.h"
@@ -10,12 +11,11 @@
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
-#include "rk_mpi_sys.h"
 
 #ifdef COMPILE_FOR_UVC_UAC
-#include "uac_uevent.h"
 #include "uac_control.h"
 #include "uac_log.h"
+#include "uac_uevent.h"
 #include <pthread.h>
 #include <sys/prctl.h>
 #endif
@@ -26,9 +26,9 @@ enum { LOG_ERROR, LOG_WARN, LOG_INFO, LOG_DEBUG };
 int rkuvc_log_level = LOG_DEBUG;
 char *rkuvc_ini_path_ = NULL;
 char *rkuvc_iq_file_path_ = NULL;
-//int enable_minilog    = 0;
-//int rk_mpi_uvc_log_level = LOG_LEVEL_INFO;
-//int app_quit;
+// int enable_minilog    = 0;
+// int rk_mpi_uvc_log_level = LOG_LEVEL_INFO;
+// int app_quit;
 
 static const char short_options[] = "c:a:l:";
 static const struct option long_options[] = {
@@ -53,38 +53,36 @@ static void usage_tip(FILE *fp, int argc, char **argv) {
 
 #ifdef COMPILE_FOR_UVC_UAC
 
-void *uac_app_thread(void *arg)
-{
-    prctl(PR_SET_NAME, "uac_pthread", 0, 0, 0);
+void *uac_app_thread(void *arg) {
+  prctl(PR_SET_NAME, "uac_pthread", 0, 0, 0);
 
-    LOG_INFO("uac uevent version = 1.0\n");
-    // create uac control
-    char *ch;
-    int type = 0;//UAC_API_MPI;
-    //rkuac_get_opt(argc, argv);
+  LOG_INFO("uac uevent version = 1.0\n");
+  // create uac control
+  char *ch;
+  int type = 0; // UAC_API_MPI;
+  // rkuac_get_opt(argc, argv);
 
-    int result = uac_control_create(type);
-    if (result < 0) {
-        LOG_ERROR("uac_control_create fail\n");
-        goto err_monitor;
-    }
+  int result = uac_control_create(type);
+  if (result < 0) {
+    LOG_ERROR("uac_control_create fail\n");
+    goto err_monitor;
+  }
 
-    // register uevent monitor
-    uac_uevent_monitor_run();
+  // register uevent monitor
+  uac_uevent_monitor_run();
 
-    while(1) {
-        usleep(100000);
-    }
+  while (1) {
+    usleep(100000);
+  }
 
 err_monitor:
-    pthread_detach(pthread_self());
-    pthread_exit(NULL);
+  pthread_detach(pthread_self());
+  pthread_exit(NULL);
 }
-int uac_app_run()
-{
-    pthread_t tid;
+int uac_app_run() {
+  pthread_t tid;
 
-    return pthread_create(&tid, NULL, uac_app_thread, NULL);
+  return pthread_create(&tid, NULL, uac_app_thread, NULL);
 }
 #endif
 
@@ -153,8 +151,8 @@ int main(int argc, char *argv[]) {
   camera_control_init();
   s32Ret = RK_MPI_SYS_Init();
   if (s32Ret != RK_SUCCESS) {
-      LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
-      return -1;
+    LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
+    return -1;
   }
   if (rk_param_get_int("video.source:enable_npu", 0))
     rkuvc_rockiva_init();
@@ -168,10 +166,10 @@ int main(int argc, char *argv[]) {
   uac_app_log_level = LOG_DEBUG;
   char *uac_log_level = getenv("uac_app_log_level");
   if (uac_log_level) {
-        uac_app_log_level = atoi(uac_log_level);
+    uac_app_log_level = atoi(uac_log_level);
   }
   if (rk_param_get_int("video.source:enable_uac", 0))
-     uac_app_run();
+    uac_app_run();
 #endif
 
   while (1) {

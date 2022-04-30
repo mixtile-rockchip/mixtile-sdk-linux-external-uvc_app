@@ -20,30 +20,30 @@
 #include "uac_control.h"
 
 class UACControlMpi : public UACControl {
- public:
-    UACControlMpi(int mode);
-    virtual ~UACControlMpi();
+public:
+  UACControlMpi(int mode);
+  virtual ~UACControlMpi();
 
- public:
-    virtual int uacStart();
-    virtual void uacStop();
-    virtual void uacSetSampleRate(int sampleRate);
-    virtual void uacSetVolume(int volume);
-    virtual void uacSetMute(int mute);
-    virtual void uacSetPpm(int ppm);
+public:
+  virtual int uacStart();
+  virtual void uacStop();
+  virtual void uacSetSampleRate(int sampleRate);
+  virtual void uacSetVolume(int volume);
+  virtual void uacSetMute(int mute);
+  virtual void uacSetPpm(int ppm);
 
- protected:
-    int startAi();
-    int startVqe();
-    int startAo();
-    void streamBind();
-    int stopAi();
-    int stopVqe();
-    int stopAo();
-    void streamUnBind();
+protected:
+  int startAi();
+  int startVqe();
+  int startAo();
+  void streamBind();
+  int stopAi();
+  int stopVqe();
+  int stopAo();
+  void streamUnBind();
 
- private:
-    void *mCtx;
+private:
+  void *mCtx;
 };
-#endif 
-#endif  // SRC_INCLUDE_UAC_CONTROL_MPI_H_
+#endif
+#endif // SRC_INCLUDE_UAC_CONTROL_MPI_H_

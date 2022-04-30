@@ -18,10 +18,11 @@
 #define SRC_INCLUDE_UAC_CONTROL_FACTORY_H
 #ifdef __cplusplus
 #include "uac_common_def.h"
+#include "uac_control.h"
 
 class UacControlFactory {
- public:
-    static UACControl* create(UacApiType type, int mode);
+public:
+  static UACControl *create(UacApiType type, int mode);
 };
 #endif
-#endif  // SRC_INCLUDE_UAC_CONTROL_FACTORY_H
+#endif // SRC_INCLUDE_UAC_CONTROL_FACTORY_H

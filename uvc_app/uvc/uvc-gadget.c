@@ -3506,7 +3506,7 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
       if (sizeof(dev->eptz_flag) >= data->length) {
         memcpy(&dev->eptz_flag, data->data, data->length);
         LOG_INFO("Extension: CMD_SET_EPTZ set cur data: %d\n", dev->eptz_flag);
-        //camera_control_set_eptz(dev->eptz_flag);
+        // camera_control_set_eptz(dev->eptz_flag);
         uvc_control_config_eptz(dev, UVC_EPTZ_AUTO, dev->eptz_flag);
       }
       break;
@@ -3604,7 +3604,7 @@ static int uvc_events_process_data(struct uvc_device *dev,
   uvc_fill_streaming_control(dev, target, ctrl->bFormatIndex, ctrl->bFrameIndex,
                              ctrl->dwFrameInterval);
   dev->fps = 10000000 / target->dwFrameInterval;
-  //uvc_control_config(dev);
+  // uvc_control_config(dev);
 
   if (dev->control == UVC_VS_COMMIT_CONTROL) {
     if (uvc_video_get_uvc_process(dev->video_id))

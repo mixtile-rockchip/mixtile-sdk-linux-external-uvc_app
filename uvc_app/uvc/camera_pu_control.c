@@ -50,37 +50,37 @@
 #include <pthread.h>
 
 int video_record_set_brightness(int brightness) {
-  rk_isp_set_brightness(0,brightness);
+  rk_isp_set_brightness(0, brightness);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_contrast(int contrast) {
-  rk_isp_set_contrast(0,contrast);
+  rk_isp_set_contrast(0, contrast);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_hue(int hue) {
-  rk_isp_set_hue(0,hue);
+  rk_isp_set_hue(0, hue);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_staturation(int staturation) {
-  rk_isp_set_saturation(0,staturation);
+  rk_isp_set_saturation(0, staturation);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_sharpness(int sharpness) {
-  rk_isp_set_sharpness(0,sharpness);
+  rk_isp_set_sharpness(0, sharpness);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_fps(int fixfps) {
-  rk_isp_set_frame_rate(0,fixfps);
+  rk_isp_set_frame_rate(0, fixfps);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
@@ -92,39 +92,39 @@ int video_record_set_gamma(int gamma) {
 
 int video_record_set_white_balance_temperature(int balance) {
   //[2800,6500]->[0,100]
-  int bg_level = (balance - 2800)/((6500 - 2800)/100);
-  LOG_INFO("WhiteBalanceRed is %d",bg_level);
-  rk_isp_set_white_blance_red(0,bg_level);
+  int bg_level = (balance - 2800) / ((6500 - 2800) / 100);
+  LOG_INFO("WhiteBalanceRed is %d", bg_level);
+  rk_isp_set_white_blance_red(0, bg_level);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
-int video_record_set_white_balance_temperature_auto(int balance) { 
-   if (balance == 1)
-     rk_isp_set_white_blance_style(0,"autoWhiteBalance");
-   else
-     rk_isp_set_white_blance_style(0,"manualWhiteBalance");
+int video_record_set_white_balance_temperature_auto(int balance) {
+  if (balance == 1)
+    rk_isp_set_white_blance_style(0, "autoWhiteBalance");
+  else
+    rk_isp_set_white_blance_style(0, "manualWhiteBalance");
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_gain(int gain) {
-  rk_isp_set_exposure_gain(0,gain);
+  rk_isp_set_exposure_gain(0, gain);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_hue_auto(int hue_auto) {
-  rk_isp_set_hue_mode(0,hue_auto);
+  rk_isp_set_hue_mode(0, hue_auto);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_frequency_mode(int mode) {
   if (mode == 1)
-     rk_isp_set_power_line_frequency_mode(0,"PAL(50HZ)");
+    rk_isp_set_power_line_frequency_mode(0, "PAL(50HZ)");
   else
-     rk_isp_set_power_line_frequency_mode(0,"NTSC(60HZ)");
+    rk_isp_set_power_line_frequency_mode(0, "NTSC(60HZ)");
   LOG_INFO("%s \n", __func__);
   return 0;
 }
@@ -132,23 +132,23 @@ int video_record_set_frequency_mode(int mode) {
 int video_record_set_roll_mode(int mode) {
   switch (mode) {
   case 0: {
-    rk_isp_set_image_flip(0,"close");
+    rk_isp_set_image_flip(0, "close");
     break;
   }
   case 1: {
-    rk_isp_set_image_flip(0,"flip");
+    rk_isp_set_image_flip(0, "flip");
     break;
   }
   case 2: {
-    rk_isp_set_image_flip(0,"centrosymmetric");
+    rk_isp_set_image_flip(0, "centrosymmetric");
     break;
   }
   case 3: {
-    rk_isp_set_image_flip(0,"mirror");
+    rk_isp_set_image_flip(0, "mirror");
     break;
   }
   default: {
-    rk_isp_set_image_flip(0,"close");
+    rk_isp_set_image_flip(0, "close");
     break;
   }
   }
@@ -158,18 +158,18 @@ int video_record_set_roll_mode(int mode) {
 int video_record_set_exposure_time(int time) {
   char str[8];
   sprintf(str, "%f", ((float)time / 10000));
-  rk_isp_set_exposure_time(0,str);
+  rk_isp_set_exposure_time(0, str);
   LOG_INFO("%s \n", __func__);
   return 0;
 }
 
 int video_record_set_ae_mode(int mode) {
-  if ( mode == 2){
-     LOG_DEBUG("AE:set auto mode!!\n");
-     rk_isp_set_exposure_mode(0,"auto");
-  }else {
-     LOG_DEBUG("AE:set  manual mode!!\n");
-     rk_isp_set_exposure_mode(0,"manual");
+  if (mode == 2) {
+    LOG_DEBUG("AE:set auto mode!!\n");
+    rk_isp_set_exposure_mode(0, "auto");
+  } else {
+    LOG_DEBUG("AE:set  manual mode!!\n");
+    rk_isp_set_exposure_mode(0, "manual");
   }
   LOG_INFO("%s \n", __func__);
   return 0;
@@ -186,9 +186,9 @@ int camera_pu_control_get(int type, int def) {
 
 int check_ispserver_work() {
   if (rk_param_get_int("video.source:enable_aiq", 1))
-     return 1;
+    return 1;
   else
-     return 0;
+    return 0;
 }
 
 int camera_pu_control_set(int type, int value) {

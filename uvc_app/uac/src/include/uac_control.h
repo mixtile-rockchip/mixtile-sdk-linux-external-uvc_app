@@ -19,25 +19,21 @@
 
 #include "uac_common_def.h"
 
-enum UacApiType {
-    UAC_API_MPI     = 0,
-    UAC_API_GRAPH   = 1,
-    UAC_API_MAX
-};
+enum UacApiType { UAC_API_MPI = 0, UAC_API_GRAPH = 1, UAC_API_MAX };
 
 #ifdef __cplusplus
 class UACControl {
- public:
-    UACControl() {}
-    virtual ~UACControl() {}
+public:
+  UACControl() {}
+  virtual ~UACControl() {}
 
- public:
-    virtual int uacStart() = 0;
-    virtual void uacStop() = 0;
-    virtual void uacSetSampleRate(int sampleRate) = 0;
-    virtual void uacSetVolume(int volume) = 0;
-    virtual void uacSetMute(int mute) = 0;
-    virtual void uacSetPpm(int ppm) = 0;
+public:
+  virtual int uacStart() = 0;
+  virtual void uacStop() = 0;
+  virtual void uacSetSampleRate(int sampleRate) = 0;
+  virtual void uacSetVolume(int volume) = 0;
+  virtual void uacSetMute(int mute) = 0;
+  virtual void uacSetPpm(int ppm) = 0;
 };
 #endif
 #ifdef __cplusplus
@@ -57,4 +53,4 @@ void uac_control_destory();
 }
 #endif
 
-#endif  // SRC_INCLUDE_UAC_CONTROL_H_
+#endif // SRC_INCLUDE_UAC_CONTROL_H_

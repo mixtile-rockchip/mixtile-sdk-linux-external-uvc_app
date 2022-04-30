@@ -33,13 +33,13 @@
 #ifndef SRC_INCLUDE_UEVENT_H_
 #define SRC_INCLUDE_UEVENT_H_
 
-#include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 struct _uevent {
-    char *strs[30];
-    int size;
+  char *strs[30];
+  int size;
 };
 #ifdef __cplusplus
 extern "C" {
@@ -49,5 +49,4 @@ int uac_uevent_monitor_run();
 }
 #endif
 
-#endif  // SRC_INCLUDE_UEVENT_H_
-
+#endif // SRC_INCLUDE_UEVENT_H_
