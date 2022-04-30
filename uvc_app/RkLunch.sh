@@ -62,6 +62,7 @@ post_chk()
 		cp $default_rkuvc_ini $rkuvc_ini -f
 	fi
 
+	export rt_log_level=3
 	export rk_mpi_uvc_log_level=2
 	export uac_app_log_level=2
 
