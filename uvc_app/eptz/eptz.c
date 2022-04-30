@@ -149,17 +149,17 @@ void eptz_process(EPTZ_CTX_S *ctx) {
       LOG_INFO("eptz_process t_10\n");
       ctx->mSetInfo[UVC_EPTZ_TILT] = 20;
     }
-    if (access("/tmp/eptz", 0) == 0) {
-      LOG_INFO("eptz_process eptz\n");
-      ctx->mSetInfo[UVC_EPTZ_AUTO] = 1;
-      ctx->mUvcCfg->eptz_cfg.enable = 1;
-      if (ctx->mInit == false) {
-        eptz_init(ctx);
-      }
-    }
   }
 
-  ctx->mCurrentInfo[UVC_EPTZ_AUTO] = ctx->mSetInfo[UVC_EPTZ_AUTO];
+  if (access("/tmp/eptz", 0) == 0) {
+    if (ctx->mInit == false) {
+      eptz_init(ctx);
+    }
+    ctx->mCurrentInfo[UVC_EPTZ_AUTO] = 1;
+  } else {
+    ctx->mCurrentInfo[UVC_EPTZ_AUTO] = ctx->mSetInfo[UVC_EPTZ_AUTO];
+  }
+
   if (ctx->mCurrentInfo[UVC_EPTZ_AUTO] == 1) {
     RockIvaDetectResult ivaResult = rkuvc_rockiva_get_result();
     int faceCount = ivaResult.objNum;
