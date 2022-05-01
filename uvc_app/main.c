@@ -154,9 +154,6 @@ int main(int argc, char *argv[]) {
     LOG_ERROR("RK_MPI_SYS_Init %x\n", s32Ret);
     return -1;
   }
-  if (rk_param_get_int("video.source:enable_npu", 0))
-    rkuvc_rockiva_init();
-
   uvc_control_start_setcallback(camera_control_start);
   uvc_control_stop_setcallback(camera_control_stop);
   uevent_monitor_run(UVC_CONTROL_CAMERA);
@@ -179,8 +176,6 @@ int main(int argc, char *argv[]) {
   }
   uvc_video_id_exit_all();
   camera_control_deinit();
-  if (rk_param_get_int("video.source:enable_npu", 0))
-    rkuvc_rockiva_deinit();
 #ifdef COMPILE_FOR_UVC_UAC
   if (rk_param_get_int("video.source:enable_uac", 0)) {
     LOG_INFO("uac control destory...\n");

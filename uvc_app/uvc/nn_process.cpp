@@ -34,6 +34,7 @@
 #include "uvc_mpi_vi.h"
 #include "uvc_mpi_vpss.h"
 
+#include "param.h"
 #include "rockiva.h"
 
 #include "uvc_log.h"
@@ -262,6 +263,9 @@ int NNProcess::configProcess(UVC_MPI_CFG *uvcCfg) {
 int NNProcess::startProcess() {
   NNProcessCtx *ctx = getNNProcessCtx(mCtx);
 
+  if (rk_param_get_int("video.source:enable_npu", 0))
+    rkuvc_rockiva_init();
+
   startVi();
   startVpss();
   bindViVpss();
@@ -287,6 +291,10 @@ int NNProcess::stopProcess() {
   releaseBuf();
   stopVi();
   stopVpss();
+
+  if (rk_param_get_int("video.source:enable_npu", 0))
+    rkuvc_rockiva_deinit();
+
   LOG_INFO("nn process exit ok\n");
 
   return 0;

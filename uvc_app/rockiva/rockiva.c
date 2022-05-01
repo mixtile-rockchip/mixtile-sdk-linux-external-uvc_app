@@ -22,10 +22,10 @@ RockIvaDetectResult rkuvc_rockiva_get_result() { return gRockivaResult; }
 void detect_result_callback(const RockIvaDetectResult *result,
                             const RockIvaExecuteStatus status, void *userData) {
   if (status == ROCKIVA_SUCCESS) {
-    LOG_DEBUG("status is %d, frame %d, result->objNum is %d\n", status,
-              result->frameId, result->objNum);
     memcpy(&gRockivaResult, result, sizeof(RockIvaDetectResult));
   }
+  LOG_DEBUG("status is %d, frame %d, result->objNum is %d\n", status,
+            result->frameId, result->objNum);
   for (int i = 0; i < result->objNum; i++) {
     LOG_DEBUG("topLeft:[%d,%d], bottomRight:[%d,%d],",
               //"objId is %d, frameId is %d, score is %d, type is %d\n",
@@ -44,7 +44,6 @@ void detect_result_callback(const RockIvaDetectResult *result,
 }
 
 int rkuvc_rockiva_init() {
-  LOG_INFO("begin\n");
   RockIvaRetCode ret;
   // char *license_path = NULL;
   // char *license_key;
@@ -69,7 +68,6 @@ int rkuvc_rockiva_init() {
   globalParams.imageInfo.width = 512;
   globalParams.imageInfo.height = 288;
   ROCKIVA_Init(&rkba_handle, ROCKIVA_MODE_VIDEO, &globalParams, NULL);
-  LOG_INFO("ROCKIVA_Init over\n");
 
   // ROCKIVA_OBJECT_TYPE_PERSON |
   // ROCKIVA_OBJECT_TYPE_FACE |
@@ -80,20 +78,15 @@ int rkuvc_rockiva_init() {
     LOG_ERROR("ROCKIVA_DETECT_Init error %d\n", ret);
     return -1;
   }
-  LOG_INFO("ROCKIVA_DETECT_Init success\n");
   rockit_run_flag = 1;
-  LOG_INFO("end\n");
 
   return ret;
 }
 
 int rkuvc_rockiva_deinit() {
-  LOG_INFO("begin\n");
   rockit_run_flag = 0;
   ROCKIVA_DETECT_Release(rkba_handle);
-  LOG_INFO("ROCKIVA_DETECT_Release over\n");
   ROCKIVA_Release(rkba_handle);
-  LOG_INFO("end\n");
 
   return 0;
 }
@@ -101,17 +94,17 @@ int rkuvc_rockiva_deinit() {
 int rkuvc_rockiva_write_rgb888_frame(uint16_t width, uint16_t height,
                                      uint32_t frame_id, unsigned char *buffer) {
   int ret;
-  RockIvaImage *image = (RockIvaImage *)malloc(sizeof(RockIvaImage));
+  RockIvaImage image;
   if (!rockit_run_flag)
     return 0;
-  memset(image, 0, sizeof(RockIvaImage));
-  image->info.width = width;
-  image->info.height = height;
-  image->info.format = ROCKIVA_IMAGE_FORMAT_BGR888;
-  image->dataAddr = buffer;
-  image->frameId = frame_id;
-  ret = ROCKIVA_PushFrame(rkba_handle, image);
-  free(image);
+
+  memset(&image, 0, sizeof(RockIvaImage));
+  image.info.width = width;
+  image.info.height = height;
+  image.info.format = ROCKIVA_IMAGE_FORMAT_BGR888;
+  image.dataAddr = buffer;
+  image.frameId = frame_id;
+  ret = ROCKIVA_PushFrame(rkba_handle, &image);
 
   return ret;
 }
@@ -119,19 +112,20 @@ int rkuvc_rockiva_write_rgb888_frame(uint16_t width, uint16_t height,
 int rkuvc_rockiva_write_rgb888_frame_by_fd(uint16_t width, uint16_t height,
                                            uint32_t frame_id, int32_t fd) {
   int ret;
-  RockIvaImage *image = (RockIvaImage *)malloc(sizeof(RockIvaImage));
+  RockIvaImage image;
+
   if (!rockit_run_flag)
     return 0;
-  memset(image, 0, sizeof(RockIvaImage));
-  image->info.width = width;
-  image->info.height = height;
-  image->info.format = ROCKIVA_IMAGE_FORMAT_BGR888;
-  image->frameId = frame_id;
-  image->dataAddr = NULL;
-  image->dataPhyAddr = NULL;
-  image->dataFd = fd;
-  ret = ROCKIVA_PushFrame(rkba_handle, image);
-  free(image);
+
+  memset(&image, 0, sizeof(RockIvaImage));
+  image.info.width = width;
+  image.info.height = height;
+  image.info.format = ROCKIVA_IMAGE_FORMAT_BGR888;
+  image.frameId = frame_id;
+  image.dataAddr = NULL;
+  image.dataPhyAddr = NULL;
+  image.dataFd = fd;
+  ret = ROCKIVA_PushFrame(rkba_handle, &image);
 
   return ret;
 }
