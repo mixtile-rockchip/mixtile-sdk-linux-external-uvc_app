@@ -45,6 +45,7 @@ set(LIB_SOURCE
     uvc/camera_control.c
     uvc/camera_pu_control.c
     uvc/cJSON/cJSON.c
+    uvc/osd.c
     eptz/eptz.c
     isp/isp.c
     param/dictionary.c

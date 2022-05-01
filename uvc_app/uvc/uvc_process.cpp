@@ -32,6 +32,7 @@
 #include "uvc_process.h"
 #include "eptz.h"
 #include "nn_process.h"
+#include "osd.h"
 #include "rockiva.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
@@ -47,6 +48,7 @@
 
 #include "rk_common.h"
 #include "rk_mpi_mb.h"
+#include "rk_mpi_rgn.h"
 #include "rk_mpi_sys.h"
 #include <sys/prctl.h>
 #include <thread>
@@ -697,6 +699,9 @@ int UVCProcess::startProcess() {
   // if use one thread do uvc. do not call this thread
   ctx->mThread = new std::thread(threadLoop, reinterpret_cast<void *>(this));
 
+  if (ctx->mUvcCfg.osd_cfg.enable)
+    osd_start(&ctx->mUvcCfg);
+
   return 0;
 }
 
@@ -714,6 +719,8 @@ int UVCProcess::stopProcess() {
   if (ctx->mUvcCfg.eptz_cfg.enable) {
     eptz_deinit(&ctx->eptzCtx);
   }
+  if (ctx->mUvcCfg.osd_cfg.enable)
+    osd_stop(&ctx->mUvcCfg);
 
   uvc_buffer_deinit(ctx->mUvcCtx.video_id);
   switch (ctx->mFmtType) {

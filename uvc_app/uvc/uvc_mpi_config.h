@@ -154,6 +154,11 @@ typedef enum _MpiEptzCfgChange {
   MPI_EPTZ_CFG_CHANGE_ALL = (0xffffffff),
 } MpiEptzCfgChange;
 
+typedef enum _MpiOsdCfgChange {
+  MPI_OSD_CFG_CHANGE_ENABLE_OSD = UVC_MPI_CFG_CHANGE_BIT(0),
+  MPI_OSD_CFG_CHANGE_ALL = (0xffffffff),
+} MpiOsdCfgChange;
+
 typedef enum _MpiViChannelType {
   MPI_VI_CHANNEL_TYPE_UVC = 0,
   MPI_VI_CHANNEL_TYPE_NN = 1,
@@ -321,6 +326,12 @@ typedef struct {
 } MpiUvcEptzCfg;
 
 typedef struct {
+  RK_U32 version;
+  RK_U32 change;
+  RK_U32 enable;
+} MpiOsdCfg;
+
+typedef struct {
   RK_S32 width;
   RK_S32 height;
   RK_S32 fcc;
@@ -333,6 +344,7 @@ typedef struct _rkUvcMpiCfg {
   MpiUvcCfg uvc_cfg; // for uvc setting
   MpiUvcCommonCfg common_cfg;
   MpiUvcEptzCfg eptz_cfg;
+  MpiOsdCfg osd_cfg;
   MpiViCfg vi_cfg[MPI_VI_CHANNEL_TYPE_MAX];
   MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;
