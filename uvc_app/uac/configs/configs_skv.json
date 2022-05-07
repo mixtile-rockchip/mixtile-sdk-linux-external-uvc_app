@@ -12,12 +12,12 @@
             "drop_ref_channel" : 0
         },
         "fast_aec": {
-            "status" : "disable"
+            "status" : "enable"
         },
         "aes": {
-            "status" : "disable",
-            "beta_up": "float:0.01",
-            "beta_down": "float:0.005"
+            "status" : "enable",
+            "beta_up": "float:0.0005",
+            "beta_down": "float:0.01"
         },
         "gsc": {
             "status" : "disable",
@@ -26,7 +26,7 @@
         "agc": {
             "status" : "enable",
             "attack_time"  : "float:100.0",
-            "release_time" : "float:1000.0",
+            "release_time" : "float:400.0",
             "attenuate_time" : "float:1000",
             "max_gain"  : "float:30.0",
             "max_peak" : "float:-1.0",
@@ -55,7 +55,7 @@
             "super_est_factor" : "6,10,10,10,10,10,6,6"
         },
         "dereverb": {
-            "status" : "enable",
+            "status" : "disable",
             "rlsLg"  : 4,
             "curveLg" : 10,
             "delay"  : 2,
