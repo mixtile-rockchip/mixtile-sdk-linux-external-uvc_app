@@ -1078,7 +1078,7 @@ void *UVCProcess::threadLoop(void *arg) {
   UVC_RET_TYPE ret = UVC_RET_OK;
 
   // wait uvc streamon
-  while ((!uvc_get_user_run_state(ctx->mUvcCtx.video_id) ||
+  while (ctx->mStart && (!uvc_get_user_run_state(ctx->mUvcCtx.video_id) ||
           !uvc_buffer_write_enable(ctx->mUvcCtx.video_id))) {
     usleep(10 * 1000);
   }
