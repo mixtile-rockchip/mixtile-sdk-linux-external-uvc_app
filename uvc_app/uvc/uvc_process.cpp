@@ -611,6 +611,7 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
     LOG_INFO("index:%d config process paramter change type:%d.\n",
              uvcCtrlInfo.index, uvcCtrlInfo.type);
     eptz_config(&ctx->eptzCtx, uvcCtrlInfo);
+    memcpy(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO));
   }
 
   return 0;
