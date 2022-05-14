@@ -925,15 +925,19 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   return UVC_RET_OK;
 }
 
-static void uvc_out_yuyv_debug(UVCProcessCtx *ctx,
-                               VIDEO_FRAME_INFO_S *videoFrame) {
+static RK_S32 uvc_out_yuyv_debug(UVCProcessCtx *ctx,
+                                 VIDEO_FRAME_INFO_S *videoFrame) {
   static int debugCnt;
   MB_BLK blk;
   RK_U8 *p;
   int width, height, x, y;
   width = ctx->mUvcCfg.uvc_cfg.width;
   height = ctx->mUvcCfg.uvc_cfg.height;
-  blk = RK_MPI_MB_GetMB(ctx->debugPool, width * height * 2, RK_TRUE);
+  blk = RK_MPI_MB_GetMB(ctx->debugPool, width * height * 2, RK_FALSE);
+  if (!blk) {
+    usleep(10 * 1000);
+    return RK_FAILURE;
+  }
   p = (RK_U8 *)RK_MPI_MB_Handle2VirAddr(blk);
 
   debugCnt++;
@@ -948,6 +952,8 @@ static void uvc_out_yuyv_debug(UVCProcessCtx *ctx,
 
   RK_MPI_SYS_MmzFlushCache(blk, RK_TRUE);
   videoFrame->stVFrame.pMbBlk = blk;
+
+  return RK_SUCCESS;
 }
 
 static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
@@ -967,7 +973,7 @@ static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
       s32Ret = RK_MPI_VPSS_GetChnFrame(
           ctx->vpssChnCtx.group, ctx->vpssChnCtx.channelId, &videoFrame, 33);
     else if (ctx->mFmtType == UVC_FMT_TYPE_DEBUG_YUYV_UVC)
-      uvc_out_yuyv_debug(ctx, &videoFrame);
+      s32Ret = uvc_out_yuyv_debug(ctx, &videoFrame);
     else
       ret = UVC_RET_ERR;
 
