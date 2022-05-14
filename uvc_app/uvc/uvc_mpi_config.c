@@ -1239,6 +1239,15 @@ static int parse_check_uvc_eptz_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
       eptzCfg->enable_boot = strstr(child_item->valuestring, "on") ? 1 : 0;
       eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ_BOOT;
     }
+    child_item = cJSON_GetObjectItem(child_property_param, "align");
+    if (child_item) {
+      eptzCfg->align = child_item->valueint;
+      if (eptzCfg->align < 1 || eptzCfg->align > 16) {
+        LOG_ERROR("eptzCfg->align:%d need between [1,16]\n", eptzCfg->align);
+        eptzCfg->align = 2;
+      }
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ALIGN;
+    }
 
     LOG_INFO("uvc eptz change:0x%x\n", eptzCfg->change);
   }
@@ -1684,4 +1693,5 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->eptz_cfg.debug = 0;
   mpiCfg->eptz_cfg.enable = 1;
   mpiCfg->eptz_cfg.enable_boot = 0;
+  mpiCfg->eptz_cfg.align = 2;
 }

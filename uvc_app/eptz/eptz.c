@@ -44,9 +44,12 @@
 #define UVC_EPTZ_TILT_MAX 20.0
 #define UVC_EPTZ_TILT_COUNT 40.0
 
-#define ALIGN2(x) (x - x % 2)
-
 #define REQUEST16B9 1
+
+//now not need align 2 for rv1106/rv1103
+int eptz_align(int align, int val) {
+  return (val - val % align);
+}
 
 int eptz_init(EPTZ_CTX_S *ctx) {
   if (!ctx->mAiData.face_data)
@@ -75,6 +78,7 @@ int eptz_init(EPTZ_CTX_S *ctx) {
   ctx->mInitInfo.eptz_animation = EPTZ_NONLINEAR;
   ctx->mInitInfo.eptz_iterate_x = 10;
   ctx->mInitInfo.eptz_iterate_y = 5;
+  ctx->mInitInfo.eptz_ratio = 0.4;
 
   eptzConfigInit(&ctx->mInitInfo);
 
@@ -322,22 +326,22 @@ void eptz_process(EPTZ_CTX_S *ctx) {
   memset(&stCropInfo, 0, sizeof(VPSS_CROP_INFO_S));
 
   stCropInfo.bEnable = RK_TRUE;
-  stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR; // VPSS_CROP_RATIO_COOR;
-  stCropInfo.stCropRect.s32X = ALIGN2((int)mEptzOffsetXF);     // 48
-  stCropInfo.stCropRect.s32Y = ALIGN2((int)mEptzOffsetYF);     // 26
-  stCropInfo.stCropRect.u32Width = ALIGN2((int)mEptzWidthF);   // 1824
-  stCropInfo.stCropRect.u32Height = ALIGN2((int)mEptzHeightF); // 1026
-  // if (ctx->mSetInfo[UVC_EPTZ_ZOOM] == 10) {
-  //  stCropInfo.bEnable = RK_FALSE;
-  //  stCropInfo.stCropRect.u32Width = ctx->mUvcCfg->uvc_cfg.width;   // 1920
-  //  stCropInfo.stCropRect.u32Height = ctx->mUvcCfg->uvc_cfg.height; // 1080
-  // }
+  stCropInfo.enCropCoordinate = VPSS_CROP_ABS_COOR;
+  stCropInfo.stCropRect.s32X =
+      eptz_align(ctx->mUvcCfg->eptz_cfg.align, mEptzOffsetXF);
+  stCropInfo.stCropRect.s32Y =
+      eptz_align(ctx->mUvcCfg->eptz_cfg.align, mEptzOffsetYF);
+  stCropInfo.stCropRect.u32Width =
+      eptz_align(ctx->mUvcCfg->eptz_cfg.align, mEptzWidthF);
+  stCropInfo.stCropRect.u32Height =
+      eptz_align(ctx->mUvcCfg->eptz_cfg.align, mEptzHeightF);
+
   uvc_vpss_config_crop(*ctx->mUvcCfg, stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC);
 
   if (ctx->mUvcCfg->eptz_cfg.debug)
     LOG_ERROR(
         "eptz_process mEPTZ ZOOM pt[%.3f %.3f] 2Align xywh[%d %d %d %d]\n",
-        pan_value, tilt_value, ALIGN2((int)mEptzOffsetXF),
-        ALIGN2((int)mEptzOffsetYF), ALIGN2((int)mEptzWidthF),
-        ALIGN2((int)mEptzHeightF));
+        pan_value, tilt_value, stCropInfo.stCropRect.s32X,
+        stCropInfo.stCropRect.s32Y, stCropInfo.stCropRect.u32Width,
+        stCropInfo.stCropRect.u32Height);
 }

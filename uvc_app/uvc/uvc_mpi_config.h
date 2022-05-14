@@ -151,6 +151,7 @@ typedef enum _MpiEptzCfgChange {
   MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ = UVC_MPI_CFG_CHANGE_BIT(0),
   MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ_BOOT = UVC_MPI_CFG_CHANGE_BIT(1),
   MPI_EPTZ_CFG_CHANGE_ENABLE_DEBUG = UVC_MPI_CFG_CHANGE_BIT(2),
+  MPI_EPTZ_CFG_CHANGE_ALIGN = UVC_MPI_CFG_CHANGE_BIT(3),
   MPI_EPTZ_CFG_CHANGE_ALL = (0xffffffff),
 } MpiEptzCfgChange;
 
@@ -323,6 +324,7 @@ typedef struct {
   RK_U32 enable;
   RK_U32 enable_boot;
   RK_U32 debug;
+  RK_S32 align;
 } MpiUvcEptzCfg;
 
 typedef struct {
