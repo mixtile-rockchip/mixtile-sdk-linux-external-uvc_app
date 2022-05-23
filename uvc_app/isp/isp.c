@@ -301,13 +301,8 @@ int rk_isp_get_sharpness(int cam_id, int *value) {
 int rk_isp_set_sharpness(int cam_id, int value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);
   int ret = 0;
-  float fPercent = 0.0f;
-  fPercent = value / 100.0f;
-  rk_aiq_sharp_strength_v4_t sharpV4Strenght;
-  sharpV4Strenght.sync.sync_mode = RK_AIQ_UAPI_MODE_SYNC;
-  sharpV4Strenght.percent = fPercent;
-  ret = rk_aiq_user_api2_asharpV4_SetStrength(rkuvc_aiq_get_ctx(cam_id),
-                                              &sharpV4Strenght);
+  ret = rk_aiq_uapi2_setSharpness(rkuvc_aiq_get_ctx(cam_id),
+                                             value);
   char entry[128] = {'\0'};
   snprintf(entry, 127, "isp.%d.adjustment:sharpness", cam_id);
   rk_param_set_int(entry, value);
@@ -1159,7 +1154,7 @@ int rk_isp_set_image_flip(int cam_id, const char *value) {
     mirror = 1;
     flip = 1;
   }
-  // rk_aiq_uapi2_setMirroFlip(rkuvc_aiq_get_ctx(cam_id), mirror, flip, 4); //
+  rk_aiq_uapi2_setMirrorFlip(rkuvc_aiq_get_ctx(cam_id), mirror, flip, 4); //
   // skip 4 frame
   snprintf(entry, 127, "isp.%d.video_adjustment:image_flip", cam_id);
   rk_param_set_string(entry, value);
