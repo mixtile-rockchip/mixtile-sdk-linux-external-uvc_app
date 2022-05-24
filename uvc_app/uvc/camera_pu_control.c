@@ -93,7 +93,7 @@ int video_record_set_gamma(int gamma) {
 int video_record_set_white_balance_temperature(int balance) {
   //[2800,6500]->[0,100]
   int bg_level = (balance - 2800) / ((6500 - 2800) / 100);
-  LOG_INFO("WhiteBalanceRed is %d", bg_level);
+  LOG_INFO("WhiteBalanceRed is %d \n", bg_level);
   rk_isp_set_white_blance_red(0, bg_level);
   LOG_INFO("%s \n", __func__);
   return 0;
