@@ -209,6 +209,8 @@ static char *attribute_read_str(const char *path, const char *file) {
   buf[ret] = '\0';
 
   p = strrchr(buf, '\n');
+  if(p == NULL)
+     return NULL;
   if (p != buf)
     *p = '\0';
 
@@ -270,6 +272,7 @@ static int udc_find_video_device(const char *udc, const char *function) {
     video = path_join("/dev", v);
     if (sscanf(video, "/dev/video%d", &video_id) != 1)
       video_id = -1;
+    free(video);
   }
 
   globfree(&globbuf);
@@ -654,8 +657,10 @@ struct uvc_function_config *configfs_parse_uvc_function(unsigned int index) {
 
   /* Find the function in ConfigFS. */
   fpath = configfs_find_uvc_function(index);
-  if (!fpath)
+  if (!fpath) {
+    free(fc);
     return NULL;
+  }
 
   function = basename(fpath);
 
