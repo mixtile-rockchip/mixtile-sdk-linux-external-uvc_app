@@ -719,7 +719,7 @@ int rk_isp_set_white_blance_style(int cam_id, const char *value) {
   return ret;
 }
 
-int rk_isp_get_white_blance_red(int cam_id, int *value) {
+int rk_isp_get_white_blance_ct(int cam_id, int *value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);
   char entry[128] = {'\0'};
   snprintf(entry, 127, "isp.%d.white_blance:white_blance_red", cam_id);
@@ -728,110 +728,20 @@ int rk_isp_get_white_blance_red(int cam_id, int *value) {
   return 0;
 }
 
-int rk_isp_set_white_blance_red(int cam_id, int value) {
+int rk_isp_set_white_blance_ct(int cam_id, int value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);
   int ret;
   rk_aiq_uapiV2_wb_opMode_t mode_attr;
-  rk_aiq_wb_mwb_attrib_t wb_mwb_attr;
-  rk_aiq_wb_gain_t gain;
-  rk_aiq_wb_querry_info_t query_info;
 
   rk_aiq_user_api2_awb_GetWpModeAttrib(rkuvc_aiq_get_ctx(cam_id), &mode_attr);
   if (mode_attr.mode == RK_AIQ_WB_MODE_AUTO) {
-    LOG_WARN("white blance is auto, not support set gain\n");
+    LOG_WARN("white blance is auto, not support set color temperature\n");
     return 0;
   }
-  ret =
-      rk_aiq_user_api2_awb_QueryWBInfo(rkuvc_aiq_get_ctx(cam_id), &query_info);
-  gain = query_info.gain;
-  value = (value == 0) ? 1 : value;
-  gain.rgain = value / 50.0f * gs_wb_gain.rgain; // [0, 100]->[1.0, 4.0]
-  wb_mwb_attr.mode = RK_AIQ_MWB_MODE_WBGAIN;
-  wb_mwb_attr.para.gain = gain;
-  ret =
-      rk_aiq_user_api2_awb_SetMwbAttrib(rkuvc_aiq_get_ctx(cam_id), wb_mwb_attr);
+  ret = rk_aiq_uapi2_setMWBCT(rkuvc_aiq_get_ctx(cam_id), value);
 
   char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.white_blance:white_blance_red", cam_id);
-  rk_param_set_int(entry, value);
-
-  return ret;
-}
-
-int rk_isp_get_white_blance_green(int cam_id, int *value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.white_blance:white_blance_green", cam_id);
-  *value = rk_param_get_int(entry, -1);
-
-  return 0;
-}
-
-int rk_isp_set_white_blance_green(int cam_id, int value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  int ret;
-  rk_aiq_uapiV2_wb_opMode_t mode_attr;
-  rk_aiq_wb_mwb_attrib_t wb_mwb_attr;
-  rk_aiq_wb_gain_t gain;
-  rk_aiq_wb_querry_info_t query_info;
-
-  rk_aiq_user_api2_awb_GetWpModeAttrib(rkuvc_aiq_get_ctx(cam_id), &mode_attr);
-  if (mode_attr.mode == RK_AIQ_WB_MODE_AUTO) {
-    LOG_WARN("white blance is auto, not support set gain\n");
-    return 0;
-  }
-  ret =
-      rk_aiq_user_api2_awb_QueryWBInfo(rkuvc_aiq_get_ctx(cam_id), &query_info);
-  gain = query_info.gain;
-  value = (value == 0) ? 1 : value;
-  gain.grgain = value / 50.0f * gs_wb_gain.grgain; // [0, 100]->[1.0, 4.0]
-  gain.gbgain = value / 50.0f * gs_wb_gain.gbgain; // [0, 100]->[1.0, 4.0]
-  wb_mwb_attr.mode = RK_AIQ_MWB_MODE_WBGAIN;
-  wb_mwb_attr.para.gain = gain;
-  ret =
-      rk_aiq_user_api2_awb_SetMwbAttrib(rkuvc_aiq_get_ctx(cam_id), wb_mwb_attr);
-
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.white_blance:white_blance_green", cam_id);
-  rk_param_set_int(entry, value);
-
-  return ret;
-}
-
-int rk_isp_get_white_blance_blue(int cam_id, int *value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.white_blance:white_blance_blue", cam_id);
-  *value = rk_param_get_int(entry, -1);
-
-  return 0;
-}
-
-int rk_isp_set_white_blance_blue(int cam_id, int value) {
-  RK_ISP_CHECK_CAMERA_ID(cam_id);
-  int ret;
-  rk_aiq_uapiV2_wb_opMode_t mode_attr;
-  rk_aiq_wb_mwb_attrib_t wb_mwb_attr;
-  rk_aiq_wb_gain_t gain;
-  rk_aiq_wb_querry_info_t query_info;
-
-  rk_aiq_user_api2_awb_GetWpModeAttrib(rkuvc_aiq_get_ctx(cam_id), &mode_attr);
-  if (mode_attr.mode == RK_AIQ_WB_MODE_AUTO) {
-    LOG_WARN("white blance is auto, not support set gain\n");
-    return 0;
-  }
-  ret =
-      rk_aiq_user_api2_awb_QueryWBInfo(rkuvc_aiq_get_ctx(cam_id), &query_info);
-  gain = query_info.gain;
-  value = (value == 0) ? 1 : value;
-  gain.bgain = value / 50.0f * gs_wb_gain.bgain; // [0, 100]->[1.0, 4.0]
-  wb_mwb_attr.mode = RK_AIQ_MWB_MODE_WBGAIN;
-  wb_mwb_attr.para.gain = gain;
-  ret =
-      rk_aiq_user_api2_awb_SetMwbAttrib(rkuvc_aiq_get_ctx(cam_id), wb_mwb_attr);
-
-  char entry[128] = {'\0'};
-  snprintf(entry, 127, "isp.%d.white_blance:white_blance_blue", cam_id);
+  snprintf(entry, 127, "isp.%d.white_blance:white_blance_ct", cam_id);
   rk_param_set_int(entry, value);
 
   return ret;

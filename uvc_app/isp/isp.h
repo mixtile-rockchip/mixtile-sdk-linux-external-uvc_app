@@ -43,12 +43,8 @@ int rk_isp_set_dark_boost_level(int cam_id, int value);
 // white_blance
 int rk_isp_get_white_blance_style(int cam_id, const char **value);
 int rk_isp_set_white_blance_style(int cam_id, const char *value);
-int rk_isp_get_white_blance_red(int cam_id, int *value);
-int rk_isp_set_white_blance_red(int cam_id, int value);
-int rk_isp_get_white_blance_green(int cam_id, int *value);
-int rk_isp_set_white_blance_green(int cam_id, int value);
-int rk_isp_get_white_blance_blue(int cam_id, int *value);
-int rk_isp_set_white_blance_blue(int cam_id, int value);
+int rk_isp_get_white_blance_ct(int cam_id, int *value);
+int rk_isp_set_white_blance_ct(int cam_id, int value);
 // enhancement
 int rk_isp_get_noise_reduce_mode(int cam_id, const char **value);
 int rk_isp_set_noise_reduce_mode(int cam_id, const char *value);
