@@ -78,12 +78,12 @@ post_chk()
 
         while true
         do
+           sleep 2
            if [ -f "/tmp/uvc_stop_check" ]; then
               echo " stop check usb state sh " && break
            else
               check_usb_state
            fi
-           sleep 2
         done
 }
 start_app()
