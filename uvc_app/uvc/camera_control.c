@@ -49,6 +49,8 @@ static void *uvc_camera(void *arg) {}
 
 int camera_control_start(int id, int width, int height, int fps, int format,
                          int eptz) {
+  if (rk_param_get_int("video.source:enable_aiq", 1))
+      camera_control_set_rate(0,fps);
   return 0;
 }
 
