@@ -213,7 +213,7 @@ int rk_isp_set_frame_rate(int cam_id, int value) {
   LOG_INFO("end, %d\n", value);
 
   snprintf(entry, 127, "isp.%d.adjustment:fps", cam_id);
-  rk_param_set_int(entry, value);
+  //rk_param_set_int(entry, value);
 
   return 0;
 }
