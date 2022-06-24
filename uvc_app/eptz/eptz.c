@@ -46,10 +46,8 @@
 
 #define REQUEST16B9 1
 
-//now not need align 2 for rv1106/rv1103
-int eptz_align(int align, int val) {
-  return (val - val % align);
-}
+// now not need align 2 for rv1106/rv1103
+int eptz_align(int align, int val) { return (val - val % align); }
 
 int eptz_init(EPTZ_CTX_S *ctx) {
   if (!ctx->mAiData.face_data)
@@ -70,15 +68,17 @@ int eptz_init(EPTZ_CTX_S *ctx) {
   ctx->mInitInfo.eptz_npu_height =
       ctx->mUvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height;
   ctx->mInitInfo.eptz_facedetect_score_shold = 0.40;
-  ctx->mInitInfo.eptz_zoom_speed = 2;
-  ctx->mInitInfo.eptz_fast_move_frame_judge = 5;
-  ctx->mInitInfo.eptz_zoom_frame_judge = 10;
+  ctx->mInitInfo.eptz_zoom_speed = ctx->mUvcCfg->eptz_cfg.zoom_speed;
+  ctx->mInitInfo.eptz_fast_move_frame_judge =
+      ctx->mUvcCfg->eptz_cfg.fast_move_frame_judge;
+  ctx->mInitInfo.eptz_zoom_frame_judge =
+      ctx->mUvcCfg->eptz_cfg.zoom_frame_judge;
   ctx->mInitInfo.eptz_threshold_x = 120;
   ctx->mInitInfo.eptz_threshold_y = 100;
   ctx->mInitInfo.eptz_animation = EPTZ_NONLINEAR;
-  ctx->mInitInfo.eptz_iterate_x = 10;
-  ctx->mInitInfo.eptz_iterate_y = 5;
-  ctx->mInitInfo.eptz_ratio = 0.4;
+  ctx->mInitInfo.eptz_iterate_x = ctx->mUvcCfg->eptz_cfg.iterate_x;
+  ctx->mInitInfo.eptz_iterate_y = ctx->mUvcCfg->eptz_cfg.iterate_y;
+  ctx->mInitInfo.eptz_ratio = ctx->mUvcCfg->eptz_cfg.ratio;
 
   eptzConfigInit(&ctx->mInitInfo);
 
@@ -103,11 +103,15 @@ int eptz_init(EPTZ_CTX_S *ctx) {
 
   ctx->mInit = true;
   LOG_INFO("eptz_info src_wh [%d %d] dst_wh[%d %d], threshold_xy[%d %d] "
-           "iterate_xy[%d %d] ratio[%.2f] \n",
+           "zoom_speed [%d] fast_move_frame_judge [%d] "
+           "zoom_frame_judge [%d] iterate_xy[%d %d] ratio[%.2f] \n",
            ctx->mInitInfo.eptz_src_width, ctx->mInitInfo.eptz_src_height,
            ctx->mInitInfo.camera_dst_width, ctx->mInitInfo.camera_dst_height,
            ctx->mInitInfo.eptz_threshold_x, ctx->mInitInfo.eptz_threshold_y,
-           ctx->mInitInfo.eptz_iterate_x, ctx->mInitInfo.eptz_iterate_y);
+           ctx->mInitInfo.eptz_zoom_speed,
+           ctx->mInitInfo.eptz_fast_move_frame_judge,
+           ctx->mInitInfo.eptz_zoom_frame_judge, ctx->mInitInfo.eptz_iterate_x,
+           ctx->mInitInfo.eptz_iterate_y, ctx->mInitInfo.eptz_ratio);
 
   return 0;
 }

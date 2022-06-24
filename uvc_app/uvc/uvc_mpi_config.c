@@ -1248,6 +1248,37 @@ static int parse_check_uvc_eptz_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
       }
       eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ALIGN;
     }
+    child_item = cJSON_GetObjectItem(child_property_param, "zoom_speed");
+    if (child_item) {
+      eptzCfg->zoom_speed = child_item->valueint;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ZOOM_SPEED;
+    }
+    child_item =
+        cJSON_GetObjectItem(child_property_param, "fast_move_frame_judge");
+    if (child_item) {
+      eptzCfg->fast_move_frame_judge = child_item->valueint;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_FAST_MOVE_FRAME_JUDGE;
+    }
+    child_item = cJSON_GetObjectItem(child_property_param, "zoom_frame_judge");
+    if (child_item) {
+      eptzCfg->zoom_frame_judge = child_item->valueint;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ZOOM_FRAME_JUDGE;
+    }
+    child_item = cJSON_GetObjectItem(child_property_param, "iterate_x");
+    if (child_item) {
+      eptzCfg->iterate_x = child_item->valueint;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ITERATE_X;
+    }
+    child_item = cJSON_GetObjectItem(child_property_param, "iterate_y");
+    if (child_item) {
+      eptzCfg->iterate_y = child_item->valueint;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ITERATE_Y;
+    }
+    child_item = cJSON_GetObjectItem(child_property_param, "ratio");
+    if (child_item) {
+      eptzCfg->ratio = child_item->valuedouble;
+      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_RATIO;
+    }
 
     LOG_INFO("uvc eptz change:0x%x\n", eptzCfg->change);
   }
@@ -1694,4 +1725,10 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->eptz_cfg.enable = 1;
   mpiCfg->eptz_cfg.enable_boot = 0;
   mpiCfg->eptz_cfg.align = 2;
+  mpiCfg->eptz_cfg.zoom_speed = 3;
+  mpiCfg->eptz_cfg.fast_move_frame_judge = 40;
+  mpiCfg->eptz_cfg.zoom_frame_judge = 40;
+  mpiCfg->eptz_cfg.iterate_x = 10;
+  mpiCfg->eptz_cfg.iterate_y = 5;
+  mpiCfg->eptz_cfg.ratio = 0.4;
 }
