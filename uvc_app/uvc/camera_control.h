@@ -45,7 +45,7 @@ void camera_control_init();
 void camera_control_deinit();
 int camera_control_start(int id, int width, int height, int fps, int format,
                          int eptz);
-void camera_control_stop();
+void camera_control_stop(int id);
 void camera_control_set_zoom(int val);
 void camera_control_set_pan(int val);
 void camera_control_set_tilt(int val);

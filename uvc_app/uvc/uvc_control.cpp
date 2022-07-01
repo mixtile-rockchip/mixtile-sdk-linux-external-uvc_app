@@ -56,12 +56,12 @@
 int enable_minilog;
 int rk_mpi_uvc_log_level;
 int app_quit;
-int uvc_depth_cnt;
+int uvc_ir_cnt;
 int uvc_rgb_cnt;
 
-static int (*camera_start_callback)(int fd, int width, int height, int fps,
+static int (*camera_start_callback)(int id, int width, int height, int fps,
                                     int format, int eptz);
-static void (*camera_stop_callback)();
+static void (*camera_stop_callback)(int id);
 uvc_pu_control_callback_t uvc_pu_control_cb = NULL;
 
 struct uvc_ctrl {
@@ -144,15 +144,15 @@ void uvc_control_start_setcallback(int (*callback)(int fd, int width,
   camera_start_callback = callback;
 }
 
-void uvc_control_stop_setcallback(void (*callback)()) {
+void uvc_control_stop_setcallback(void (*callback)(int fd)) {
   camera_stop_callback = callback;
 }
 
 static void get_uvc_index_to_name(unsigned int index, char *name) {
   if (strstr(name, "depth") || strstr(name, "DEPTH") || strstr(name, "ir") ||
       strstr(name, "IR")) {
-    uvc_depth_cnt = index;
-    LOG_DEBUG("uvc_depth_cnt = %d, name:%s\n", uvc_depth_cnt, name);
+    uvc_ir_cnt = index;
+    LOG_DEBUG("uvc_ir_cnt = %d, name:%s\n", uvc_ir_cnt, name);
   } else if (strstr(name, "rgb") || strstr(name, "RGB")) {
     uvc_rgb_cnt = index;
     LOG_DEBUG("uvc_rgb_cnt = %d, name:%s\n", uvc_rgb_cnt, name);
@@ -201,27 +201,30 @@ int uvc_control_loop(void) {
     uvc_restart = false;
     return 0;
   }
-  if (uvc_ctrl[2].stop) {
-    if (camera_stop_callback)
-      camera_stop_callback();
-    uvc_ctrl[2].stop = false;
-  }
-
-  if (uvc_ctrl[2].start) {
-    LOG_INFO("%s: video_id:%d, width:%d,height:%d,fps:%d,format:%d,eptz:%d !\n",
-             __func__, uvc_ctrl[2].id, uvc_ctrl[2].width, uvc_ctrl[2].height,
-             uvc_ctrl[2].fps, uvc_ctrl[2].format, uvc_ctrl[2].eptz);
-    if (camera_start_callback) {
-      LOG_INFO("%s  camera_start_callback start!\n", __func__);
-      camera_start_callback(uvc_ctrl[2].id, uvc_ctrl[2].width,
-                            uvc_ctrl[2].height, uvc_ctrl[2].fps,
-                            uvc_ctrl[2].format, uvc_ctrl[2].eptz);
+  unsigned int i;
+  for (i = 0; i < 2; i++) {
+    if (uvc_ctrl[i].stop) {
+      if (camera_stop_callback)
+        camera_stop_callback(i);
+      uvc_ctrl[i].stop = false;
     }
-    // camera_control_start(uvc_ctrl[2].id, uvc_ctrl[2].width,
-    // uvc_ctrl[2].height, uvc_ctrl[2].fps);
-    uvc_ctrl[2].start = false;
-  }
 
+    if (uvc_ctrl[i].start) {
+      LOG_INFO(
+          "%s: video_id:%d, width:%d,height:%d,fps:%d,format:%d,eptz:%d !\n",
+          __func__, uvc_ctrl[i].id, uvc_ctrl[i].width, uvc_ctrl[i].height,
+          uvc_ctrl[i].fps, uvc_ctrl[i].format, uvc_ctrl[i].eptz);
+      if (camera_start_callback) {
+        LOG_INFO("%s  camera_start_callback start!\n", __func__);
+        camera_start_callback(i, uvc_ctrl[i].width, uvc_ctrl[i].height,
+                              uvc_ctrl[i].fps, uvc_ctrl[i].format,
+                              uvc_ctrl[i].eptz);
+      }
+      // camera_control_start(uvc_ctrl[2].id, uvc_ctrl[2].width,
+      // uvc_ctrl[2].height, uvc_ctrl[2].fps);
+      uvc_ctrl[i].start = false;
+    }
+  }
   if (uvc_ctrl[2].suspend) {
     if (access("/tmp/uvc_no_suspend", 0)) {
       sleep(5);
@@ -238,7 +241,7 @@ int uvc_control_loop(void) {
 }
 
 int uvc_control_run(uint32_t flags) {
-  uvc_depth_cnt = -1;
+  uvc_ir_cnt = -1;
   uvc_rgb_cnt = -1;
   uvc_flags = flags;
   if ((flags & UVC_CONTROL_CHECK_STRAIGHT) || (flags & UVC_CONTROL_CAMERA)) {
@@ -260,25 +263,30 @@ void set_uvc_control_suspend(int suspend) {
 // TODO: use video id start uvc_ctrl
 void set_uvc_control_start(int video_id, int width, int height, int fps,
                            int format, int eptz) {
-  LOG_DEBUG("%s!\n", __func__);
-  if (/*uvc_video_id_get(0) == video_id*/ 1) {
-    LOG_DEBUG("%s: video_id:%d, width:%d,height:%d,fps:%d,eptz:%d!\n", __func__,
-              video_id, width, height, fps, eptz);
-    uvc_ctrl[2].id = video_id;
-    uvc_ctrl[2].width = width;
-    uvc_ctrl[2].height = height;
-    uvc_ctrl[2].fps = fps;
-    uvc_ctrl[2].format = format;
-    uvc_ctrl[2].start = true;
-    uvc_ctrl[2].eptz = eptz;
-  } else
-    LOG_ERROR("unexpect uvc!\n");
+  LOG_DEBUG("%s: video_id:%d\n", __func__, video_id);
+  for (int i = 0; i < 2; i++) {
+    if (uvc_ctrl[i].id == video_id) {
+      LOG_DEBUG(
+          "%s: camera:%d, video_id:%d, width:%d,height:%d,fps:%d,eptz:%d!\n",
+          __func__, i, video_id, width, height, fps, eptz);
+      uvc_ctrl[i].id = video_id;
+      uvc_ctrl[i].width = width;
+      uvc_ctrl[i].height = height;
+      uvc_ctrl[i].fps = fps;
+      uvc_ctrl[i].format = format;
+      uvc_ctrl[i].start = true;
+      uvc_ctrl[i].eptz = eptz;
+    }
+  }
 }
 
 // TODO: use video id stop uvc_ctrl
-void set_uvc_control_stop(void) {
-  LOG_INFO("%s!\n", __func__);
-  uvc_ctrl[2].stop = true;
+void set_uvc_control_stop(int video_id) {
+  LOG_INFO("%s:video_id:%d\n", __func__, video_id);
+  for (int i = 0; i < 2; i++) {
+    if (uvc_ctrl[i].id == video_id)
+      uvc_ctrl[i].stop = true;
+  }
 }
 
 void set_uvc_control_restart(void) {
@@ -290,19 +298,21 @@ void set_uvc_control_restart(void) {
 }
 
 UVC_CTRL_INFO uvc_find_uvc_ctrl_info_by_id(int id) {
-  int index = 0;
   for (std::map<int, UVC_CTRL_INFO>::iterator iter = gUVCIdCtlInfoMap.begin();
        iter != gUVCIdCtlInfoMap.end(); ++iter) {
     if (iter->first == id) {
-      LOG_DEBUG("index:%d find uvc_enc:%p by id:%d\n", index, &iter->second,
+      LOG_DEBUG("index:%d find uvc_enc:%p by id:%d\n", iter->second.index, &iter->second,
                 id);
-      iter->second.index = index;
+      //iter->second.index = index;
       return iter->second;
     }
-    index++;
   }
   UVC_CTRL_INFO uvc_ctrl_info;
-  uvc_ctrl_info.index = gUVCIdCtlInfoMap.size();
+  for (int i = 0; i < 2; i++) {
+    if (uvc_ctrl[i].id == id)
+      uvc_ctrl_info.index = i;
+  }
+  //uvc_ctrl_info.index = gUVCIdCtlInfoMap.size();
   gUVCIdCtlInfoMap.insert(
       std::map<int, UVC_CTRL_INFO>::value_type(id, uvc_ctrl_info));
   LOG_INFO("index:%d new uvc_ctrl_info:%p by id:%d\n", uvc_ctrl_info.index,
@@ -323,7 +333,7 @@ void uvc_control_config(struct uvc_device *dev) {
   uvc_ctrl_info.eptz[UVC_EPTZ_ZOOM] = 10;
   uvc_ctrl_info.eptz[UVC_EPTZ_PAN] = 0;
   uvc_ctrl_info.eptz[UVC_EPTZ_TILT] = 0;
-  //camera_control_set_rate(uvc_ctrl_info.index, dev->fps);
+  // camera_control_set_rate(uvc_ctrl_info.index, dev->fps);
   dev->nbufs = uvc_process_config(uvc_ctrl_info);
   if (dev->nbufs <= 0) {
     LOG_ERROR("%s fail!\n", __func__);

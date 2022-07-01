@@ -125,10 +125,11 @@ extern "C" int uvc_process_config(UVC_CTRL_INFO uvcCtrlInfo) {
       uvcCtrlInfo.index, uvcCtrlInfo.width, uvcCtrlInfo.height, uvcCtrlInfo.fcc,
       uvcCtrlInfo.fps, uvcCtrlInfo.eptz[UVC_EPTZ_AUTO]);
 
-  if((uvcCtrlInfo.fcc == V4L2_PIX_FMT_H264) && !access("/tmp/use_encodec_h265", 0)) {
-      LOG_ERROR("force use h265 encodec\n");
-      uvcCtrlInfo.fcc = V4L2_PIX_FMT_H265;
-    }
+  if ((uvcCtrlInfo.fcc == V4L2_PIX_FMT_H264) &&
+      !access("/tmp/use_encodec_h265", 0)) {
+    LOG_ERROR("force use h265 encodec\n");
+    uvcCtrlInfo.fcc = V4L2_PIX_FMT_H265;
+  }
 
   if (uvcCtrlInfo.index >= CAM_MAX_NUM) {
     LOG_ERROR("index:%d exceed max:%d\n", uvcCtrlInfo.index, CAM_MAX_NUM);
@@ -1091,7 +1092,7 @@ void *UVCProcess::threadLoop(void *arg) {
 
   // wait uvc streamon
   while (ctx->mStart && (!uvc_get_user_run_state(ctx->mUvcCtx.video_id) ||
-          !uvc_buffer_write_enable(ctx->mUvcCtx.video_id))) {
+                         !uvc_buffer_write_enable(ctx->mUvcCtx.video_id))) {
     usleep(10 * 1000);
   }
 

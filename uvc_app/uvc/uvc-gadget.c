@@ -3759,7 +3759,7 @@ static void uvc_events_process(struct uvc_device *dev) {
       dev->vdev->is_streaming = 0;
     }
 
-    set_uvc_control_stop();
+    set_uvc_control_stop(dev->video_id);
     /* ... and now UVC streaming.. */
     if (dev->is_streaming) {
       uvc_video_stream(dev, 0);
@@ -4013,7 +4013,7 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
       uvc_video_process(udev);
   }
 
-  set_uvc_control_stop();
+  set_uvc_control_stop(id);
   if (udev->is_streaming) {
     /* ... and now UVC streaming.. */
     uvc_video_stream(udev, 0);

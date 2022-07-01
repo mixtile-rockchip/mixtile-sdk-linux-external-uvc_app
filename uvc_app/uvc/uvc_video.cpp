@@ -540,9 +540,9 @@ void uvc_buffer_deinit(int id) {
     }
   }
 
-  pthread_mutex_lock(&mtx_v);
+  //pthread_mutex_lock(&mtx_v);
   _uvc_buffer_deinit(l);
-  pthread_mutex_unlock(&mtx_v);
+  //pthread_mutex_unlock(&mtx_v);
 }
 
 static bool _uvc_buffer_write_enable(struct uvc_video *v) {

@@ -130,12 +130,12 @@ int sample_common_isp_run(int cam_id) {
     g_aiq_ctx[cam_id] = NULL;
     return -1;
   }
-  LOG_INFO("rk_aiq_uapi2_sysctl_init/prepare succeed\n");
+  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_init/prepare succeed\n",cam_id);
   if (rk_aiq_uapi2_sysctl_start(g_aiq_ctx[cam_id])) {
-    LOG_ERROR("rk_aiq_uapi2_sysctl_start  failed\n");
+    LOG_ERROR("cam_id:%d,rk_aiq_uapi2_sysctl_start  failed\n",cam_id);
     return -1;
   }
-  LOG_INFO("rk_aiq_uapi2_sysctl_start succeed\n");
+  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_start succeed\n",cam_id);
   return 0;
 }
 
@@ -213,7 +213,7 @@ int rk_isp_set_frame_rate(int cam_id, int value) {
   LOG_INFO("end, %d\n", value);
 
   snprintf(entry, 127, "isp.%d.adjustment:fps", cam_id);
-  //rk_param_set_int(entry, value);
+  // rk_param_set_int(entry, value);
 
   return 0;
 }
@@ -301,8 +301,7 @@ int rk_isp_get_sharpness(int cam_id, int *value) {
 int rk_isp_set_sharpness(int cam_id, int value) {
   RK_ISP_CHECK_CAMERA_ID(cam_id);
   int ret = 0;
-  ret = rk_aiq_uapi2_setSharpness(rkuvc_aiq_get_ctx(cam_id),
-                                             value);
+  ret = rk_aiq_uapi2_setSharpness(rkuvc_aiq_get_ctx(cam_id), value);
   char entry[128] = {'\0'};
   snprintf(entry, 127, "isp.%d.adjustment:sharpness", cam_id);
   rk_param_set_int(entry, value);

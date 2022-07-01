@@ -66,12 +66,12 @@ int uvc_control_loop(void);
 int check_uvc_video_id(void);
 void set_uvc_control_start(int video_id, int width, int height, int fps,
                            int format, int eptz);
-void set_uvc_control_stop(void);
+void set_uvc_control_stop(int video_id);
 void set_uvc_control_restart(void);
-void uvc_control_start_setcallback(int (*callback)(int fd, int width,
+void uvc_control_start_setcallback(int (*callback)(int id, int width,
                                                    int height, int fps,
                                                    int format, int eptz));
-void uvc_control_stop_setcallback(void (*callback)());
+void uvc_control_stop_setcallback(void (*callback)(int id));
 void uvc_control_config(struct uvc_device *dev);
 void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
                              unsigned int value);

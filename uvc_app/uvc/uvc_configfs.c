@@ -209,8 +209,8 @@ static char *attribute_read_str(const char *path, const char *file) {
   buf[ret] = '\0';
 
   p = strrchr(buf, '\n');
-  if(p == NULL)
-     return NULL;
+  if (p == NULL)
+    return NULL;
   if (p != buf)
     *p = '\0';
 
