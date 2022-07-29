@@ -84,6 +84,11 @@ post_chk()
            else
               check_usb_state
            fi
+
+           if [ -f "/tmp/reboot_loader" ]; then
+              echo "exec reboot loader cmd..."
+              reboot loader &
+           fi
         done
 }
 start_app()
