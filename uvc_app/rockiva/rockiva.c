@@ -12,7 +12,7 @@
 #define LOG_TAG "rockiva.c"
 
 RockIvaHandle rkba_handle;
-RockIvaDetectTaskParams initParams;
+//RockIvaInitParam initParams;
 RockIvaInitParam globalParams;
 RockIvaDetectResult gRockivaResult;
 int rockit_run_flag = 0;
@@ -49,7 +49,7 @@ int rkuvc_rockiva_init() {
   // char *license_key;
   // int license_size;
 
-  memset(&initParams, 0, sizeof(initParams));
+  //memset(&initParams, 0, sizeof(initParams));
   memset(&globalParams, 0, sizeof(globalParams));
   memset(&gRockivaResult, 0, sizeof(RockIvaDetectResult));
 
@@ -67,13 +67,15 @@ int rkuvc_rockiva_init() {
 
   globalParams.imageInfo.width = 512;
   globalParams.imageInfo.height = 288;
+  globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_FACE;
+  globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_PERSON;
+  //globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_PET;
   ROCKIVA_Init(&rkba_handle, ROCKIVA_MODE_VIDEO, &globalParams, NULL);
 
   // ROCKIVA_OBJECT_TYPE_PERSON |
   // ROCKIVA_OBJECT_TYPE_FACE |
   // ROCKIVA_OBJECT_TYPE_HEAD;
-  initParams.detObjectType = ROCKIVA_OBJECT_TYPE_FACE;
-  ret = ROCKIVA_DETECT_Init(rkba_handle, &initParams, detect_result_callback);
+  ret = ROCKIVA_DETECT_Init(rkba_handle, detect_result_callback);
   if (ret != ROCKIVA_RET_SUCCESS) {
     LOG_ERROR("ROCKIVA_DETECT_Init error %d\n", ret);
     return -1;
