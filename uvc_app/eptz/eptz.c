@@ -183,6 +183,7 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     }
     if (ctx->mAiData.face_count) {
       for (int i = 0; i < faceCount; i++) {
+	if(ivaResult.objInfo[i].type != ROCKIVA_OBJECT_TYPE_FACE)continue;
         ctx->mAiData.face_data[i].left = ivaResult.objInfo[i].rect.topLeft.x *
                                          ctx->mNnResultRatio[HORIZONTAL];
         ctx->mAiData.face_data[i].top =

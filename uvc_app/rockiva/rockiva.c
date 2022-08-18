@@ -69,7 +69,7 @@ int rkuvc_rockiva_init() {
   globalParams.imageInfo.height = 288;
   globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_FACE;
   globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_PERSON;
-  //globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_PET;
+  globalParams.detObjectType |= ROCKIVA_OBJECT_TYPE_PET;
   ROCKIVA_Init(&rkba_handle, ROCKIVA_MODE_VIDEO, &globalParams, NULL);
 
   // ROCKIVA_OBJECT_TYPE_PERSON |
