@@ -95,7 +95,7 @@ int rk_param_init(char *ini_path) {
   if (ini_path)
     memcpy(g_ini_path_, ini_path, strlen(ini_path));
   else
-    memcpy(g_ini_path_, "/userdata/rkuvc.ini", strlen("/userdata/rkuvc.ini"));
+    memcpy(g_ini_path_, "/oem/usr/share/rkuvc.ini", strlen("/oem/usr/share/rkuvc.ini"));
   LOG_INFO("g_ini_path_ is %s\n", g_ini_path_);
 
   g_ini_d_ = iniparser_load(g_ini_path_);

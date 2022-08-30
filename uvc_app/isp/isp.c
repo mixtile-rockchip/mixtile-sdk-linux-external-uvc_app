@@ -1029,7 +1029,7 @@ int rk_isp_set_power_line_frequency_mode(int cam_id, const char *value) {
   ret = rk_aiq_user_api2_ae_setExpSwAttr(rkuvc_aiq_get_ctx(cam_id), expSwAttr);
   snprintf(entry, 127, "isp.%d.video_adjustment:power_line_frequency_mode",
            cam_id);
-  rk_param_set_string(entry, value);
+  //rk_param_set_string(entry, value);
 
   return ret;
 }

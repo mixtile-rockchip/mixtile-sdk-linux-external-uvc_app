@@ -19,7 +19,7 @@ check_usb_state()
        echo $UDC  > /sys/bus/platform/drivers/dwc3/bind
        /oem/usr/bin/usb_config.sh uac1 #off #disable adb
        if [ -d "/oem/usr/share/iqfiles" ];then
-                rk_mpi_uvc -a /oem/usr/share/iqfiles &
+                rk_mpi_uvc -c /tmp/rkuvc.ini -a /oem/usr/share/iqfiles &
         else
                 rk_mpi_uvc &
         fi
@@ -49,7 +49,7 @@ post_chk()
 	fi
 
 	# if /data/rkuvc not exist, cp /usr/share
-	rkuvc_ini=/userdata/rkuvc.ini
+	rkuvc_ini=/tmp/rkuvc.ini
 	default_rkuvc_ini=/usr/share/rkuvc.ini
 	if [ ! -f "$default_rkuvc_ini" ];then
 		default_rkuvc_ini=/oem/usr/share/rkuvc.ini
@@ -71,7 +71,7 @@ post_chk()
         ifconfig lo 127.0.0.1
 
 	if [ -d "/oem/usr/share/iqfiles" ];then
-		rk_mpi_uvc -a /oem/usr/share/iqfiles &
+		rk_mpi_uvc -c /tmp/rkuvc.ini -a /oem/usr/share/iqfiles &
 	else
 		rk_mpi_uvc &
 	fi
