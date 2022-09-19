@@ -364,7 +364,7 @@ static int parse_check_uvc_mpi_vi_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
           }
         }
         child_item = cJSON_GetObjectItem(child_property_param, "dev_name");
-        if (child_item && !strstr(child_item->valuestring, "null")) {
+        if (child_item) {
           copy_str_to_array(mpiViCfg->dev_name, child_item->valuestring,
                             MAX_VI_ENTITY_NAME_LEN);
           mpiViCfg->change |= MPI_VI_CFG_CHANGE_DEV_NAME;

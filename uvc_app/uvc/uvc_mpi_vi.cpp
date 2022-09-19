@@ -62,10 +62,11 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
   MPI_VI_CTX_S viCtx;
   memset(&viCtx, 0, sizeof(MPI_VI_CTX_S));
 
-  LOG_INFO("chnType:%d uvc out:%dx%d, vi assign_resolution:%dx%d\n", chnType,
+  LOG_INFO("chnType:%d uvc out:%dx%d, vi assign_resolution:%dx%d vi_name:%s\n", chnType,
            uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
            uvcCfg->vi_cfg[chnType].assign_width,
-           uvcCfg->vi_cfg[chnType].assign_height);
+           uvcCfg->vi_cfg[chnType].assign_height,
+           uvcCfg->vi_cfg[chnType].dev_name);
 
   //  this is for uvc vi/nn vi different cfg.
   switch (chnType) {
@@ -147,6 +148,10 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
       0; // uvcCfg.vi_cfg[chnType].width * uvcCfg.vi_cfg[chnType].height * 2;
          // uvcCfg.uvc_cfg.width * uvcCfg.uvc_cfg.height;
   viCtx.stChnAttr.stIspOpt.enMemoryType = uvcCfg->vi_cfg[chnType].memory_type;
+  if (strncmp(uvcCfg->vi_cfg[chnType].dev_name, "null", strlen("null"))) {
+      memcpy(viCtx.stChnAttr.stIspOpt.aEntityName, uvcCfg->vi_cfg[chnType].dev_name,
+             strlen(uvcCfg->vi_cfg[chnType].dev_name));
+  }
   viCtx.stChnAttr.stFrameRate.s32SrcFrameRate =
       uvcCfg->vi_cfg[chnType].fps_in > 0 ? uvcCfg->vi_cfg[chnType].fps_in : -1;
   viCtx.stChnAttr.stFrameRate.s32DstFrameRate =
@@ -154,9 +159,10 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
                                           : -1;
   viCtx.stChnAttr.stSize.u32Width = uvcCfg->vi_cfg[chnType].assign_width;
   viCtx.stChnAttr.stSize.u32Height = uvcCfg->vi_cfg[chnType].assign_height;
-  LOG_INFO("chnType:%d uvc out:%dx%d, vi resolution:%dx%d\n", chnType,
+  LOG_INFO("chnType:%d uvc out:%dx%d, vi resolution:%dx%d name:%s\n", chnType,
            uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
-           viCtx.stChnAttr.stSize.u32Width, viCtx.stChnAttr.stSize.u32Height);
+           viCtx.stChnAttr.stSize.u32Width, viCtx.stChnAttr.stSize.u32Height,
+           viCtx.stChnAttr.stIspOpt.aEntityName);
 
   return viCtx;
 }
