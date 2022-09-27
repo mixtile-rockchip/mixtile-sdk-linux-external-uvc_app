@@ -301,9 +301,9 @@ UVC_CTRL_INFO uvc_find_uvc_ctrl_info_by_id(int id) {
   for (std::map<int, UVC_CTRL_INFO>::iterator iter = gUVCIdCtlInfoMap.begin();
        iter != gUVCIdCtlInfoMap.end(); ++iter) {
     if (iter->first == id) {
-      LOG_DEBUG("index:%d find uvc_enc:%p by id:%d\n", iter->second.index, &iter->second,
-                id);
-      //iter->second.index = index;
+      LOG_DEBUG("index:%d find uvc_enc:%p by id:%d\n", iter->second.index,
+                &iter->second, id);
+      // iter->second.index = index;
       return iter->second;
     }
   }
@@ -312,7 +312,7 @@ UVC_CTRL_INFO uvc_find_uvc_ctrl_info_by_id(int id) {
     if (uvc_ctrl[i].id == id)
       uvc_ctrl_info.index = i;
   }
-  //uvc_ctrl_info.index = gUVCIdCtlInfoMap.size();
+  // uvc_ctrl_info.index = gUVCIdCtlInfoMap.size();
   gUVCIdCtlInfoMap.insert(
       std::map<int, UVC_CTRL_INFO>::value_type(id, uvc_ctrl_info));
   LOG_INFO("index:%d new uvc_ctrl_info:%p by id:%d\n", uvc_ctrl_info.index,

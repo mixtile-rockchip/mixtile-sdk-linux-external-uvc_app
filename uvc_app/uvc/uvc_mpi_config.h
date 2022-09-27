@@ -163,6 +163,7 @@ typedef enum _MpiEptzCfgChange {
 
 typedef enum _MpiOsdCfgChange {
   MPI_OSD_CFG_CHANGE_ENABLE_OSD = UVC_MPI_CFG_CHANGE_BIT(0),
+  MPI_OSD_CFG_CHANGE_FORCE_USE_VPSS = UVC_MPI_CFG_CHANGE_BIT(1),
   MPI_OSD_CFG_CHANGE_ALL = (0xffffffff),
 } MpiOsdCfgChange;
 
@@ -343,6 +344,7 @@ typedef struct {
   RK_U32 version;
   RK_U32 change;
   RK_U32 enable;
+  RK_U32 force_use_vpss;
 } MpiOsdCfg;
 
 typedef struct {

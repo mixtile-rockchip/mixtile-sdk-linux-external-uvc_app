@@ -1317,6 +1317,11 @@ static int parse_check_uvc_osd_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
       osdCfg->enable = strstr(child_item->valuestring, "on") ? 1 : 0;
       osdCfg->change |= MPI_OSD_CFG_CHANGE_ENABLE_OSD;
     }
+    child_item = cJSON_GetObjectItem(child_property_param, "force_use_vpss");
+    if (child_item) {
+      osdCfg->force_use_vpss = strstr(child_item->valuestring, "on") ? 1 : 0;
+      osdCfg->change |= MPI_OSD_CFG_CHANGE_FORCE_USE_VPSS;
+    }
 
     LOG_INFO("uvc osd change:0x%x\n", osdCfg->change);
   }

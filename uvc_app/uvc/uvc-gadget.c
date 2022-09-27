@@ -3498,7 +3498,7 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
         memcpy(&command, dev->ex_tool_ctrl1, sizeof(command));
         if (command == 0xFFFFFFFF) {
           LOG_INFO("recive host reboot loader cmd");
-          //system("reboot loader &");
+          // system("reboot loader &");
           system("touch /tmp/reboot_loader &");
         }
       }

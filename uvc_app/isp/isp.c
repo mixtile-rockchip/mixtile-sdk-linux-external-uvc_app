@@ -130,12 +130,12 @@ int sample_common_isp_run(int cam_id) {
     g_aiq_ctx[cam_id] = NULL;
     return -1;
   }
-  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_init/prepare succeed\n",cam_id);
+  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_init/prepare succeed\n", cam_id);
   if (rk_aiq_uapi2_sysctl_start(g_aiq_ctx[cam_id])) {
-    LOG_ERROR("cam_id:%d,rk_aiq_uapi2_sysctl_start  failed\n",cam_id);
+    LOG_ERROR("cam_id:%d,rk_aiq_uapi2_sysctl_start  failed\n", cam_id);
     return -1;
   }
-  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_start succeed\n",cam_id);
+  LOG_INFO("cam_id:%d,rk_aiq_uapi2_sysctl_start succeed\n", cam_id);
   return 0;
 }
 

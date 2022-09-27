@@ -41,7 +41,10 @@ static RK_S32 osd_create(RGN_HANDLE handle, MPP_CHN_S *mppChn, RK_U32 layer,
   RK_S32 s32Ret = RK_SUCCESS;
   RGN_ATTR_S stRgnAttr;
   RGN_CHN_ATTR_S stRgnChnAttr;
-  stRgnAttr.enType = OVERLAY_RGN;
+  if (mppChn->enModId == RK_ID_VPSS)
+    stRgnAttr.enType = OVERLAY_EX_RGN;
+  else
+    stRgnAttr.enType = OVERLAY_RGN;
   stRgnAttr.unAttr.stOverlay.enPixelFmt = RK_FMT_RGBA8888;
   stRgnAttr.unAttr.stOverlay.stSize.u32Width = rect->u32Width;
   stRgnAttr.unAttr.stOverlay.stSize.u32Height = rect->u32Height;
@@ -55,7 +58,7 @@ static RK_S32 osd_create(RGN_HANDLE handle, MPP_CHN_S *mppChn, RK_U32 layer,
   }
   memset(&stRgnChnAttr, 0, sizeof(stRgnChnAttr));
   stRgnChnAttr.bShow = RK_TRUE;
-  stRgnChnAttr.enType = OVERLAY_RGN;
+  stRgnChnAttr.enType = stRgnAttr.enType;
   stRgnChnAttr.unChnAttr.stOverlayChn.stPoint.s32X = rect->s32X;
   stRgnChnAttr.unChnAttr.stOverlayChn.stPoint.s32Y = rect->s32Y;
   stRgnChnAttr.unChnAttr.stOverlayChn.u32BgAlpha = 0;
@@ -136,9 +139,24 @@ static RK_S32 osd_test_show_rockchip_logo(RGN_HANDLE handle) {
     fread(data, 4, stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight, p);
     fclose(p);
   } else {
-    // no osd file, copy array to rgn
+// no osd file, copy array to rgn
+#if 1 // test rgba data to set 0
     memcpy(data, u32BGRA8888RKLOGO,
            stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight * 4);
+#else // test rgba data
+    for (RK_U32 i = 0; i < stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight;
+         i++) {
+      // RK_FMT_RGBA8888
+      if (i < stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight / 4)
+        data[i] = 0xff000000; // black
+      else if (i < stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight / 2)
+        data[i] = 0xffff0000; // blue
+      else if (i < stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight / 4 * 3)
+        data[i] = 0xff00ff00; // green
+      else
+        data[i] = 0xff0000ff; // red
+    }
+#endif
   }
 
   s32Ret = RK_MPI_RGN_UpdateCanvas(handle);
@@ -156,7 +174,8 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
   RECT_S rect;
   RK_S32 s32Ret;
 
-  if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV) {
+  if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV ||
+      uvcCfg->osd_cfg.force_use_vpss) {
     mppChn.enModId = RK_ID_VPSS;
     mppChn.s32DevId = uvcCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].group_id;
     mppChn.s32ChnId = uvcCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].channel_id;
@@ -165,8 +184,8 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
     mppChn.s32DevId = 0;
     mppChn.s32ChnId = uvcCfg->venc_cfg.common_cfg.channel_id;
   }
-  rect.s32X = 0;
-  rect.s32Y = 0;
+  rect.s32X = 100;
+  rect.s32Y = 200;
   rect.u32Width = 320; // need align 16
   rect.u32Height = 96; // need align 16
 
@@ -183,7 +202,8 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   MPP_CHN_S mppChn;
   RGN_HANDLE handle = 0;
 
-  if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV) {
+  if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV ||
+      uvcCfg->osd_cfg.force_use_vpss) {
     mppChn.enModId = RK_ID_VPSS;
     mppChn.s32DevId = uvcCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].group_id;
     mppChn.s32ChnId = uvcCfg->vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].channel_id;

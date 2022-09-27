@@ -62,8 +62,8 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
   MPI_VI_CTX_S viCtx;
   memset(&viCtx, 0, sizeof(MPI_VI_CTX_S));
 
-  LOG_INFO("chnType:%d uvc out:%dx%d, vi assign_resolution:%dx%d vi_name:%s\n", chnType,
-           uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
+  LOG_INFO("chnType:%d uvc out:%dx%d, vi assign_resolution:%dx%d vi_name:%s\n",
+           chnType, uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
            uvcCfg->vi_cfg[chnType].assign_width,
            uvcCfg->vi_cfg[chnType].assign_height,
            uvcCfg->vi_cfg[chnType].dev_name);
@@ -149,8 +149,9 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
          // uvcCfg.uvc_cfg.width * uvcCfg.uvc_cfg.height;
   viCtx.stChnAttr.stIspOpt.enMemoryType = uvcCfg->vi_cfg[chnType].memory_type;
   if (strncmp(uvcCfg->vi_cfg[chnType].dev_name, "null", strlen("null"))) {
-      memcpy(viCtx.stChnAttr.stIspOpt.aEntityName, uvcCfg->vi_cfg[chnType].dev_name,
-             strlen(uvcCfg->vi_cfg[chnType].dev_name));
+    memcpy(viCtx.stChnAttr.stIspOpt.aEntityName,
+           uvcCfg->vi_cfg[chnType].dev_name,
+           strlen(uvcCfg->vi_cfg[chnType].dev_name));
   }
   viCtx.stChnAttr.stFrameRate.s32SrcFrameRate =
       uvcCfg->vi_cfg[chnType].fps_in > 0 ? uvcCfg->vi_cfg[chnType].fps_in : -1;
