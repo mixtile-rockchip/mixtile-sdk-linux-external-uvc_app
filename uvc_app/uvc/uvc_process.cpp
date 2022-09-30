@@ -177,7 +177,7 @@ extern "C" int uvc_process_start(UVC_CTRL_INFO uvcCtrlInfo) {
 
   LOG_INFO("index:%d width = %d, height = %d, fcc = %d, fps = %d, eptz = %d \n",
            uvcCtrlInfo.index, uvcCtrlInfo.width, uvcCtrlInfo.height,
-           uvcCtrlInfo.fcc, uvcCtrlInfo.fps, uvcCtrlInfo.eptz);
+           uvcCtrlInfo.fcc, uvcCtrlInfo.fps, uvcCtrlInfo.eptz[UVC_EPTZ_AUTO]);
 
   if (uvcCtrlInfo.index >= CAM_MAX_NUM) {
     LOG_ERROR("index:%d exceed max:%d\n", uvcCtrlInfo.index, CAM_MAX_NUM);
@@ -468,6 +468,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
   int32_t use_time_us, now_time_us, last_time_us;
   struct timespec now_tm = {0, 0};
+  int check_ret;
 
   if (memcmp(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO))) {
     LOG_INFO("index:%d config process paramter change.\n", uvcCtrlInfo.index);
@@ -480,7 +481,12 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
 
     clock_gettime(CLOCK_MONOTONIC, &now_tm);
     last_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
-    check_uvc_mpi_cfg_file_init(&ctx->mUvcCfg);
+    check_ret = check_uvc_mpi_cfg_file_init(&ctx->mUvcCfg);
+    if (check_ret) {
+      // when not config need set this change here
+      ctx->mUvcCfg.venc_cfg.common_cfg.change |=
+          MPI_VENC_COMMON_CFG_CHANGE_CREATE;
+    }
     clock_gettime(CLOCK_MONOTONIC, &now_tm);
     now_time_us = now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
     use_time_us = now_time_us - last_time_us;

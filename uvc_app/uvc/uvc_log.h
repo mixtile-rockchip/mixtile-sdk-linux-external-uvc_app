@@ -41,7 +41,7 @@ extern int rk_mpi_uvc_log_level;
     else {                                                                     \
       struct timeval tv;                                                       \
       gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -55,7 +55,7 @@ extern int rk_mpi_uvc_log_level;
     else {                                                                     \
       struct timeval tv;                                                       \
       gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -69,7 +69,7 @@ extern int rk_mpi_uvc_log_level;
     else {                                                                     \
       struct timeval tv;                                                       \
       gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -83,7 +83,7 @@ extern int rk_mpi_uvc_log_level;
     else {                                                                     \
       struct timeval tv;                                                       \
       gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,    \
+      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)

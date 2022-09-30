@@ -3558,6 +3558,14 @@ static int uvc_events_process_data(struct uvc_device *dev,
   struct v4l2_format fmt;
   int ret = 0;
 
+  if (dev->usb_state == USB_STATE_INIT) {
+    dev->usb_state = USB_STATE_FIRST_CMD;
+    struct timespec now_tm = {0, 0};
+    clock_gettime(CLOCK_MONOTONIC, &now_tm);
+    dev->first_cmd_pts =
+        now_tm.tv_sec * 1000000LL + now_tm.tv_nsec / 1000; // us
+  }
+
   switch (dev->control) {
   case UVC_VS_PROBE_CONTROL:
     LOG_DEBUG("setting probe control, length = %d\n", data->length);
@@ -3769,6 +3777,7 @@ static void uvc_events_process(struct uvc_device *dev) {
       dev->is_streaming = 0;
       dev->first_buffer_queued = 0;
     }
+    dev->usb_state = USB_STATE_INIT;
     LOG_INFO("UVC_EVENT_STREAMOFF exit\n");
     return;
   case UVC_EVENT_RESUME:
