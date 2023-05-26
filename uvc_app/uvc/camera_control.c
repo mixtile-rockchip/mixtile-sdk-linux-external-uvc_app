@@ -82,14 +82,6 @@ void camera_control_set_rate(int index, int rate) {
     rk_isp_set_frame_rate(index, rate);
   }
 }
-
-void camera_control_set_eptz(int val) {
-  if (val > 0)
-    val = 1;
-  else
-    val = 0;
-}
-
 void camera_control_set_zoom(int val) { LOG_INFO("set_zoom:%d\n", val); }
 
 void camera_control_set_pan(int val) { LOG_INFO("set_pan:%d\n", val); }

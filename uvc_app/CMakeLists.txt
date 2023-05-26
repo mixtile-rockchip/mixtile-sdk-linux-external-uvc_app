@@ -9,9 +9,6 @@ include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
 include_directories(param)
-include_directories(rockiva)
-include_directories(${PROJECT_SOURCE_DIR}/eptz)
-set(LINK_DIR_EPTZ ${PROJECT_SOURCE_DIR}/eptz/libs)
 
 include_directories(${PROJECT_SOURCE_DIR}/include
                                         ${CMAKE_SYSROOT}/usr/include/rkaiq/
@@ -35,7 +32,6 @@ set(LIB_SOURCE
     uvc/uvc_video.cpp
     uvc/uvc_control.cpp
     uvc/uvc_process.cpp
-    uvc/nn_process.cpp
     uvc/uvc_mpi_config.c
     uvc/uvc_mpi_venc.cpp
     uvc/uvc_mpi_vi.cpp
@@ -46,12 +42,10 @@ set(LIB_SOURCE
     uvc/camera_pu_control.c
     uvc/cJSON/cJSON.c
     uvc/osd.c
-    eptz/eptz.c
     isp/isp.c
     param/dictionary.c
     param/iniparser.c
     param/param.c
-    rockiva/rockiva.c
 )
 
 if(COMPILE_FOR_UVC_UAC)
@@ -75,15 +69,12 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
     rkaiq
-    rockiva
-    eptz
 )
 
 set(RK_MPI_UVC_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
 )
 
-link_directories(${PROJECT_SOURCE_DIR}/lib/arm-rockchip830-linux-uclibcgnueabihf ${LINK_DIR_EPTZ})
 add_definitions(-fno-rtti)
 SET(RK_MPI_UVC_DEPENDENT_LIBS
     ${RK_MPI_UVC_DEPENDENT_LIBS}
@@ -97,7 +88,6 @@ install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
 
 install(TARGETS rk_mpi_uvc DESTINATION bin)
-install(FILES ${LINK_DIR_EPTZ}/libeptz.so DESTINATION lib)
 install(FILES uvc_mpi_cfg.conf DESTINATION share)
 install(FILES rkuvc.ini DESTINATION share)
 install(DIRECTORY . DESTINATION bin

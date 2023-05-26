@@ -49,7 +49,6 @@ public:
   ~UVCProcess();
   void *getCtx() { return mCtx; }
   int configProcess(UVC_CTRL_INFO uvc_ctrl_info);
-  int configEptz(UVC_CTRL_INFO uvc_ctrl_info);
   int startProcess();
   int stopProcess();
   int doProcess();
@@ -66,7 +65,6 @@ private:
   int stopVenc();
   int resetCtx();
   int configVpss();
-  int configEptz();
   int configCropScale(RECT_S src, RECT_S dst);
   int startVpss();
   int stopVpss();

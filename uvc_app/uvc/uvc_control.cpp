@@ -392,29 +392,6 @@ void uvc_control_delete(int video_id) {
   pthread_mutex_unlock(&lock);
 }
 
-// include the eptz/ptz
-void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
-                             unsigned int value) {
-  int ret = 0;
-
-  pthread_mutex_lock(&lock);
-  UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(dev->video_id);
-  uvc_ctrl_info.width = dev->width;
-  uvc_ctrl_info.height = dev->height;
-  uvc_ctrl_info.fcc = dev->fcc;
-  uvc_ctrl_info.fps = dev->fps;
-  uvc_ctrl_info.type = type;
-  uvc_ctrl_info.eptz[type] = value;
-  uvc_ctrl_info.video_id = dev->video_id;
-  ret = uvc_process_config_eptz(uvc_ctrl_info);
-  if (ret < 0) {
-    LOG_ERROR("%s fail: %d!\n", __func__, ret);
-    abort();
-  }
-  LOG_INFO("set type:%d value:%d\n", type, value);
-  pthread_mutex_unlock(&lock);
-}
-
 void uvc_control_release_frame_nonlock(struct uvc_device *dev, void *frame) {
   int ret = 0;
 

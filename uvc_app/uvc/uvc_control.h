@@ -73,8 +73,6 @@ void uvc_control_start_setcallback(int (*callback)(int id, int width,
                                                    int format, int eptz));
 void uvc_control_stop_setcallback(void (*callback)(int id));
 void uvc_control_config(struct uvc_device *dev);
-void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
-                             unsigned int value);
 void uvc_control_streamon(struct uvc_device *dev);
 void uvc_control_streamoff(int video_id);
 void uvc_control_delete(int video_id);

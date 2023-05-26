@@ -73,7 +73,6 @@ typedef struct uvc_ctrl_info {
 } UVC_CTRL_INFO;
 
 int uvc_process_config(UVC_CTRL_INFO uvc_ctrl_info);
-int uvc_process_config_eptz(UVC_CTRL_INFO uvcCtrlInfo);
 int uvc_process_start(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_stop(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_delete(UVC_CTRL_INFO uvcCtrlInfo);

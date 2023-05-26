@@ -1198,94 +1198,6 @@ static int parse_check_uvc_mpi_venc_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
   return ret;
 }
 
-static int parse_check_uvc_eptz_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
-                                    bool init) {
-  int ret = 0;
-  cJSON *child_property_param = NULL;
-
-  MpiUvcEptzCfg *eptzCfg = &mpiCfg->eptz_cfg;
-  if (NULL == eptzCfg)
-    return -1;
-
-  eptzCfg->change = 0;
-  cJSON *child = cJSON_GetObjectItem(root, "eptz_cfg");
-  if (!child) {
-    LOG_ERROR("parse eptz_cfg err\n");
-    return -1;
-  }
-  cJSON *child_version = cJSON_GetObjectItem(child, "version");
-  if (child_version) {
-    LOG_DEBUG("parse eptz version:%d\n", child_version->valueint);
-    eptzCfg->version = child_version->valueint;
-  }
-
-  if (init)
-    child_property_param = cJSON_GetObjectItem(child, "param_init");
-  else
-    child_property_param = cJSON_GetObjectItem(child, "param_change");
-  if (child_property_param) {
-    cJSON *child_item = cJSON_GetObjectItem(child_property_param, "debug");
-    if (child_item) {
-      eptzCfg->debug = strstr(child_item->valuestring, "on") ? 1 : 0;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ENABLE_DEBUG;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "enable");
-    if (child_item) {
-      eptzCfg->enable = strstr(child_item->valuestring, "on") ? 1 : 0;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "enable_boot");
-    if (child_item) {
-      eptzCfg->enable_boot = strstr(child_item->valuestring, "on") ? 1 : 0;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ENABLE_EPTZ_BOOT;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "align");
-    if (child_item) {
-      eptzCfg->align = child_item->valueint;
-      if (eptzCfg->align < 1 || eptzCfg->align > 16) {
-        LOG_ERROR("eptzCfg->align:%d need between [1,16]\n", eptzCfg->align);
-        eptzCfg->align = 2;
-      }
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ALIGN;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "zoom_speed");
-    if (child_item) {
-      eptzCfg->zoom_speed = child_item->valueint;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ZOOM_SPEED;
-    }
-    child_item =
-        cJSON_GetObjectItem(child_property_param, "fast_move_frame_judge");
-    if (child_item) {
-      eptzCfg->fast_move_frame_judge = child_item->valueint;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_FAST_MOVE_FRAME_JUDGE;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "zoom_frame_judge");
-    if (child_item) {
-      eptzCfg->zoom_frame_judge = child_item->valueint;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ZOOM_FRAME_JUDGE;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "iterate_x");
-    if (child_item) {
-      eptzCfg->iterate_x = child_item->valueint;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ITERATE_X;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "iterate_y");
-    if (child_item) {
-      eptzCfg->iterate_y = child_item->valueint;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_ITERATE_Y;
-    }
-    child_item = cJSON_GetObjectItem(child_property_param, "ratio");
-    if (child_item) {
-      eptzCfg->ratio = child_item->valuedouble;
-      eptzCfg->change |= MPI_EPTZ_CFG_CHANGE_RATIO;
-    }
-
-    LOG_INFO("uvc eptz change:0x%x\n", eptzCfg->change);
-  }
-
-  return ret;
-}
-
 static int parse_check_uvc_osd_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
                                    bool init) {
   int ret = 0;
@@ -1449,7 +1361,6 @@ static int parse_check_uvc_mpi_cfg(cJSON *root, UVC_MPI_CFG *cfg, bool init) {
     ret |= parse_check_uvc_mpi_vi_cfg(index_root, cfg, init);
     ret |= parse_check_uvc_mpi_vpss_cfg(index_root, cfg, init);
     ret |= parse_check_uvc_mpi_venc_cfg(index_root, cfg, init);
-    ret |= parse_check_uvc_eptz_cfg(index_root, cfg, init);
     ret |= parse_check_uvc_osd_cfg(index_root, cfg, init);
   } else {
     ret = -1;
@@ -1724,16 +1635,4 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->venc_cfg.h265_cfg.qp.stParamH265.s32MaxReEncodeTimes = 1;
   mpiCfg->venc_cfg.h265_cfg.gop_mode.enGopMode = VENC_GOPMODE_INIT;
   mpiCfg->venc_cfg.h265_cfg.gop_mode.s32VirIdrLen = 30;
-  // eptz cfg
-  mpiCfg->eptz_cfg.change = MPI_EPTZ_CFG_CHANGE_ALL;
-  mpiCfg->eptz_cfg.debug = 0;
-  mpiCfg->eptz_cfg.enable = 1;
-  mpiCfg->eptz_cfg.enable_boot = 0;
-  mpiCfg->eptz_cfg.align = 2;
-  mpiCfg->eptz_cfg.zoom_speed = 3;
-  mpiCfg->eptz_cfg.fast_move_frame_judge = 40;
-  mpiCfg->eptz_cfg.zoom_frame_judge = 40;
-  mpiCfg->eptz_cfg.iterate_x = 10;
-  mpiCfg->eptz_cfg.iterate_y = 5;
-  mpiCfg->eptz_cfg.ratio = 0.4;
 }
