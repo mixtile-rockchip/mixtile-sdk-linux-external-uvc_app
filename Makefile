@@ -19,13 +19,13 @@ PKG_BUILD ?= build
 RK_UVC_APP_CONFIG :=
 
 ifeq ($(RK_APP_CHIP), rv1106)
-	ifeq ($(RK_APP_TYPE), UVC)
+	ifneq (, $(filter UVC, $(RK_APP_TYPE)))
 		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
-        else ifeq ($(RK_APP_TYPE), MULTI_UVC)
+		else ifneq (, $(filter MULTI_UVC, $(RK_APP_TYPE)))
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
-        else ifeq ($(RK_APP_TYPE), UVC_TEST)
+		else ifneq (, $(filter UVC_TEST, $(RK_APP_TYPE)))
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
-        else ifeq ($(RK_APP_TYPE), UVC_UAC)
+		else ifneq (, $(filter UVC_UAC, $(RK_APP_TYPE)))
                 RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_UAC=ON
         else
              $(info ### disable make uvc demo)
