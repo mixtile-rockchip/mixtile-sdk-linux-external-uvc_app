@@ -69,6 +69,11 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
     rkaiq
+    librockit.a
+    librockchip_mpp.a
+    librkaudio_detect.a
+    libaec_bf_process.a
+    librga.a
 )
 
 set(RK_MPI_UVC_INC
@@ -76,12 +81,9 @@ set(RK_MPI_UVC_INC
 )
 
 add_definitions(-fno-rtti)
-SET(RK_MPI_UVC_DEPENDENT_LIBS
-    ${RK_MPI_UVC_DEPENDENT_LIBS}
-    rockit
-)
 
 ADD_EXECUTABLE(rk_mpi_uvc ${SOURCE})
+link_directories(${PROJECT_SOURCE_DIR}/lib/)
 target_link_libraries(rk_mpi_uvc ${RK_MPI_UVC_DEPENDENT_LIBS})
 
 install(DIRECTORY ./uvc DESTINATION include
