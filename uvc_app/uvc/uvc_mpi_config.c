@@ -45,7 +45,7 @@
 #define UVC_MPI_CFG_DEBUG_FILE_NAME "/data/uvc.bin"
 #define UVC_MPI_CFG_NN_DEBUG_FILE_NAME "/data/nn.bin"
 #define UVC_MPI_CFG_ORIGINAL_PATH "/oem/usr/share/uvc_mpi_cfg.conf"
-#define UVC_MPI_CFG_MODIFY_PATH "/data/uvc_mpi_cfg.conf"
+#define UVC_MPI_CFG_MODIFY_PATH "/oem/usr/share//uvc_mpi_cfg.conf"
 #define UVC_MPI_ARRAY_ELEMS(a) (sizeof(a) / sizeof((a)[0]))
 
 #define UVC_FIND_ENTRY_VALUE_BY_STRCMP(INPUT, MAP, KEY, VALUE)                 \
@@ -1505,7 +1505,7 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
                     UVC_MPI_STREAM_SAVE_FILE_LEN);
   mpiCfg->common_cfg.geometric_output_den = 1;
   mpiCfg->common_cfg.geometric_output_num = 1;
-  mpiCfg->common_cfg.uvc_enable_vpss = 1;
+  mpiCfg->common_cfg.uvc_enable_vpss = 0;
   // vi_cfg uvc
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].change = MPI_VI_CFG_CHANGE_ALL;
   mpiCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].dev_id = 0;
@@ -1574,8 +1574,8 @@ void uvc_mpi_cfg_set_default(UVC_MPI_CFG *mpiCfg) {
   mpiCfg->venc_cfg.common_cfg.channel_id = 0;
   mpiCfg->venc_cfg.common_cfg.rotation = ROTATION_0;
   mpiCfg->venc_cfg.common_cfg.mirror = MIRROR_NONE;
-  mpiCfg->venc_cfg.common_cfg.idr_gop = 5;
-  mpiCfg->venc_cfg.common_cfg.idr_cnt = 5;
+  mpiCfg->venc_cfg.common_cfg.idr_gop = 0;
+  mpiCfg->venc_cfg.common_cfg.idr_cnt = 0;
   mpiCfg->venc_cfg.common_cfg.idr_bps = 20000;
   mpiCfg->venc_cfg.common_cfg.enable_vpss = 1;
   // venc mjpeg_cfg

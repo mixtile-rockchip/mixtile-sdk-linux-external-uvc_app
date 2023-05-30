@@ -262,7 +262,7 @@ UVCProcess::~UVCProcess() { deinitialize(); }
 
 int UVCProcess::configVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
+  // uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
   ctx->viChnCtx = uvc_get_vi_chn_ctx(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 
   return 0;
@@ -270,7 +270,7 @@ int UVCProcess::configVi() {
 
 int UVCProcess::configVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_venc_config(&ctx->mUvcCfg);
+  // uvc_venc_config(&ctx->mUvcCfg);
   ctx->vencChnCtx = uvc_get_venc_chn_ctx(ctx->mUvcCfg);
 
   return 0;
@@ -287,7 +287,7 @@ int UVCProcess::configVpss() {
 
 int UVCProcess::startVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
+  // uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 
   return 0;
 }
@@ -315,7 +315,7 @@ int UVCProcess::stopVpss() {
 
 int UVCProcess::startVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  uvc_venc_start(ctx->mUvcCfg);
+  // uvc_venc_start(ctx->mUvcCfg);
   ctx->vencTempInfo.stVencFrame.pstPack =
       reinterpret_cast<VENC_PACK_S *>(malloc(sizeof(VENC_PACK_S)));
   ctx->vencTempInfo.stReleaseVencFrame.pstPack =
@@ -509,9 +509,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
-      ctx->mUvcBuffCount =
-          ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
-          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
+      ctx->mUvcBuffCount = 7;
       break;
     case V4L2_PIX_FMT_H265:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
@@ -630,7 +628,7 @@ int UVCProcess::startProcess() {
   case UVC_FMT_TYPE_VI_VENC_UVC:
     startVi();
     startVenc();
-    bindViVenc();
+    // bindViVenc();
     break;
   case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
     startVi();
@@ -676,9 +674,9 @@ int UVCProcess::stopProcess() {
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VENC_UVC:
-    unBindViVenc();
-    stopVenc();
-    stopVi();
+    // unBindViVenc();
+    // stopVenc();
+    // stopVi();
     break;
   case UVC_FMT_TYPE_VI_VPSS_UVC:
     unBindViVpss();
@@ -945,32 +943,6 @@ static UVC_RET_TYPE uvc_out_venc_process(UVCProcessCtx *ctx) {
     if (s32Ret == RK_SUCCESS) {
       ret = dequeue_uvc_buf(ctx, (void *)&ctx->vencTempInfo.stVencFrame);
       ctx->vencTempInfo.recvCnt++;
-      if (ctx->vencTempInfo.force_idr_cnt &&
-          (ctx->vencTempInfo.recvCnt == ctx->vencTempInfo.force_idr_cnt)) {
-        switch (ctx->mUvcCtx.fcc) {
-        case V4L2_PIX_FMT_H264:
-          ctx->mUvcCfg.venc_cfg.common_cfg.change |=
-              MPI_VENC_COMMON_CFG_CHANGE_CHN_ATTR;
-          ctx->mUvcCfg.venc_cfg.h264_cfg.bps =
-              ctx->mUvcCfg.venc_cfg.common_cfg.normal_bps;
-          ctx->mUvcCfg.venc_cfg.h264_cfg.gop =
-              ctx->mUvcCfg.venc_cfg.common_cfg.normal_gop;
-          uvc_venc_config(&ctx->mUvcCfg);
-          break;
-        case V4L2_PIX_FMT_H265:
-          ctx->mUvcCfg.venc_cfg.common_cfg.change |=
-              MPI_VENC_COMMON_CFG_CHANGE_CHN_ATTR;
-          ctx->mUvcCfg.venc_cfg.h265_cfg.bps =
-              ctx->mUvcCfg.venc_cfg.common_cfg.normal_bps;
-          ctx->mUvcCfg.venc_cfg.h265_cfg.gop =
-              ctx->mUvcCfg.venc_cfg.common_cfg.normal_gop;
-          uvc_venc_config(&ctx->mUvcCfg);
-          break;
-        default:
-          break;
-        }
-        LOG_INFO("force idr end:%d\n", ctx->vencTempInfo.recvCnt);
-      }
     } else if (s32Ret == RK_ERR_VENC_NOT_CONFIG) {
       LOG_ERROR("venc chn:%d not config\n", ctx->vencChnCtx.channelId);
       ret = UVC_RET_ERR;
