@@ -19,19 +19,13 @@ PKG_BUILD ?= build
 RK_UVC_APP_CONFIG :=
 
 ifeq ($(RK_APP_CHIP), rv1106)
-	ifneq (, $(filter UVC, $(RK_APP_TYPE)))
-		RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
-		else ifneq (, $(filter MULTI_UVC, $(RK_APP_TYPE)))
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MULTI_UVC=ON
-		else ifneq (, $(filter UVC_TEST, $(RK_APP_TYPE)))
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_TEST=ON
-		else ifneq (, $(filter UVC_UAC, $(RK_APP_TYPE)))
-                RK_UVC_APP_CONFIG := -DCOMPILE_FOR_UVC_UAC=ON
-        else
-             $(info ### disable make uvc demo)
-        endif
+ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
+	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
+else
+	$(info ### disable make uvc demo)
+endif
 else 
-        $(info ### unknow RK_APP_CHIP)
+	$(info ### unknow RK_APP_CHIP)
 endif
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
@@ -101,8 +95,5 @@ ifneq ($(RK_UVC_APP_CONFIG),)
 	@echo -e "RK_APP_TYPE=$(RK_APP_TYPE)"
 	@echo -e "option support as follow:"
 	@echo -e "	UVC"
-	@echo -e "	MULTI_UVC"
-	@echo -e "	UVC_TEST"
-	@echo -e "	UVC_UAC"
 	@echo -e "$(C_YELLOW)-------------------------------------------------------------------------$(C_NORMAL)"
 endif
