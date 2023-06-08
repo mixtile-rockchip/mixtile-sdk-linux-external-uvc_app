@@ -22,10 +22,10 @@ ifeq ($(RK_APP_CHIP), rv1106)
 ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
 	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
 else
-	$(info ### disable make uvc demo)
+$(info ### disable make uvc demo)
 endif
 else 
-	$(info ### unknow RK_APP_CHIP)
+$(info ### unknow RK_APP_CHIP)
 endif
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
