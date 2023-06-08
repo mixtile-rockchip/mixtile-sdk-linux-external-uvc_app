@@ -142,6 +142,7 @@ struct v4l2_buffer_info {
   void *frame; // mb
   int fd;
   int index;
+  unsigned long userptr;
 };
 
 enum USB_STATE {

@@ -788,6 +788,9 @@ int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
       dev->vbuf_info[index].index = send_buf->index;
       dev->vbuf_info[index].fd = send_buf->fd;
       dev->vbuf_info[index].frame = send_buf->frame;
+      if (dev->io == IO_METHOD_USERPTR)
+        dev->vbuf_info[index].userptr = (unsigned long)dev->dummy_buf[send_buf->index].start;
+
       LOG_INFO("debug info! save index:%d send index:%d i:%d send_buf_fd:%d "
                "send_buf_frame:%p "
                "total:%d size:%d\n",
@@ -1044,10 +1047,25 @@ static struct uvc_buffer *_uvc_user_fill_buffer(struct uvc_video *v,
 
   buffer = uvc_get_enc_data(dev, v, false);
   if (buffer) {
-    buf->index = buffer->index;
-    buf->sequence = buffer->seq;
-    buf->m.fd = buffer->fd;
-    buf->reserved2 = buffer->offset;
+    switch (dev->io) {
+    case IO_METHOD_DMA_BUFF:
+      buf->index = buffer->index;
+      buf->sequence = buffer->seq;
+      buf->m.fd = buffer->fd;
+      buf->reserved2 = buffer->offset;
+      break;
+    case IO_METHOD_USERPTR:
+      buf->index = buffer->index;
+      buf->sequence = buffer->seq;
+      buf->m.userptr = (unsigned long)dev->dummy_buf[buffer->index].start;
+      memset(dev->dummy_buf[buffer->index].start, 0, dev->dummy_buf[buffer->index].length);
+      memcpy(dev->dummy_buf[buffer->index].start, buffer->buffer, buffer->size);
+      buf->length = dev->dummy_buf[buffer->index].length;
+      break;
+    default:
+      LOG_ERROR("no support this io method:%d\n", dev->io);
+      break;
+    }
 
     if (_uvc_get_user_run_state(v) && _uvc_video_get_uvc_process(v)) {
       // buf->bytesused = 550*1024;//for test
@@ -1094,12 +1112,20 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
   bool matching = false;
 
   for (int i = 0; i < dev->nbufs; i++) {
-    if (dev->vbuf_info[i].fd == buf->m.fd &&
+     if (dev->io == IO_METHOD_DMA_BUFF &&
+        dev->vbuf_info[i].fd == buf->m.fd &&
         dev->vbuf_info[i].index == buf->index) {
       buffer.frame = dev->vbuf_info[i].frame;
       buffer.fd = dev->vbuf_info[i].fd;
       matching = true;
       // LOG_ERROR("find matching:id:%d fd:%d\n", i, buf->m.fd);
+      break;
+	  } else if (dev->io == IO_METHOD_USERPTR &&
+               dev->vbuf_info[i].userptr == buf->m.userptr &&
+               dev->vbuf_info[i].index == buf->index) {
+      buffer.frame = dev->vbuf_info[i].frame;
+      buffer.fd = dev->vbuf_info[i].fd;
+      matching = true;
       break;
     }
   }

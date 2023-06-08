@@ -1334,7 +1334,7 @@ static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
         for (j = 0; j < dev->height; ++j)
           memset(dev->dummy_buf[i].start + j * bpl, dev->color++, bpl);
 
-      if (V4L2_PIX_FMT_MJPEG == dev->fcc)
+      if (V4L2_PIX_FMT_MJPEG == dev->fcc && dev->imgdata)
         memcpy(dev->dummy_buf[i].start, dev->imgdata, dev->imgsize);
     }
   }
