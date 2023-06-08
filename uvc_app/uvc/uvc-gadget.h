@@ -128,7 +128,7 @@ enum io_method {
 #define UVC_IO_METHOD_DMA_BUFF 2
 
 #define USE_MPI_BUF_TO_UVC_VIDEO_BUFFER 1
-#define UVC_IO_METHOD UVC_IO_METHOD_DMA_BUFF
+#define UVC_IO_METHOD UVC_IO_METHOD_USERPTR
 
 /* Buffer representing one video frame */
 struct buffer {
