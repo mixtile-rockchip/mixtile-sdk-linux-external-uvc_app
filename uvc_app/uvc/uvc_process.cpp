@@ -262,7 +262,9 @@ UVCProcess::~UVCProcess() { deinitialize(); }
 
 int UVCProcess::configVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  // uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
+#ifndef RK_ENABLE_FASTBOOT
+  uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
+#endif
   ctx->viChnCtx = uvc_get_vi_chn_ctx(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 
   return 0;
@@ -270,7 +272,9 @@ int UVCProcess::configVi() {
 
 int UVCProcess::configVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  // uvc_venc_config(&ctx->mUvcCfg);
+#ifndef RK_ENABLE_FASTBOOT
+  uvc_venc_config(&ctx->mUvcCfg);
+#endif
   ctx->vencChnCtx = uvc_get_venc_chn_ctx(ctx->mUvcCfg);
 
   return 0;
@@ -287,8 +291,9 @@ int UVCProcess::configVpss() {
 
 int UVCProcess::startVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  // uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
-
+#ifndef RK_ENABLE_FASTBOOT
+  uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
+#endif
   return 0;
 }
 
@@ -315,7 +320,9 @@ int UVCProcess::stopVpss() {
 
 int UVCProcess::startVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  // uvc_venc_start(ctx->mUvcCfg);
+#ifndef RK_ENABLE_FASTBOOT
+  uvc_venc_start(ctx->mUvcCfg);
+#endif
   ctx->vencTempInfo.stVencFrame.pstPack =
       reinterpret_cast<VENC_PACK_S *>(malloc(sizeof(VENC_PACK_S)));
   ctx->vencTempInfo.stReleaseVencFrame.pstPack =
@@ -509,7 +516,10 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->vencTempInfo.force_idr_cnt =
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_gop *
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
-      ctx->mUvcBuffCount = 7;
+
+      ctx->mUvcBuffCount =
+          ctx->mUvcCfg.venc_cfg.h264_cfg.buf_cnt +
+          ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
       break;
     case V4L2_PIX_FMT_H265:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
@@ -628,7 +638,9 @@ int UVCProcess::startProcess() {
   case UVC_FMT_TYPE_VI_VENC_UVC:
     startVi();
     startVenc();
-    // bindViVenc();
+#ifndef RK_ENABLE_FASTBOOT
+    bindViVenc();
+#endif
     break;
   case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:
     startVi();
@@ -674,9 +686,11 @@ int UVCProcess::stopProcess() {
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VENC_UVC:
-    // unBindViVenc();
-    // stopVenc();
-    // stopVi();
+#ifndef RK_ENABLE_FASTBOOT
+    unBindViVenc();
+    stopVenc();
+    stopVi();
+#endif
     break;
   case UVC_FMT_TYPE_VI_VPSS_UVC:
     unBindViVpss();

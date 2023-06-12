@@ -755,8 +755,11 @@ static int uvc_video_set_format(struct uvc_device *dev) {
   if (dev->fcc == V4L2_PIX_FMT_MJPEG)
     fmt.fmt.pix.sizeimage = dev->width * dev->height * 2 /*1.5*/;
   if ((dev->fcc == V4L2_PIX_FMT_H264) || (dev->fcc == V4L2_PIX_FMT_H265))
+#ifndef RK_ENABLE_FASTBOOT
+    fmt.fmt.pix.sizeimage = dev->width * dev->height * 2;
+#else
     fmt.fmt.pix.sizeimage = dev->width * dev->height / 2;
-
+#endif
   ret = ioctl(dev->uvc_fd, VIDIOC_S_FMT, &fmt);
   if (ret < 0) {
     LOG_ERROR("UVC: Unable to set format %s (%d).\n", strerror(errno), errno);

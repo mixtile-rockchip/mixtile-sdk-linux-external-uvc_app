@@ -14,7 +14,7 @@ configure_uvc_resolution_h264()
 	echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
 	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
 	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-	echo -e "666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+	echo -e "333333\n400000\n500000\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
 	echo -ne \\x48\\x32\\x36\\x34\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1/guidFormat
 }
 
@@ -29,7 +29,7 @@ configure_uvc_resolution_h265()
 	echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
 	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
 	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-	echo -e "666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+	echo -e "333333\n400000\n500000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
 	echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
 }
 

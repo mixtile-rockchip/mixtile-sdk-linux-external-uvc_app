@@ -65,6 +65,7 @@ set(SOURCE
 
 endif()
 
+if (RK_ENABLE_FASTBOOT)
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
@@ -75,7 +76,16 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     libaec_bf_process.a
     librga.a
 )
-
+    message(STATUS "RK_ENABLE_FASTBOOT is enabled.")
+else()
+    set(RK_MPI_UVC_DEPENDENT_LIBS
+        pthread
+        rt
+        rkaiq
+        rockit
+    )
+    message(STATUS "RK_ENABLE_FASTBOOT is disabled.")
+endif()
 set(RK_MPI_UVC_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
 )
