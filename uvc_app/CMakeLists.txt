@@ -102,8 +102,7 @@ install(DIRECTORY ./uvc DESTINATION include
 install(TARGETS rk_mpi_uvc DESTINATION bin)
 install(FILES uvc_mpi_cfg.conf DESTINATION share)
 install(FILES rkuvc.ini DESTINATION share)
-install(DIRECTORY . DESTINATION bin
-        FILES_MATCHING PATTERN "*.sh"
+install(FILES usb_config.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
