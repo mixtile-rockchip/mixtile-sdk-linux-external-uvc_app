@@ -3,6 +3,21 @@
 USB_FUNCTIONS_DIR=/sys/kernel/config/usb_gadget/rockchip/functions
 USB_CONFIGS_DIR=/sys/kernel/config/usb_gadget/rockchip/configs/b.1
 
+configure_uvc_resolution_mjpeg()
+{
+    UVC_DISPLAY_W=$1
+    UVC_DISPLAY_H=$2
+    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+    mkdir ${UVC_DISPLAY_DIR}
+    echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
+    echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
+    echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
+    echo -e "333333\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+}
+
 configure_uvc_resolution_h264()
 {
 	UVC_DISPLAY_W=$1
@@ -49,6 +64,10 @@ uvc_device_config()
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/fs/h
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/ss/h
 
+	## mjpeg support config
+	mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m
+	configure_uvc_resolution_mjpeg $uvc_w $uvc_h
+
 	## h.264 support config
 	mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1
 	configure_uvc_resolution_h264 $uvc_w $uvc_h
@@ -58,6 +77,7 @@ uvc_device_config()
 	configure_uvc_resolution_h265 $uvc_w $uvc_h
 
 	mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/header/h
+	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/m
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f1
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f2
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/fs/h
