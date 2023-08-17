@@ -1,5 +1,9 @@
 #!/bin/sh
 
+# default NO, set YES to enable cdc
+# set kernel's defconfig CONFIG_USB_CONFIGFS_ACM=y to enable cdc
+CDC_ENABLE=NO
+
 USB_FUNCTIONS_DIR=/sys/kernel/config/usb_gadget/rockchip/functions
 USB_CONFIGS_DIR=/sys/kernel/config/usb_gadget/rockchip/configs/b.1
 
@@ -85,6 +89,18 @@ uvc_device_config()
 	ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/ss/h
 }
 
+cdc_device_config()
+{
+	mkdir  ${USB_FUNCTIONS_DIR}/acm.g0
+	CONFIG_STR=`cat /sys/kernel/config/usb_gadget/rockchip/configs/b.1/strings/0x409/configuration`
+	STR=${CONFIG_STR}_adb
+	echo $STR > ${USB_CONFIGS_DIR}/strings/0x409/configuration
+	USB_CNT=`echo $STR | awk -F"_" '{print NF-1}'`
+	let USB_CNT=USB_CNT+2
+	echo "acm on++++++ ${USB_CNT}"
+	ln -s ${USB_FUNCTIONS_DIR}/acm.g0 ${USB_CONFIGS_DIR}/f${USB_CNT}
+}
+
 ##main
 UVC_W=1920
 if expr "$1" + 0 2>/dev/null; then
@@ -102,6 +118,10 @@ insmod /oem/usr/ko/udc-core.ko
 insmod /oem/usr/ko/libcomposite.ko
 insmod /oem/usr/ko/usb_f_fs.ko
 insmod /oem/usr/ko/usb_f_uvc.ko
+if [ "$CDC_ENABLE" = "YES" ];then
+	insmod /oem/usr/ko/u_serial.ko
+	insmod /oem/usr/ko/usb_f_acm.ko
+fi
 insmod /oem/usr/ko/phy-rockchip-inno-usb2.ko
 insmod /oem/usr/ko/dwc3-of-simple.ko
 insmod /oem/usr/ko/dwc3.ko
@@ -131,6 +151,10 @@ uvc_device_config uvc.gs1 "UVC main" $UVC_W $UVC_H
 
 echo "uvc" > ${USB_CONFIGS_DIR}/strings/0x409/configuration
 ln -s ${USB_FUNCTIONS_DIR}/uvc.gs1 ${USB_CONFIGS_DIR}/f2
+
+if [ "$CDC_ENABLE" = "YES" ];then
+	cdc_device_config
+fi
 
 UDC=`ls /sys/class/udc/| awk '{print $1}'`
 echo $UDC > /sys/kernel/config/usb_gadget/rockchip/UDC
