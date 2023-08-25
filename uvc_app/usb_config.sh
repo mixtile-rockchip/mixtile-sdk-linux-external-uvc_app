@@ -93,7 +93,7 @@ cdc_device_config()
 {
 	mkdir  ${USB_FUNCTIONS_DIR}/acm.g0
 	CONFIG_STR=`cat /sys/kernel/config/usb_gadget/rockchip/configs/b.1/strings/0x409/configuration`
-	STR=${CONFIG_STR}_adb
+	STR=${CONFIG_STR}_acm
 	echo $STR > ${USB_CONFIGS_DIR}/strings/0x409/configuration
 	USB_CNT=`echo $STR | awk -F"_" '{print NF-1}'`
 	let USB_CNT=USB_CNT+2
