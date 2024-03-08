@@ -1,6 +1,9 @@
 #!/bin/sh
 
-UVC_IR=off
+# UVC_MULTI_OPTIONS: Defines the options for UVC_MULTI variable.
+# Available options: off (close), one (Expand a device), two (Expand two devices)
+UVC_MULTI=two
+
 CDC_ENABLE=NO
 USB_FUNCTIONS_DIR=/sys/kernel/config/usb_gadget/rockchip/functions
 USB_CONFIGS_DIR=/sys/kernel/config/usb_gadget/rockchip/configs/b.1
@@ -101,6 +104,11 @@ cdc_device_config()
 	echo $STR > ${USB_CONFIGS_DIR}/strings/0x409/configuration
 	USB_CNT=`echo $STR | awk -F"_" '{print NF-1}'`
 	let USB_CNT=USB_CNT+2
+	if [ $UVC_MULTI = one ];then
+	let USB_CNT=USB_CNT+1
+	elif [ $UVC_MULTI = two ];then
+	let USB_CNT=USB_CNT+2
+	fi
 	echo "acm on++++++ ${USB_CNT}"
 	ln -s ${USB_FUNCTIONS_DIR}/acm.g0 ${USB_CONFIGS_DIR}/f${USB_CNT}
 }
@@ -112,8 +120,10 @@ uvc_device_config()
   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS
   echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/device_name
   echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/function_name
-  if [ $UVC_IR = on ];then
+  if [ $UVC_MULTI = one ];then
      echo 2048 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
+  elif [ $UVC_MULTI = two ];then
+     echo 1024 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
   else
      echo 3072 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
   fi
@@ -189,8 +199,10 @@ uac1_device_config()
   echo 32 > ${UAC_GS0}/c_volume_res #0.125db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/c_srate
 
-  if [ $UVC_IR = on ];then
+  if [ $UVC_MULTI = one ];then
    ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f3
+  elif [ $UVC_MULTI = two ];then
+   ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f4
   else
    ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f2
   fi
@@ -217,8 +229,10 @@ uac2_device_config()
   echo 32 > ${UAC_GS0}/c_volume_res #0.125db
   echo 8000,16000,44100,48000 > ${UAC_GS0}/c_srate
 
-  if [ $UVC_IR = on ];then
+  if [ $UVC_MULTI = one ];then
    ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f3
+  elif [ $UVC_MULTI = two ];then
+   ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f4
   else
    ln -s ${UAC_GS0} ${USB_CONFIGS_DIR}/f2
   fi
@@ -290,15 +304,23 @@ echo 0x1 > /sys/kernel/config/usb_gadget/rockchip/os_desc/b_vendor_code
 echo "MSFT100" > /sys/kernel/config/usb_gadget/rockchip/os_desc/qw_sign
 echo 500 > /sys/kernel/config/usb_gadget/rockchip/configs/b.1/MaxPower
 #ln -s /sys/kernel/config/usb_gadget/rockchip/configs/b.1 /sys/kernel/config/usb_gadget/rockchip/os_desc/b.1
+
+#Windows computers will remember the device by default.
+#Changing the pid does not require re-uninstalling and loading the windows driver.
 echo 0x0016 > /sys/kernel/config/usb_gadget/rockchip/idProduct
-if [ $UVC_IR = on ];then
+if [ $UVC_MULTI = one ];then
    echo 0x0018 > /sys/kernel/config/usb_gadget/rockchip/idProduct
+elif [ $UVC_MULTI = two ];then
+   echo 0x001A > /sys/kernel/config/usb_gadget/rockchip/idProduct
 fi
 
 #uvc config init
 uvc_device_config uvc.gs1 "UVC RGB"
-if [ $UVC_IR = on ];then
-   uvc_device_config uvc.gs2 "UVC IR"
+if [ $UVC_MULTI = one ];then
+   uvc_device_config uvc.gs2 "RK UVC"
+elif [ $UVC_MULTI = two ];then
+   uvc_device_config uvc.gs2 "RK UVC 1"
+   uvc_device_config uvc.gs3 "RK UVC 2"
 fi
 ##reset config,del default adb config
 if [ -e ${USB_CONFIGS_DIR}/ffs.adb ]; then
@@ -313,8 +335,10 @@ rndis)
     # config rndis
    mkdir /sys/kernel/config/usb_gadget/rockchip/functions/rndis.gs0
    echo "uvc_rndis" > ${USB_CONFIGS_DIR}/strings/0x409/configuration
-   if [ $UVC_IR = on ];then
+   if [ $UVC_MULTI = one ];then
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f3
+   elif [ $UVC_MULTI = two ];then
+     ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f4
    else
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f2
    fi
@@ -333,8 +357,10 @@ uac2)
 uac1_rndis)
    #uac_device_config uac1
    mkdir /sys/kernel/config/usb_gadget/rockchip/functions/rndis.gs0
-   if [ $UVC_IR = on ];then
+   if [ $UVC_MULTI = one ];then
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f4
+   elif [ $UVC_MULTI = two ];then
+     ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f5
    else
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f3
    fi
@@ -345,8 +371,10 @@ uac1_rndis)
 uac2_rndis)
    #uac_device_config uac2
    mkdir /sys/kernel/config/usb_gadget/rockchip/functions/rndis.gs0
-   if [ $UVC_IR = on ];then
+   if [ $UVC_MULTI = one ];then
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f4
+   elif [ $UVC_MULTI = two ];then
+     ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f5
    else
      ln -s ${USB_FUNCTIONS_DIR}/rndis.gs0 ${USB_CONFIGS_DIR}/f3
    fi
@@ -360,10 +388,12 @@ uac2_rndis)
 esac
 
 ln -s ${USB_FUNCTIONS_DIR}/uvc.gs1 ${USB_CONFIGS_DIR}/f1
-if [ $UVC_IR = on ];then
+if [ $UVC_MULTI = one ];then
    ln -s ${USB_FUNCTIONS_DIR}/uvc.gs2 ${USB_CONFIGS_DIR}/f2
+elif [ $UVC_MULTI = two ];then
+   ln -s ${USB_FUNCTIONS_DIR}/uvc.gs2 ${USB_CONFIGS_DIR}/f2
+   ln -s ${USB_FUNCTIONS_DIR}/uvc.gs3 ${USB_CONFIGS_DIR}/f3
 fi
-
 if [ "$CDC_ENABLE" = "YES" ];then
 	cdc_device_config
 fi
