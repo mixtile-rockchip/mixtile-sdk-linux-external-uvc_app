@@ -73,7 +73,7 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     librockit.a
     librockchip_mpp.a
     librkaudio_detect.a
-    libaec_bf_process.a
+    librkaudio_vqe.a
     librga.a
 )
     message(STATUS "RK_ENABLE_FASTBOOT is enabled.")

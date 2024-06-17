@@ -44,7 +44,7 @@ set(UAC_SOURCE
 #)
 
 #set(UAC_AUDIO_ALGORITHM
-#    ${CMAKE_CURRENT_LIST_DIR}/libs/libaec_bf_process.so)
+#    ${CMAKE_CURRENT_LIST_DIR}/libs/librkaudio_vqe.so)
 #install(FILES ${UAC_AUDIO_ALGORITHM} DESTINATION lib)
 
 #ADD_EXECUTABLE(uac_app ${UAC_SOURCE})
