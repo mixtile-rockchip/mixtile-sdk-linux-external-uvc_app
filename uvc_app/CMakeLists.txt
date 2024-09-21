@@ -5,6 +5,12 @@ add_definitions(-g)
 PROJECT(rk_mpi_uvc)
 include(FindPkgConfig)
 
+add_definitions(
+		-Wall -g -O3 -ggdb -gdwarf -funwind-tables -rdynamic
+		-Wno-unused-function
+		-Wno-unused-parameter -D_GNU_SOURCE
+		)
+
 include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
@@ -27,6 +33,17 @@ if(COMPILE_FOR_UVC_UAC)
   include(uac/uac.cmake)
 endif()
 
+if(${RK_APP_CHIP} STREQUAL "rv1106")
+include_directories(isp/rv1106)
+set(ISP_SOURCE isp/rv1106/isp.c)
+elseif(${RK_APP_CHIP} STREQUAL "rv1103b")
+include_directories(isp/rv1103b)
+set(ISP_SOURCE isp/rv1103b/isp.c)
+else()
+include_directories(isp/rv1106)
+set(ISP_SOURCE isp/rv1106/isp.c)
+endif()
+
 set(LIB_SOURCE
     uvc/uvc-gadget.c
     uvc/uvc_video.cpp
@@ -42,7 +59,6 @@ set(LIB_SOURCE
     uvc/camera_pu_control.c
     uvc/cJSON/cJSON.c
     uvc/osd.c
-    isp/isp.c
     param/dictionary.c
     param/iniparser.c
     param/param.c
@@ -52,6 +68,7 @@ if(COMPILE_FOR_UVC_UAC)
 add_definitions(-DCOMPILE_FOR_UVC_UAC)
 set(SOURCE
     main.c
+    ${ISP_SOURCE}
     ${LIB_SOURCE}
     ${UAC_SOURCE}
 )
@@ -60,6 +77,7 @@ else()
 
 set(SOURCE
     main.c
+    ${ISP_SOURCE}
     ${LIB_SOURCE}
 )
 

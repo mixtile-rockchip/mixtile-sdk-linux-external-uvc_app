@@ -23,15 +23,17 @@ PKG_CONF_OPTS += -DRK_ENABLE_FASTBOOT=ON
 RK_APP_OPTS += -DRK_ENABLE_FASTBOOT
 endif
 
-ifeq ($(RK_APP_CHIP), rv1106)
+ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b),)
 ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
 	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
 else
 $(info ### disable make uvc demo)
 endif
-else 
+else
 $(info ### unknow RK_APP_CHIP)
 endif
+
+PKG_CONF_OPTS += -DRK_APP_CHIP=$(RK_APP_CHIP)
 
 RK_APP_CFLAGS = -I $(RK_APP_MEDIA_INCLUDE_PATH) \
 				-I $(RK_APP_MEDIA_INCLUDE_PATH)/libdrm \

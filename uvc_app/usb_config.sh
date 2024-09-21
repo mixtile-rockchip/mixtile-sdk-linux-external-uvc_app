@@ -4,7 +4,7 @@
 # Available options: NO (close), ONE (Expand a device), TWO (Expand two devices)
 UVC_MULTI=NO
 CDC_ENABLE=NO
-ADB_ENABLE=NO
+ADB_ENABLE=YES
 USB_FUNCTIONS_DIR=/sys/kernel/config/usb_gadget/rockchip/functions
 USB_CONFIGS_DIR=/sys/kernel/config/usb_gadget/rockchip/configs/b.1
 USB_FUNCTIONS_CNT=1

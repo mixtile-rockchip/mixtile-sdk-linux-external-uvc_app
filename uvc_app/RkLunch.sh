@@ -76,20 +76,20 @@ post_chk()
 		rk_mpi_uvc &
 	fi
 
-        while true
-        do
-           sleep 2
-           if [ -f "/tmp/uvc_stop_check" ]; then
-              echo " stop check usb state sh " && break
-           else
-              check_usb_state
-           fi
+	while true
+	do
+		sleep 2
+		if [ -f "/tmp/uvc_stop_check" ]; then
+			echo " stop check usb state sh " && break
+		else
+			check_usb_state
+		fi
 
-           if [ -f "/tmp/reboot_loader" ]; then
-              echo "exec reboot loader cmd..."
-              reboot loader &
-           fi
-        done
+		if [ -f "/tmp/reboot_loader" ]; then
+			echo "exec reboot loader cmd..."
+			reboot loader &
+		fi
+	done
 }
 start_app()
 {

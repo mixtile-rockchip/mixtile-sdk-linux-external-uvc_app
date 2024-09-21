@@ -39,9 +39,7 @@ extern int rk_mpi_uvc_log_level;
     if (enable_minilog)                                                        \
       minilog_info("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
     else {                                                                     \
-      struct timeval tv;                                                       \
-      gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
+      fprintf(stderr, "[%s][%s][%d]:" format,                                  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -53,9 +51,7 @@ extern int rk_mpi_uvc_log_level;
     if (enable_minilog)                                                        \
       minilog_warn("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__);  \
     else {                                                                     \
-      struct timeval tv;                                                       \
-      gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
+      fprintf(stderr, "[%s][%s][%d]:" format,                                  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -67,9 +63,7 @@ extern int rk_mpi_uvc_log_level;
     if (enable_minilog)                                                        \
       minilog_error("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
     else {                                                                     \
-      struct timeval tv;                                                       \
-      gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
+      fprintf(stderr, "[%s][%s][%d]:" format,                                  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
@@ -81,9 +75,7 @@ extern int rk_mpi_uvc_log_level;
     if (enable_minilog)                                                        \
       minilog_debug("[%s][%s]:" format, LOG_TAG, __FUNCTION__, ##__VA_ARGS__); \
     else {                                                                     \
-      struct timeval tv;                                                       \
-      gettimeofday(&tv, NULL);                                                 \
-      fprintf(stderr, "[%d.%06d][%s][%s][%d]:" format, tv.tv_sec, tv.tv_usec,  \
+      fprintf(stderr, "[%s][%s][%d]:" format,                                  \
               LOG_TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__);                 \
     }                                                                          \
   } while (0)
