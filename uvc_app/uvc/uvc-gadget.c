@@ -968,9 +968,9 @@ static void uvc_close(struct uvc_device *dev) {
 /* ---------------------------------------------------------------------------
  * UVC streaming related
  */
-static void uvc_video_release_cache_buffer(struct uvc_device *dev,
+struct uvc_buffer * uvc_video_release_cache_buffer(struct uvc_device *dev,
                                            struct v4l2_buffer *buf) {
-  uvc_user_release_cache_buffer(dev, buf, dev->video_id);
+  return uvc_user_release_cache_buffer(dev, buf, dev->video_id);
 }
 
 static struct uvc_buffer *uvc_video_fill_buffer(struct uvc_device *dev,
@@ -985,6 +985,7 @@ static int uvc_video_process(struct uvc_device *dev) {
   int retry_cnt = 0;
   bool get_ok = false;
   struct uvc_buffer *uvc_buf = NULL;
+  struct uvc_buffer *cache_buf = NULL;
 
   /*
    * Return immediately if UVC video output device has not started
@@ -1023,8 +1024,13 @@ static int uvc_video_process(struct uvc_device *dev) {
     do {
       ret = ioctl(dev->uvc_fd, VIDIOC_DQBUF, &dev->ubuf);
       if (ret == 0) {
+        cache_buf = NULL;
         dev->dqbuf_count++;
-        uvc_video_release_cache_buffer(dev, &dev->ubuf);
+
+        cache_buf = uvc_video_release_cache_buffer(dev, &dev->ubuf);
+        if (NULL != cache_buf)
+            uvc_buffer_write_set(dev->video_id, cache_buf);
+
         LOG_DEBUG(
             "dev->dqbuf_count:%lld, %d: DeQueued buffer at UVC side = %d\n",
             dev->dqbuf_count, dev->video_id, dev->ubuf.index);
@@ -1070,7 +1076,6 @@ static int uvc_video_process(struct uvc_device *dev) {
         // return ret;  // will err if just return.
       } else {
         dev->qbuf_count++;
-        uvc_buffer_write_set(dev->video_id, uvc_buf);
         // for save mb buf(when destory uvc need clear cache mb buf)
         uvc_buffer_cache_set(dev->video_id, uvc_buf);
       }

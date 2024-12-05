@@ -141,7 +141,7 @@ struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v,
                                     bool init);
 int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
                          int index, int len);
-void uvc_user_release_cache_buffer(struct uvc_device *dev,
+struct uvc_buffer * uvc_user_release_cache_buffer(struct uvc_device *dev,
                                    struct v4l2_buffer *buf, int id);
 bool uvc_buffer_read_enable(int id);
 struct uvc_buffer *uvc_buffer_write_get(int id);

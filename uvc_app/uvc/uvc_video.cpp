@@ -1105,11 +1105,12 @@ struct uvc_buffer *uvc_user_fill_buffer(struct uvc_device *dev,
   return buffer;
 }
 
-static void _uvc_user_release_cache_buffer(struct uvc_video *v,
+static struct uvc_buffer* _uvc_user_release_cache_buffer(struct uvc_video *v,
                                            struct uvc_device *dev,
                                            struct v4l2_buffer *buf) {
   struct uvc_buffer buffer;
   bool matching = false;
+  struct uvc_buffer *cache_buffer = NULL;
 
   for (int i = 0; i < dev->nbufs; i++) {
      if (dev->io == IO_METHOD_DMA_BUFF &&
@@ -1130,26 +1131,32 @@ static void _uvc_user_release_cache_buffer(struct uvc_video *v,
     }
   }
   if (matching) {
-    uvc_buffer_pop_assign_cache(&v->uvc->cache, &buffer);
+    cache_buffer = uvc_buffer_pop_assign_cache(&v->uvc->cache, &buffer);
     _uvc_mpi_buffer_release(dev, &buffer, true);
   } else {
     LOG_ERROR("not find matching: fd:%d index:%d\n", buf->m.fd, buf->index);
   }
+
+  return cache_buffer;
 }
 
 // uvc driver return the buf
-void uvc_user_release_cache_buffer(struct uvc_device *dev,
+struct uvc_buffer * uvc_user_release_cache_buffer(struct uvc_device *dev,
                                    struct v4l2_buffer *buf, int id) {
+  struct uvc_buffer *cache_buffer = NULL;
+
   pthread_mutex_lock(&mtx_v);
   if (_uvc_video_id_check(id)) {
     for (std::list<struct uvc_video *>::iterator i = lst_v.begin();
          i != lst_v.end(); ++i) {
       struct uvc_video *l = *i;
       if (id == l->id) {
-        _uvc_user_release_cache_buffer(l, dev, buf);
+        cache_buffer = _uvc_user_release_cache_buffer(l, dev, buf);
         break;
       }
     }
   }
   pthread_mutex_unlock(&mtx_v);
+
+  return cache_buffer;
 }

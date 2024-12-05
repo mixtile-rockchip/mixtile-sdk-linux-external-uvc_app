@@ -11,6 +11,10 @@ add_definitions(
 		-Wno-unused-parameter -D_GNU_SOURCE
 		)
 
+if (RK_ENABLE_FASTBOOT)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-multiple-definition")
+endif()
+
 include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
@@ -36,12 +40,15 @@ endif()
 if(${RK_APP_CHIP} STREQUAL "rv1106")
 include_directories(isp/rv1106)
 set(ISP_SOURCE isp/rv1106/isp.c)
+add_definitions(-DRV1106)
 elseif(${RK_APP_CHIP} STREQUAL "rv1103b")
 include_directories(isp/rv1103b)
 set(ISP_SOURCE isp/rv1103b/isp.c)
+add_definitions(-DRV1103B)
 else()
 include_directories(isp/rv1106)
 set(ISP_SOURCE isp/rv1106/isp.c)
+add_definitions(-DRV1106)
 endif()
 
 set(LIB_SOURCE
