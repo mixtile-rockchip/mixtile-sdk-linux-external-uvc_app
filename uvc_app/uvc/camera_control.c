@@ -55,19 +55,7 @@ int camera_control_start(int id, int width, int height, int fps, int format,
 }
 
 void camera_control_stop(int id) {
-  LOG_INFO("%s: id:%d\n", __func__, id);
-  int ret = 0;
-  if (rk_param_get_int("video.source:enable_aiq", 1)) {
-#ifndef RK_ENABLE_FASTBOOT
-    ret |= rk_isp_deinit(id);
-    ret |= rk_isp_init(id, rkuvc_iq_file_path_);
-#else
-    ret |= rk_isp_fastboot_deinit(id);
-    ret |= rk_isp_fastboot_init(id);
-#endif
-  }
 
-  return ret;
 }
 
 void camera_control_init() {

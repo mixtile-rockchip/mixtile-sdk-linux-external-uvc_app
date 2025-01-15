@@ -1595,6 +1595,8 @@ int rk_isp_fastboot_init(int cam_id) {
 }
 
 int rk_isp_fastboot_deinit(int cam_id) {
+	RK_ISP_CHECK_CAMERA_ID(cam_id);
+
 	if (fastboot_fd > 0)
 		close(fastboot_fd);
 	if (iq_mem != MAP_FAILED)
