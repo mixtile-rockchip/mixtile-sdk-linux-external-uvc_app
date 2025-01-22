@@ -172,6 +172,9 @@ int UACControlMpi::startAi() {
   RK_S32 result = 0;
   AUDIO_SAMPLE_RATE_E rate;
   AIO_ATTR_S aiAttr;
+  AI_CHN_PARAM_S aiChnParam;
+
+  memset(&aiChnParam, 0, sizeof(aiChnParam));
   memset(&aiAttr, 0, sizeof(AIO_ATTR_S));
 
   cardName = UacMpiUtil::getSndCardName(UAC_MPI_TYPE_AI, ctx->mode);
@@ -223,6 +226,13 @@ int UACControlMpi::startAi() {
     ALOGE("ai enable(dev:%d) fail, reason = %x\n", aiDevId, result);
     goto __FAILED;
   }
+
+	aiChnParam.s32UsrFrmDepth = 1; //0, get fail, 1 - u32ChnCnt, can get, if bind to other device, must be < u32ChnCnt
+	result = RK_MPI_AI_SetChnParam(aiDevId, aiChn, &aiChnParam);
+	if (result != RK_SUCCESS) {
+		RK_LOGE("ai set channel params, aiChn = %d", aiChn);
+		return RK_FAILURE;
+	}
 
   result = RK_MPI_AI_EnableChn(aiDevId, aiChn);
   if (result != 0) {

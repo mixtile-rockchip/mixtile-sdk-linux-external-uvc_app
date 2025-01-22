@@ -24,12 +24,9 @@
 #define LOG_TAG "amixer"
 #endif
 
-const static char *sRefCtrlName = "I2STDM Digital Loopback Mode";
-const static char *sPpmCtrlName = "PCM Clk Compensation In PPM";
-
 RK_S32 UACAmixer::set(AUDIO_DEV AmixDevId, const char *ctrlName,
                       const char *value) {
-  ALOGD("AmixDevId = %d, ctrl = %s, value = %s", AmixDevId, ctrlName, value);
+  ALOGD("AmixDevId = %d, ctrl = %s, value = %s\n", AmixDevId, ctrlName, value);
   return RK_MPI_AMIX_SetControl(AmixDevId, ctrlName, (char *)value);
 }
 
@@ -42,11 +39,52 @@ void UACAmixer::dumpContents(AUDIO_DEV AmixDevId) {
 }
 
 RK_S32 amix_set_ref_mode(AUDIO_DEV AoDevId) {
-  return UACAmixer::set(AoDevId, sRefCtrlName, sChnAttrCfgs[sRefMode].chMode);
+  RK_S32 result = RK_SUCCESS;
+#if defined(RV1106)
+
+	//这是RV1106 回采设置，适用于左mic，右回采
+	// RV1126设置无效，可以不设置，RV1126需要配置asound.conf文件或者内核驱动配置软件回采
+	result =
+	    UACAmixer::set(AoDevId, "I2STDM Digital Loopback Mode", (char *)"Mode2");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set I2STDM Digital Loopback Mode fail, reason = %x\n", result);
+    return RK_FAILURE;
+	}
+
+#elif defined(RV1103B)
+	result = UACAmixer::set(AoDevId, "SAI SDI0 Loopback Src Select",
+	                                (char *)"From SDO0");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set SAI SDI0 Loopback Src Select, reason = %x\n", result);
+    return RK_FAILURE;
+	}
+
+	result = UACAmixer::set(AoDevId, "SAI SDI0 Loopback I2S LR Switch",
+	                                (char *)"Enable");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set SAI SAI SDI0 Loopback I2S LR Switch, reason = %x\n", result);
+		return RK_FAILURE;
+	}
+
+	result = UACAmixer::set(AoDevId, "SAI SDI0 Loopback Switch",
+	                               (char *)"Enable");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set SAI SDI0 Loopback Switch, reason = %x\n", result);
+    return RK_FAILURE;
+	}
+#endif
+  return result;
 }
 
 RK_S32 amix_set_ppm(AUDIO_DEV AoDevId, RK_S32 ppm) {
   char str[64];
   snprintf(str, sizeof(str), "%d", ppm);
+
+#if defined(RV1103B)
+	const static char *sPpmCtrlName = "SAI PCM Clk Compensation In PPM";
+#else
+	const static char *sPpmCtrlName = "PCM Clk Compensation In PPM";
+#endif
+
   return UACAmixer::set(AoDevId, sPpmCtrlName, str);
 }
