@@ -42,8 +42,11 @@ RK_S32 amix_set_ref_mode(AUDIO_DEV AoDevId) {
   RK_S32 result = RK_SUCCESS;
 #if defined(RV1106)
 
-	//这是RV1106 回采设置，适用于左mic，右回采
-	// RV1126设置无效，可以不设置，RV1126需要配置asound.conf文件或者内核驱动配置软件回采
+	/*
+	 * This is the RV1106 feedback setting, suitable for the left mic, right feedback
+	 * RV1126 setting is invalid, can be not set,
+	 * RV1126 needs to configure asound.conf file or kernel driver configuration software feedback.
+	 */
 	result =
 	    UACAmixer::set(AoDevId, "I2STDM Digital Loopback Mode", (char *)"Mode2");
 	if (result != RK_SUCCESS) {

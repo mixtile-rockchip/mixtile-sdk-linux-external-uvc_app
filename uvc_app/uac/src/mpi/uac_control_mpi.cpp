@@ -26,7 +26,7 @@
 #define LOG_TAG "uac_mpi"
 #endif
 
-#define OPEN_VQE 1
+#define OPEN_VQE 0
 
 typedef struct _UacControlMpi {
   int mode;
@@ -170,22 +170,12 @@ int UACControlMpi::startAi() {
         ctx->mode);
   const char *cardName = RK_NULL;
   RK_S32 result = 0;
-  AUDIO_SAMPLE_RATE_E rate;
+  AUDIO_SAMPLE_RATE_E soundCardRate, ChnRate;
   AIO_ATTR_S aiAttr;
   AI_CHN_PARAM_S aiChnParam;
 
   memset(&aiChnParam, 0, sizeof(aiChnParam));
   memset(&aiAttr, 0, sizeof(AIO_ATTR_S));
-
-  cardName = UacMpiUtil::getSndCardName(UAC_MPI_TYPE_AI, ctx->mode);
-  snprintf(reinterpret_cast<char *>(aiAttr.u8CardName),
-           sizeof(aiAttr.u8CardName), "%s", cardName);
-  aiAttr.soundCard.channels =
-      UacMpiUtil::getSndCardChannels(UAC_MPI_TYPE_AI, ctx->mode);
-  aiAttr.soundCard.sampleRate =
-      UacMpiUtil::getSndCardSampleRate(UAC_MPI_TYPE_AI, ctx->mode);
-  aiAttr.soundCard.bitWidth =
-      UacMpiUtil::getSndCardbitWidth(UAC_MPI_TYPE_AI, ctx->mode);
 
   /*
    * 1. if datas are sended from pc to uac device, the ai device is usb,
@@ -194,20 +184,30 @@ int UACControlMpi::startAi() {
         we use the a fix samplerate like 16000.
    */
   if (ctx->mode == UAC_STREAM_PLAYBACK) {
+      soundCardRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getSndCardSampleRate(
+                    UAC_MPI_TYPE_AI, ctx->mode);
     if (OPEN_VQE) {
-      rate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
+      ChnRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
     } else {
-      rate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getSndCardSampleRate(
-          UAC_MPI_TYPE_AI, ctx->mode);
+      ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
     }
   } else {
-    rate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
-    // update samplerate of usb cards which coming from uevent
-    aiAttr.soundCard.sampleRate = rate;
+      // update samplerate of usb cards which coming from uevent
+    soundCardRate = ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
   }
 
+  cardName = UacMpiUtil::getSndCardName(UAC_MPI_TYPE_AI, ctx->mode);
+  snprintf(reinterpret_cast<char *>(aiAttr.u8CardName),
+           sizeof(aiAttr.u8CardName), "%s", cardName);
+  aiAttr.soundCard.channels =
+      UacMpiUtil::getSndCardChannels(UAC_MPI_TYPE_AI, ctx->mode);
+  aiAttr.soundCard.sampleRate = soundCardRate;
+  aiAttr.soundCard.bitWidth =
+      UacMpiUtil::getSndCardbitWidth(UAC_MPI_TYPE_AI, ctx->mode);
+
+
   aiAttr.enBitwidth = UacMpiUtil::getDataBitwidth(UAC_MPI_TYPE_AI, ctx->mode);
-  aiAttr.enSamplerate = rate;
+  aiAttr.enSamplerate = ChnRate;
   aiAttr.enSoundmode = UacMpiUtil::getDataSoundmode(UAC_MPI_TYPE_AI, ctx->mode);
   ALOGD("this:%p, startAi(dev:%d, chn:%d), enSamplerate : %d\n", this, aiDevId,
         aiChn, aiAttr.enSamplerate);
@@ -241,12 +241,8 @@ int UACControlMpi::startAi() {
     return RK_FAILURE;
   }
 
-  /*
-   * If 3A filter is after ai, and the samplerate of ai's datas is not support
-   * by 3A,
-   * enable resample to convert the samplerate.
-   */
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
+
+  if (soundCardRate != ChnRate) {
     result = RK_MPI_AI_EnableReSmp(aiDevId, aiChn, aiAttr.enSamplerate);
     if (result != 0) {
       ALOGE("ai enable resample(dev:%d, chn:%d) fail, reason = %x\n", aiDevId,
@@ -309,8 +305,10 @@ int UACControlMpi::startAo() {
   const char *cardName = RK_NULL;
   RK_S32 result;
   AIO_ATTR_S aoAttr;
-  AUDIO_SAMPLE_RATE_E rate;
+  AUDIO_SAMPLE_RATE_E soundCardRate, ChnRate;
   AUDIO_SOUND_MODE_E soundMode;
+	AO_CHN_PARAM_S stParams;
+
   memset(&aoAttr, 0, sizeof(AIO_ATTR_S));
 
   cardName = UacMpiUtil::getSndCardName(UAC_MPI_TYPE_AO, ctx->mode);
@@ -324,23 +322,24 @@ int UACControlMpi::startAo() {
    *    we set the samplerate which uevent report.
    */
   if (ctx->mode == UAC_STREAM_RECORD) {
-    rate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getSndCardSampleRate(
+    soundCardRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getSndCardSampleRate(
         UAC_MPI_TYPE_AO, ctx->mode);
+    ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
   } else {
-    rate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
+    soundCardRate = ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
   }
 
   aoAttr.soundCard.channels =
       UacMpiUtil::getSndCardChannels(UAC_MPI_TYPE_AO, ctx->mode);
-  aoAttr.soundCard.sampleRate = rate;
+  aoAttr.soundCard.sampleRate = soundCardRate;
   aoAttr.soundCard.bitWidth =
       UacMpiUtil::getSndCardbitWidth(UAC_MPI_TYPE_AO, ctx->mode);
 
   aoAttr.enBitwidth = UacMpiUtil::getDataBitwidth(UAC_MPI_TYPE_AO, ctx->mode);
   if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    rate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
+    ChnRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
   }
-  aoAttr.enSamplerate = rate;
+  aoAttr.enSamplerate = ChnRate;
   soundMode = UacMpiUtil::getDataSoundmode(UAC_MPI_TYPE_AO, ctx->mode);
   if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
     soundMode = AUDIO_SOUND_MODE_MONO;
@@ -371,11 +370,13 @@ int UACControlMpi::startAo() {
     return RK_FAILURE;
   }
 
-  result = RK_MPI_AO_EnableReSmp(aoDevId, aoChn, aoAttr.enSamplerate);
-  if (result != 0) {
-    ALOGE("ao enable resample(dev:%d, chn:%d) fail, reason = %x\n", aoDevId,
-          aoChn, result);
-    return RK_FAILURE;
+  if (ChnRate != soundCardRate) {
+    result = RK_MPI_AO_EnableReSmp(aoDevId, aoChn, aoAttr.enSamplerate);
+    if (result != 0) {
+      ALOGE("ao enable resample(dev:%d, chn:%d) fail, reason = %x\n", aoDevId,
+            aoChn, result);
+      return RK_FAILURE;
+    }
   }
 
   if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {

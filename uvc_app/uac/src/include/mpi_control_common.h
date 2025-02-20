@@ -41,8 +41,8 @@ typedef enum _UacMpiType {
 } UacMpiType;
 
 typedef enum _UacMpiAODevId {
-  AO_USB_DEV, // ao[0]
   AO_SPK_DEV, // ao[1]
+  AO_USB_DEV, // ao[0]
 } UacMpiAODevId;
 
 typedef enum _UacMpiAIDevId {
