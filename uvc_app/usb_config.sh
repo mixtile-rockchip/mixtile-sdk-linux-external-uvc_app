@@ -4,22 +4,39 @@
 # Available options: NO (close), ONE (Expand a device), TWO (Expand two devices)
 UVC_MULTI=NO
 CDC_ENABLE=NO
-ADB_ENABLE=YES
+ADB_ENABLE=NO
 USB_FUNCTIONS_DIR=/sys/kernel/config/usb_gadget/rockchip/functions
 USB_CONFIGS_DIR=/sys/kernel/config/usb_gadget/rockchip/configs/b.1
 USB_FUNCTIONS_CNT=1
 
 syslink_function()
 {
-	ln -s ${USB_FUNCTIONS_DIR}/$1 ${USB_CONFIGS_DIR}/f${USB_FUNCTIONS_CNT}
-	let USB_FUNCTIONS_CNT=USB_FUNCTIONS_CNT+1
+        ln -s ${USB_FUNCTIONS_DIR}/$1 ${USB_CONFIGS_DIR}/f${USB_FUNCTIONS_CNT}
+        let USB_FUNCTIONS_CNT=USB_FUNCTIONS_CNT+1
+}
+
+configure_uvc_resolution_nv12()
+{
+   UVC_DISPLAY_W=$1
+   UVC_DISPLAY_H=$2
+   UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_nv12/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+   mkdir ${UVC_DISPLAY_DIR}
+   echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
+   echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
+   echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
+   echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
+   echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+   echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
+   echo -e "333333\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+   echo 12 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_nv12/bBitsPerPixel
+   echo -ne \\x4e\\x56\\x31\\x32\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_nv12/guidFormat
 }
 
 configure_uvc_resolution_yuyv()
 {
     UVC_DISPLAY_W=$1
     UVC_DISPLAY_H=$2
-    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_yuyv/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
     mkdir ${UVC_DISPLAY_DIR}
     echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
     echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
@@ -28,36 +45,8 @@ configure_uvc_resolution_yuyv()
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
     echo -e "333333\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
-}
-
-configure_uvc_resolution_yuyv_720p()
-{
-    UVC_DISPLAY_W=$1
-    UVC_DISPLAY_H=$2
-    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
-    mkdir ${UVC_DISPLAY_DIR}
-    echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
-    echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
-    echo 1000000 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
-    echo -e "1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
-}
-
-configure_uvc_resolution_yuyv_1080p()
-{
-    UVC_DISPLAY_W=$1
-    UVC_DISPLAY_H=$2
-    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
-    mkdir ${UVC_DISPLAY_DIR}
-    echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
-    echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
-    echo 2500000 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
-    echo -e "2500000\n5000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+    echo 16 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_yuyv/bBitsPerPixel
+    echo -ne \\x59\\x55\\x59\\x32\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_yuyv/guidFormat
 }
 
 configure_uvc_resolution_mjpeg()
@@ -90,22 +79,23 @@ configure_uvc_resolution_h264()
 }
 configure_uvc_resolution_h265()
 {
-	UVC_DISPLAY_W=$1
-	UVC_DISPLAY_H=$2
-	UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
-	mkdir ${UVC_DISPLAY_DIR}
-	echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
-	echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
-	echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
-	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
-	echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-	echo -e "333333\n400000\n500000\n666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
-	echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
+        UVC_DISPLAY_W=$1
+        UVC_DISPLAY_H=$2
+        UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+        mkdir ${UVC_DISPLAY_DIR}
+        echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
+        echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
+        echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
+        echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
+        echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+        echo -e "333333\n400000\n500000\n666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+        echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
 }
+
 
 cdc_device_config()
 {
-	mkdir ${USB_FUNCTIONS_DIR}/acm.g0
+        mkdir ${USB_FUNCTIONS_DIR}/acm.g0
    syslink_function acm.g0
 }
 
@@ -119,70 +109,63 @@ adb_device_config()
 
 uvc_device_config()
 {
-  UVC_GS=$1
-  UVC_NAME=$2
-  mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS -m 0770
-  echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/device_name
-  echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/function_name
-  if [ $UVC_MULTI = ONE ];then
-     echo 2048 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
-  elif [ $UVC_MULTI = TWO ];then
-     echo 1024 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
-  else
-     echo 3072 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
-  fi
-  echo 2 > ${USB_FUNCTIONS_DIR}/$UVC_GS/uvc_num_request
-  #echo 1 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_bulk
+   UVC_GS=$1
+   UVC_NAME=$2
 
-  mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/fs/h
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/ss/h
-  ##YUYV support config
-  mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/uncompressed/u
-  configure_uvc_resolution_yuyv 320 240
-  configure_uvc_resolution_yuyv 640 480
-  configure_uvc_resolution_yuyv_720p 1280 720
-  configure_uvc_resolution_yuyv_1080p 1920 1080
+   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS -m 0770
+   echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/device_name
+   echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/function_name
+   if [ $UVC_MULTI = ONE ];then
+      echo 2048 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
+   elif [ $UVC_MULTI = TWO ];then
+      echo 1024 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
+   else
+      echo 3072 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
+   fi
+   echo 2 > ${USB_FUNCTIONS_DIR}/$UVC_GS/uvc_num_request
+   #echo 1 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_bulk
 
-  ##mjpeg support config
-  mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m
-  configure_uvc_resolution_mjpeg 320 240
-  configure_uvc_resolution_mjpeg 640 360
-  configure_uvc_resolution_mjpeg 640 480
-  configure_uvc_resolution_mjpeg 768 448
-  configure_uvc_resolution_mjpeg 1280 720
-  configure_uvc_resolution_mjpeg 1024 768
-  configure_uvc_resolution_mjpeg 1920 1080
-  configure_uvc_resolution_mjpeg 2048 1536
-  configure_uvc_resolution_mjpeg 2688 1520
+   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/fs/h
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/ss/h
 
-  ## h.264 support config
-  mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1
-  configure_uvc_resolution_h264 640 480
-  configure_uvc_resolution_h264 1280 720
-  configure_uvc_resolution_h264 1920 1080
-  configure_uvc_resolution_h264 2048 1536
-  configure_uvc_resolution_h264 2560 1440
-  configure_uvc_resolution_h264 2688 1520
+   mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/header/h
+
+   ##YUYV support config
+   mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/uncompressed/u_yuyv
+   configure_uvc_resolution_yuyv 1280 720
+   configure_uvc_resolution_yuyv 1920 1080
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_yuyv ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/u_yuyv
+
+   ##NV12 support config
+   mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/uncompressed/u_nv12
+   configure_uvc_resolution_nv12 1280 720
+   configure_uvc_resolution_nv12 1920 1080
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_nv12 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/u
+
+   ##mjpeg support config
+   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m
+   configure_uvc_resolution_mjpeg 1024 768
+   configure_uvc_resolution_mjpeg 1920 1080
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/m
+
+   ## h.264 support config
+   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1
+   configure_uvc_resolution_h264 1280 720
+   configure_uvc_resolution_h264 1920 1080
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f1
 
   ## h.265 support config
-  mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2
-  configure_uvc_resolution_h265 640 480
-  configure_uvc_resolution_h265 1280 720
-  configure_uvc_resolution_h265 1920 1080
-  configure_uvc_resolution_h265 2048 1536
-  configure_uvc_resolution_h265 2560 1440
-  configure_uvc_resolution_h265 2688 1520
+   mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2
+   configure_uvc_resolution_h265 1280 720
+   configure_uvc_resolution_h265 1920 1080
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f2
 
-  mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/header/h
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/u
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/m
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f1
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/f2
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/fs/h
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/hs/h
-  ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/ss/h
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/fs/h
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/hs/h
+   ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/class/ss/h
 }
+
 uac1_device_config()
 {
   UAC=$1
@@ -277,8 +260,8 @@ insmod /oem/usr/ko/usb_f_uac1_legacy.ko
 insmod /oem/usr/ko/usb_f_uvc.ko
 
 if [ "$CDC_ENABLE" = "YES" ];then
-	insmod /oem/usr/ko/u_serial.ko
-	insmod /oem/usr/ko/usb_f_acm.ko
+        insmod /oem/usr/ko/u_serial.ko
+        insmod /oem/usr/ko/usb_f_acm.ko
 fi
 
 insmod /oem/usr/ko/phy-rockchip-inno-usb2.ko      #for rv1106
@@ -331,6 +314,7 @@ elif [ $UVC_MULTI = TWO ];then
    uvc_device_config uvc.gs2 "RK UVC 1"
    uvc_device_config uvc.gs3 "RK UVC 2"
 fi
+
 ##reset config,del default adb config
 if [ -e ${USB_CONFIGS_DIR}/ffs.adb ]; then
    #for rk1808 kernel 4.4
@@ -381,7 +365,7 @@ elif [ $UVC_MULTI = TWO ];then
 fi
 
 if [ "$CDC_ENABLE" = "YES" ];then
-	cdc_device_config
+        cdc_device_config
 fi
 
 if [ "$ADB_ENABLE" = "YES" ];then

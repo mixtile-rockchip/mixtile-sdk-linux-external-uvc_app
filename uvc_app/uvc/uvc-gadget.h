@@ -123,12 +123,7 @@ enum io_method {
   IO_METHOD_DMA_BUFF,
 };
 
-#define UVC_IO_METHOD_MMAP 0
-#define UVC_IO_METHOD_USERPTR 1
-#define UVC_IO_METHOD_DMA_BUFF 2
-
 #define USE_MPI_BUF_TO_UVC_VIDEO_BUFFER 1
-#define UVC_IO_METHOD UVC_IO_METHOD_USERPTR
 
 /* Buffer representing one video frame */
 struct buffer {
@@ -142,6 +137,7 @@ struct v4l2_buffer_info {
   void *frame; // mb
   int fd;
   int index;
+  uint32_t offset;
   unsigned long userptr;
 };
 
@@ -160,7 +156,6 @@ struct uvc_device {
   /* uvc device specific */
   int uvc_fd;
   int is_streaming;
-  int run_standalone;
   char *uvc_devname;
   struct uvc_function_config *fc;
   int suspend;

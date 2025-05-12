@@ -788,8 +788,20 @@ int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
       dev->vbuf_info[index].index = send_buf->index;
       dev->vbuf_info[index].fd = send_buf->fd;
       dev->vbuf_info[index].frame = send_buf->frame;
-      if (dev->io == IO_METHOD_USERPTR)
-        dev->vbuf_info[index].userptr = (unsigned long)dev->dummy_buf[send_buf->index].start;
+
+      switch (dev->io)
+      {
+        case IO_METHOD_MMAP:
+          dev->vbuf_info[index].offset = (unsigned long)dev->mem[send_buf->index].buf.m.offset;
+        break;
+
+        case IO_METHOD_USERPTR:
+          dev->vbuf_info[index].userptr = (unsigned long)dev->dummy_buf[send_buf->index].start;
+        break;
+
+        default:
+          break;
+      }
 
       LOG_INFO("debug info! save index:%d send index:%d i:%d send_buf_fd:%d "
                "send_buf_frame:%p "
@@ -1062,6 +1074,11 @@ static struct uvc_buffer *_uvc_user_fill_buffer(struct uvc_video *v,
       memcpy(dev->dummy_buf[buffer->index].start, buffer->buffer, buffer->size);
       buf->length = dev->dummy_buf[buffer->index].length;
       break;
+    case IO_METHOD_MMAP:
+      buf->index = buffer->index;
+      buf->sequence = buffer->seq;
+			memcpy(dev->mem[buffer->index].start, buffer->buffer, buffer->size);
+      break;
     default:
       LOG_ERROR("no support this io method:%d\n", dev->io);
       break;
@@ -1124,6 +1141,13 @@ static struct uvc_buffer* _uvc_user_release_cache_buffer(struct uvc_video *v,
 	  } else if (dev->io == IO_METHOD_USERPTR &&
                dev->vbuf_info[i].userptr == buf->m.userptr &&
                dev->vbuf_info[i].index == buf->index) {
+      buffer.frame = dev->vbuf_info[i].frame;
+      buffer.fd = dev->vbuf_info[i].fd;
+      matching = true;
+      break;
+    } else if (dev->io == IO_METHOD_MMAP &&
+             dev->vbuf_info[i].index == buf->index &&
+             dev->vbuf_info[i].offset == buf->m.offset) {
       buffer.frame = dev->vbuf_info[i].frame;
       buffer.fd = dev->vbuf_info[i].fd;
       matching = true;

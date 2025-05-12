@@ -105,26 +105,18 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
       }
     }
 
+    viCtx.stChnAttr.u32Depth = uvcCfg->vi_cfg[chnType].depth;
+
     switch (uvcCfg->uvc_cfg.fcc) {
     case V4L2_PIX_FMT_YUYV:
     case V4L2_PIX_FMT_NV12: // reserver
-#if 0
-      if (uvcCfg->uvc_cfg.width == 1280) {
-        LOG_ERROR("vi workaround and here alloc 1 buf count!!!\n");
-        uvcCfg->vi_cfg[chnType].buf_cnt =
-            1; // workaround for 1280*720 vpss stuck
-      }
-#endif
       viCtx.stChnAttr.enPixelFormat =
-          uvcCfg->vi_cfg[chnType].format; // RK_FMT_YUV422_YUYV;
-      viCtx.stChnAttr.u32Depth = 0; // viCtx.stChnAttr.stIspOpt.u32BufCount;  //
-                                    // bind 0; not bind u32BufCount;
+          uvcCfg->vi_cfg[chnType].format;
       break;
     case V4L2_PIX_FMT_MJPEG:
     case V4L2_PIX_FMT_H264:
     case V4L2_PIX_FMT_H265:
       viCtx.stChnAttr.enPixelFormat = RK_FMT_YUV420SP;
-      viCtx.stChnAttr.u32Depth = 0; // bind 0; not bind u32BufCount;
       break;
     default:
       LOG_ERROR("vi not support this fcc 0x%x\n", uvcCfg->uvc_cfg.fcc);
@@ -133,7 +125,6 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
     break;
   case MPI_VI_CHANNEL_TYPE_NN:
     viCtx.stChnAttr.enPixelFormat = uvcCfg->vi_cfg[chnType].format;
-    viCtx.stChnAttr.u32Depth = 0;
     break;
   default:
     LOG_ERROR("vi not support this chnType 0x%x\n", chnType);

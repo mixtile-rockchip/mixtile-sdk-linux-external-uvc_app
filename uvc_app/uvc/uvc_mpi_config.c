@@ -270,6 +270,11 @@ static int parse_check_uvc_mpi_vi_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
           mpiViCfg->buf_cnt = child_item->valueint;
           mpiViCfg->change |= MPI_VI_CFG_CHANGE_BUF_CNT;
         }
+        child_item = cJSON_GetObjectItem(child_property_param, "depth");
+        if (child_item) {
+          mpiViCfg->depth = child_item->valueint;
+          mpiViCfg->change |= MPI_VI_CFG_CHANGE_DEPTH;
+        }
         child_item = cJSON_GetObjectItem(child_property_param, "memory_type");
         if (child_item) {
           switch (child_item->valueint) {

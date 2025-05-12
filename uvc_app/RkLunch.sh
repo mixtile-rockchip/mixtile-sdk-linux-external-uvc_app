@@ -67,6 +67,7 @@ post_chk()
 	export uac_app_log_level=2
 
 	touch /tmp/uvc_no_timeout
+	/etc/init.d/S50usbdevice stop
 	/oem/usr/bin/usb_config.sh uac1
 	ifconfig lo 127.0.0.1
 
@@ -93,9 +94,6 @@ post_chk()
 }
 start_app()
 {
-  if [ -f "/etc/init.d/S50usbdevice" ];then
-     mv /etc/init.d/S50usbdevice /etc/S50usbdevice -f
-  fi
   echo "##### start uvc app ..."
   post_chk &
 }

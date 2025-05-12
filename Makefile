@@ -23,7 +23,7 @@ PKG_CONF_OPTS += -DRK_ENABLE_FASTBOOT=ON
 RK_APP_OPTS += -DRK_ENABLE_FASTBOOT
 endif
 
-ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b),)
+ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b rv1126b),)
 ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
 	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
 else

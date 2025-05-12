@@ -76,6 +76,7 @@ typedef enum _MpiViCfgChange {
   MPI_VI_CFG_CHANGE_MAX_WIDTH = UVC_MPI_CFG_CHANGE_BIT(13),
   MPI_VI_CFG_CHANGE_MAX_HEIGHT = UVC_MPI_CFG_CHANGE_BIT(14),
   MPI_VI_CFG_CHANGE_FORMAT = UVC_MPI_CFG_CHANGE_BIT(15),
+  MPI_VI_CFG_CHANGE_DEPTH = UVC_MPI_CFG_CHANGE_BIT(16),
   MPI_VI_CFG_CHANGE_ALL = (0xffffffff),
 } MpiViCfgChange;
 
@@ -275,6 +276,7 @@ typedef struct {
   RK_U32 dev_id;
   RK_U32 channel_id;
   RK_U32 buf_cnt;
+  RK_U32 depth;
   RK_U32 assign_width;
   RK_U32 assign_height;
   RK_U32 min_width;

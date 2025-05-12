@@ -53,6 +53,8 @@
 #define UVC_DYNAMIC_DEBUG_OUT_CHECK "/tmp/uvc_out"
 #define UVC_DYNAMIC_DEBUG_FPS "/tmp/uvc_fps"
 
+#define RK_ALIGN(x, a)         (((x) + (a) - 1) & ~((a) - 1))
+
 static pthread_mutex_t gUvcProcessLock = PTHREAD_MUTEX_INITIALIZER;
 static UVCProcess *gUvcProcess[CAM_MAX_NUM];
 
@@ -747,6 +749,282 @@ UVC_RET_TYPE queue_uvc_buf(UVCProcessCtx *ctx) {
   return UVC_RET_OK;
 }
 
+
+static int32_t getPicMultiple(PIXEL_FORMAT_E pixelFormat, RK_U32 *mutipleNum, RK_U32 *mutipleDen) {
+    RK_U32 tmpMutipleNum = 1;
+    RK_U32 tmpMutipleDen = 1;
+
+    switch (pixelFormat) {
+      case RK_FMT_YUV400SP: {
+        tmpMutipleNum = 1;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_YUV420SP:
+      case RK_FMT_YUV420P:
+      case RK_FMT_YUV420P_VU:
+      case RK_FMT_YUV420SP_VU:
+      case RK_FMT_YUV411SP:
+      case RK_FMT_RGB444:
+      case RK_FMT_BGR444: {
+        tmpMutipleNum = 3;
+        tmpMutipleDen = 2;
+      } break;
+      case RK_FMT_YUV422SP:
+      case RK_FMT_YUV422P:
+      case RK_FMT_YUV422SP_VU:
+      case RK_FMT_YUV422_YUYV:
+      case RK_FMT_YUV422_UYVY:
+      case RK_FMT_YUV440SP:
+      case RK_FMT_YUV422_YVYU:
+      case RK_FMT_YUV422_VYUY:
+      case RK_FMT_RGB565:
+      case RK_FMT_BGR565:
+      case RK_FMT_RGB555:
+      case RK_FMT_BGR555:
+      case RK_FMT_ARGB1555:
+      case RK_FMT_ABGR1555:
+      case RK_FMT_ARGB4444:
+      case RK_FMT_ABGR4444:
+      case RK_FMT_BGRA4444:
+      case RK_FMT_RGBA4444:
+      case RK_FMT_RGBA5551:
+      case RK_FMT_BGRA5551: {
+        tmpMutipleNum = 2;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_RGB888:
+      case RK_FMT_BGR888:
+      case RK_FMT_ARGB8565:
+      case RK_FMT_ABGR8565:
+      case RK_FMT_YUV444SP:
+      case RK_FMT_YUV444:
+      case RK_FMT_YUV444P: {
+        tmpMutipleNum = 3;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_ARGB8888:
+      case RK_FMT_ABGR8888:
+      case RK_FMT_BGRA8888:
+      case RK_FMT_RGBA8888: {
+        tmpMutipleNum = 4;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_RGB101010:
+      case RK_FMT_BGR101010: {
+        tmpMutipleNum = 15;
+        tmpMutipleDen = 4;
+      } break;
+      case RK_FMT_YUV420SP_10BIT: {
+        tmpMutipleNum = 15;
+        tmpMutipleDen = 8;
+      } break;
+      case RK_FMT_YUV422SP_10BIT: {
+        tmpMutipleNum = 5;
+        tmpMutipleDen = 2;
+      } break;
+
+      case RK_FMT_RGB_BAYER_SBGGR_8BPP:
+      case RK_FMT_RGB_BAYER_SGBRG_8BPP:
+      case RK_FMT_RGB_BAYER_SGRBG_8BPP:
+      case RK_FMT_RGB_BAYER_SRGGB_8BPP: {
+        tmpMutipleNum = 1;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_RGB_BAYER_SBGGR_10BPP:
+      case RK_FMT_RGB_BAYER_SGBRG_10BPP:
+      case RK_FMT_RGB_BAYER_SGRBG_10BPP:
+      case RK_FMT_RGB_BAYER_SRGGB_10BPP: {
+        tmpMutipleNum = 2;
+        tmpMutipleDen = 1;
+      } break;
+      case RK_FMT_RGB_BAYER_SBGGR_12BPP:
+      case RK_FMT_RGB_BAYER_SGBRG_12BPP:
+      case RK_FMT_RGB_BAYER_SGRBG_12BPP:
+      case RK_FMT_RGB_BAYER_SRGGB_12BPP: {
+        tmpMutipleNum = 2;
+        tmpMutipleDen = 1;
+      } break;
+
+      case RK_FMT_RGB_BAYER_SBGGR_16BPP: {
+        tmpMutipleNum = 2;
+        tmpMutipleDen = 1;
+      } break;
+
+      case RK_FMT_2BPP: {
+        tmpMutipleNum = 1;
+        tmpMutipleDen = 4;
+      } break;
+
+      case RK_FMT_8BPP: {
+        tmpMutipleNum = 1;
+        tmpMutipleDen = 1;
+      } break;
+
+      case RK_FMT_1BPP: {
+        tmpMutipleNum = 1;
+        tmpMutipleDen = 8;
+      } break;
+
+      default:
+        RK_LOGE("unsupport pixel format 0x%x", pixelFormat);
+        return RK_ERR_NOT_SUPPORT;
+    }
+
+    *mutipleNum = tmpMutipleNum;
+    *mutipleDen = tmpMutipleDen;
+
+    return RK_SUCCESS;
+}
+
+static RK_U32 getAfbcBufferSize(const RK_S32 width, const RK_S32 height, const PIXEL_FORMAT_E format) {
+    RK_S32 bpp[3];
+    RK_S32 planes = 1;
+    RK_S32 bodySize = 0;
+    RK_S32 headSize = 0;
+    RK_S32 totalSize = 0;
+    RK_S32 i = 0;
+    RK_S32 sbBytes = 0;
+    RK_S32 sbNums = 0;
+    RK_S32 alignW[3];
+    RK_S32 alignH[3];
+
+    alignW[0] = RK_ALIGN(width, 16);
+    alignH[0] = RK_ALIGN(height, 16);
+
+    switch (format) {
+      case RK_FMT_ARGB8888:
+      case RK_FMT_ABGR8888:
+      case RK_FMT_BGRA8888:
+      case RK_FMT_RGBA8888:
+        bpp[0] = 32;
+        break;
+      case RK_FMT_RGB888:
+      case RK_FMT_BGR888:
+        bpp[0] = 24;
+        break;
+      case RK_FMT_RGB565:
+      case RK_FMT_BGR565:
+        bpp[0] = 16;
+        break;
+      case RK_FMT_ABGR1555:
+      case RK_FMT_BGRA5551:
+      case RK_FMT_RGBA5551:
+      case RK_FMT_ARGB1555:
+        bpp[0] = 16;
+        break;
+      case RK_FMT_YUV422_YUYV:
+      case RK_FMT_YUV422_YVYU:
+        planes = 1;
+        bpp[0] = 16;
+        break;
+      case RK_FMT_YUV420SP:
+      case RK_FMT_YUV420SP_VU:
+        planes = 2;
+        bpp[0] = 8;
+        bpp[1] = 16;
+        alignW[1] = RK_ALIGN(width / 2, 16);
+        alignH[1] = RK_ALIGN(height / 2, 16);
+        break;
+      case RK_FMT_YUV420SP_10BIT:
+        planes = 2;
+        bpp[0] = 10;
+        bpp[1] = 20;
+        alignW[1] = RK_ALIGN(width / 2, 16);
+        alignH[1] = RK_ALIGN(height / 2, 16);
+        break;
+      default:
+        bpp[0] = 32;
+        RK_LOGW("no support format=%x,[%d,%d]", format, width, height);
+        break;
+    }
+
+    for (i = 0; i < planes; i++) {
+        sbBytes = RK_ALIGN(256 * bpp[i] / 8, 128);
+        sbNums = alignW[i] * alignH[i] / 256;
+        bodySize = sbBytes * sbNums;
+        if (planes > 1 && i < 2)
+            bodySize = RK_ALIGN(bodySize, 4096);
+        headSize = RK_ALIGN(alignW[i] * alignH[i] / 16, 4096);
+        totalSize += (bodySize + headSize);
+    }
+
+    return totalSize;
+}
+
+static int32_t getCommonBufferSize(const PIC_BUF_ATTR_S *config, 
+      MB_PIC_CAL_S *result, RK_S32 alignBit) {
+    int32_t ret = RK_SUCCESS;
+    RK_U32 picMutipleNum = 1;
+    RK_U32 picMutipleDen = 1;
+    RK_U32 width = 0;
+    RK_U32 height = 0;
+    RK_U32 virWidth = 0;
+    RK_U32 virHeight = 0;
+    RK_U32 graphicSize = 0;
+    RK_S32 compressMode = 0;
+    PIXEL_FORMAT_E pixelFormat;
+
+    if (config == RK_NULL) {
+        return RK_ERR_NULL_PTR;
+    }
+
+    width = config->u32Width;
+    height = config->u32Height;
+    compressMode = config->enCompMode;
+    pixelFormat = config->enPixelFormat;
+
+    if (width == 0 || height == 0 || compressMode >= COMPRESS_MODE_BUTT) {
+        return RK_ERR_ILLEGAL_PARAM;
+    }
+
+    memset(result, 0, sizeof(MB_PIC_CAL_S));
+
+    virWidth  = RK_ALIGN(width, alignBit);
+    virHeight = RK_ALIGN(height, alignBit);
+
+    if (compressMode == COMPRESS_AFBC_16x16) {
+        graphicSize = getAfbcBufferSize(virWidth, virHeight, pixelFormat);
+        result->u32MBSize = graphicSize;
+        result->u32VirWidth = virWidth;
+        result->u32VirHeight = virHeight;
+        return ret;
+    }
+
+    ret = getPicMultiple(pixelFormat, &picMutipleNum, &picMutipleDen);
+    if (ret != RK_SUCCESS) {
+        return ret;
+    }
+
+    // graphic picture size
+    graphicSize = virWidth * virHeight * picMutipleNum / picMutipleDen;
+
+    result->u32MBSize = graphicSize;
+    result->u32VirWidth = virWidth;
+    result->u32VirHeight = virHeight;
+
+    return ret;
+}
+
+static RK_U32 CalcFrameSize(VIDEO_FRAME_INFO_S *frame) {
+    if (frame == NULL) {
+        return 0;
+    }
+    RK_S32 err = RK_SUCCESS;
+    PIC_BUF_ATTR_S picCalAttr = {0};
+    MB_PIC_CAL_S picResult = {0};
+
+    picCalAttr.u32Width = frame->stVFrame.u32Width;
+    picCalAttr.u32Height = frame->stVFrame.u32Height;
+    picCalAttr.enPixelFormat = frame->stVFrame.enPixelFormat;
+    picCalAttr.enCompMode = frame->stVFrame.enCompressMode;
+    err = getCommonBufferSize(&picCalAttr, &picResult, 2);
+    if (err != RK_SUCCESS) {
+        return 0;
+    }
+
+    return picResult.u32MBSize;
+}
+
 UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   VIDEO_FRAME_INFO_S *videoFrame;
   VENC_STREAM_S *vencFrame;
@@ -767,12 +1045,9 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
       uvc_buf.fd = RK_MPI_MB_Handle2Fd(videoFrame->stVFrame.pMbBlk);
       uvc_buf.seq = videoFrame->stVFrame.u32TimeRef;
       uvc_buf.pts = videoFrame->stVFrame.u64PTS;
-      uvc_buf.size = ctx->mUvcBuf->total_size; // tmp
+      uvc_buf.size = CalcFrameSize(videoFrame);
       uvc_buf.offset = 0;
-      // uvc_buf->size = RK_MPI_MB_GetLength(videoFrame->stVFrame.pMbBlk);  //
-      // need update rockit
       RK_MPI_SYS_MmzFlushCache(videoFrame->stVFrame.pMbBlk, RK_TRUE);
-      // LOG_INFO("uvc_buf->size:%d\n", uvc_buf->size);
       break;
     case UVC_FMT_TYPE_VI_VENC_UVC:
     case UVC_FMT_TYPE_VI_VPSS_VENC_UVC:

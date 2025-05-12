@@ -243,9 +243,18 @@ static int udc_find_video_device(const char *udc, const char *function) {
   int video_id = -1;
   unsigned int i;
   int ret;
+  char gadget_path[256] = {0};
 
-  ret = asprintf(&vpath, "/sys/class/udc/%s/device/gadget/video4linux/video*",
-                 udc ? udc : "*");
+  snprintf(gadget_path, sizeof(gadget_path),
+           "/sys/class/udc/%s/device/gadget.0", udc);
+
+  if (access(gadget_path, F_OK) == 0)
+    ret = asprintf(&vpath, "/sys/class/udc/%s/device/gadget.0/video4linux/video*",
+                  udc ? udc : "*");
+  else
+    ret = asprintf(&vpath, "/sys/class/udc/%s/device/gadget/video4linux/video*",
+                  udc ? udc : "*");
+  
   if (!ret)
     return -1;
 
