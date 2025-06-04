@@ -168,7 +168,8 @@ void mpi_set_volume(int type, UacMpiStream &streamCfg) {
 }
 
 void mpi_set_ppm(int type, UacMpiStream &streamCfg) {
+#if defined(PPM_ENABLE)
   int ppm = streamCfg.config.ppm;
   amix_set_ppm(MIC_SPK_SOUNDCARD_INDEX, ppm);
+#endif
 }
-//#endif

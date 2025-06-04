@@ -75,6 +75,17 @@ RK_S32 amix_set_ref_mode(AUDIO_DEV AoDevId) {
 		ALOGE("ai set SAI SDI0 Loopback Switch, reason = %x\n", result);
     return RK_FAILURE;
 	}
+#elif defined(RV1126B)
+	result = UACAmixer::set(AoDevId, "SAI2 Receive PATH0 Source Select", (char *)"From SDI1");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set SAI2 Receive PATH0 Source Select, reason = %x\n", result);
+		return RK_FAILURE;
+	}
+	result = UACAmixer::set(AoDevId, "SAI2 Receive PATH1 Source Select", (char *)"From SDI0");
+	if (result != RK_SUCCESS) {
+		ALOGE("ai set SAI2 Receive PATH1 Source Select, reason = %x\n", result);
+		return RK_FAILURE;
+	}
 #endif
   return result;
 }
@@ -85,6 +96,8 @@ RK_S32 amix_set_ppm(AUDIO_DEV AoDevId, RK_S32 ppm) {
 
 #if defined(RV1103B)
 	const static char *sPpmCtrlName = "SAI PCM Clk Compensation In PPM";
+#elif defined(RV1126B)
+	const static char *sPpmCtrlName = "SAI2 PCM Clk Compensation In PPM";
 #else
 	const static char *sPpmCtrlName = "PCM Clk Compensation In PPM";
 #endif
