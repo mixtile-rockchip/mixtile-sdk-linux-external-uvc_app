@@ -44,9 +44,6 @@ extern "C" {
 #include <stddef.h>
 #include <unistd.h>
 
-#define V4L2_PIX_FMT_H265                                                      \
-  v4l2_fourcc('H', '2', '6', '5') /* H265 with start codes */
-
 #define YUYV_AS_RAW 0
 
 #define UVC_DYNAMIC_DEBUG_USE_TIME 1 // release version can set to 0

@@ -1191,7 +1191,7 @@ static int parse_check_uvc_mpi_venc_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
     ret |= parse_check_uvc_mpi_venc_common_cfg(child_venc_cfg, mpiCfg, init);
     ret |= parse_check_uvc_mpi_venc_h264_cfg(child_venc_cfg, mpiCfg, init);
     break;
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     ret |= parse_check_uvc_mpi_venc_common_cfg(child_venc_cfg, mpiCfg, init);
     ret |= parse_check_uvc_mpi_venc_h265_cfg(child_venc_cfg, mpiCfg, init);
     break;

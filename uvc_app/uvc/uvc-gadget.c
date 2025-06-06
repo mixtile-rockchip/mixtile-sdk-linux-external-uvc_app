@@ -747,7 +747,8 @@ static int uvc_video_set_format(struct uvc_device *dev) {
   fmt.fmt.pix.field = V4L2_FIELD_NONE;
   if (dev->fcc == V4L2_PIX_FMT_MJPEG)
     fmt.fmt.pix.sizeimage = dev->width * dev->height;
-  if ((dev->fcc == V4L2_PIX_FMT_H264) || (dev->fcc == V4L2_PIX_FMT_H265))
+  if ((dev->fcc == V4L2_PIX_FMT_H264)
+   || (dev->fcc == V4L2_PIX_FMT_HEVC))
 #ifdef RK_ENABLE_FASTBOOT
     fmt.fmt.pix.sizeimage = dev->width * dev->height / 2;
 #else
@@ -1313,7 +1314,7 @@ static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
     break;
   case V4L2_PIX_FMT_MJPEG:
   case V4L2_PIX_FMT_H264:
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     payload_size = dev->imgsize;
     break;
   default:
@@ -1379,10 +1380,11 @@ static int uvc_handle_streamon_event(struct uvc_device *dev) {
   dev->first_buffer_queued = 1;
   dev->is_streaming = 1;
 
-  uvc_control_streamon(dev);
-
   set_uvc_control_start(dev->video_id, dev->width, dev->height, dev->fps,
                         dev->fcc, dev->eptz_flag);
+
+  uvc_control_streamon(dev);
+
   return 0;
 }
 
@@ -1440,7 +1442,7 @@ static void uvc_fill_streaming_control(struct uvc_device *dev,
     ctrl->dwMaxVideoFrameSize = dev->imgsize;
   break;
   case V4L2_PIX_FMT_H264:
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
 #ifdef RK_ENABLE_FASTBOOT
     dev->imgsize = frame->width * frame->height / 2;
 #else
@@ -3486,7 +3488,7 @@ static int uvc_events_process_data(struct uvc_device *dev,
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height);
     break;
     case V4L2_PIX_FMT_H264:
-    case V4L2_PIX_FMT_H265:
+    case V4L2_PIX_FMT_HEVC:
 #ifdef RK_ENABLE_FASTBOOT
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height) / 2;
 #else
@@ -3645,7 +3647,7 @@ static void uvc_events_init(struct uvc_device *dev) {
     break;
   case V4L2_PIX_FMT_MJPEG:
   case V4L2_PIX_FMT_H264:
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     payload_size = dev->imgsize;
     break;
   default:
@@ -3760,7 +3762,7 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
     break;
 
   case 3:
-    udev->fcc = V4L2_PIX_FMT_H265;
+    udev->fcc = V4L2_PIX_FMT_HEVC;
     break;
 
   case 0:
@@ -3853,7 +3855,6 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
       uvc_video_process(udev);
   }
 
-  set_uvc_control_stop(id);
   if (udev->is_streaming) {
     /* ... and now UVC streaming.. */
     uvc_video_stream(udev, 0);
@@ -3863,6 +3864,9 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
   }
   uvc_control_streamoff(id);
   uvc_control_delete(id);
+
+  set_uvc_control_stop(id);
+
   uvc_close(udev);
   set_uvc_control_restart();
   LOG_INFO("uvc_gadget_main exit");

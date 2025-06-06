@@ -125,7 +125,7 @@ extern "C" int uvc_process_config(UVC_CTRL_INFO uvcCtrlInfo) {
   if ((uvcCtrlInfo.fcc == V4L2_PIX_FMT_H264) &&
       !access("/tmp/use_encodec_h265", 0)) {
     LOG_ERROR("force use h265 encodec\n");
-    uvcCtrlInfo.fcc = V4L2_PIX_FMT_H265;
+    uvcCtrlInfo.fcc = V4L2_PIX_FMT_HEVC;
   }
 
   if (uvcCtrlInfo.index >= CAM_MAX_NUM) {
@@ -528,7 +528,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
           ctx->mUvcCfg.venc_cfg.common_cfg.idr_cnt;
 
       break;
-    case V4L2_PIX_FMT_H265:
+    case V4L2_PIX_FMT_HEVC:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss) {
         ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_VENC_UVC;
         ctx->mUvcBuffCount =

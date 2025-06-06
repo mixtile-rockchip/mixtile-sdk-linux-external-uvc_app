@@ -23,9 +23,6 @@
 
 #include "uvc_configfs.h"
 
-#define V4L2_PIX_FMT_H265                                                      \
-  v4l2_fourcc('H', '2', '6', '5') /* H265 with start codes */
-
 #define UVC_FUNCTION_NAME "uvc*"
 
 #define UVC_GUID_FORMAT_MJPEG                                                  \
@@ -72,7 +69,7 @@ static struct uvc_function_format_info uvc_formats[] = {
         .guid = UVC_GUID_FORMAT_H264, .fcc = V4L2_PIX_FMT_H264,
     },
     {
-        .guid = UVC_GUID_FORMAT_H265, .fcc = V4L2_PIX_FMT_H265,
+        .guid = UVC_GUID_FORMAT_H265, .fcc = V4L2_PIX_FMT_HEVC,
     },
     {
         .guid = UVC_GUID_FORMAT_NV12, .fcc = V4L2_PIX_FMT_NV12,

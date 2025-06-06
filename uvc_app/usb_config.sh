@@ -11,8 +11,8 @@ USB_FUNCTIONS_CNT=1
 
 syslink_function()
 {
-        ln -s ${USB_FUNCTIONS_DIR}/$1 ${USB_CONFIGS_DIR}/f${USB_FUNCTIONS_CNT}
-        let USB_FUNCTIONS_CNT=USB_FUNCTIONS_CNT+1
+   ln -s ${USB_FUNCTIONS_DIR}/$1 ${USB_CONFIGS_DIR}/f${USB_FUNCTIONS_CNT}
+   let USB_FUNCTIONS_CNT=USB_FUNCTIONS_CNT+1
 }
 
 configure_uvc_resolution_nv12()
@@ -62,6 +62,7 @@ configure_uvc_resolution_mjpeg()
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
     echo -e "333333\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+    echo -ne \\x4d\\x4a\\x50\\x47\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m/guidFormat
 }
 configure_uvc_resolution_h264()
 {
@@ -79,23 +80,22 @@ configure_uvc_resolution_h264()
 }
 configure_uvc_resolution_h265()
 {
-        UVC_DISPLAY_W=$1
-        UVC_DISPLAY_H=$2
-        UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
-        mkdir ${UVC_DISPLAY_DIR}
-        echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
-        echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
-        echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
-        echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
-        echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-        echo -e "333333\n400000\n500000\n666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
-        echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
+    UVC_DISPLAY_W=$1
+    UVC_DISPLAY_H=$2
+    UVC_DISPLAY_DIR=${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/${UVC_DISPLAY_W}_${UVC_DISPLAY_H}p
+    mkdir ${UVC_DISPLAY_DIR}
+    echo $UVC_DISPLAY_W > ${UVC_DISPLAY_DIR}/wWidth
+    echo $UVC_DISPLAY_H > ${UVC_DISPLAY_DIR}/wHeight
+    echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+    echo -e "333333\n400000\n500000\n666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
+    echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
 }
-
 
 cdc_device_config()
 {
-        mkdir ${USB_FUNCTIONS_DIR}/acm.g0
+   mkdir ${USB_FUNCTIONS_DIR}/acm.g0
    syslink_function acm.g0
 }
 
@@ -272,6 +272,7 @@ insmod /oem/usr/ko/dwc3.ko
 ##main
 #init usb config
 ifconfig lo up   # for adb ok
+ifconfig lo 127.0.0.1
 /etc/init.d/S10udev stop
 umount /sys/kernel/config
 mkdir /dev/usb-ffs -m 0770

@@ -115,7 +115,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
       break;
     case V4L2_PIX_FMT_MJPEG:
     case V4L2_PIX_FMT_H264:
-    case V4L2_PIX_FMT_H265:
+    case V4L2_PIX_FMT_HEVC:
       viCtx.stChnAttr.enPixelFormat = RK_FMT_YUV420SP;
       break;
     default:

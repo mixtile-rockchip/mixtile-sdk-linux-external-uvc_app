@@ -109,7 +109,7 @@ static VENC_CHN_ATTR_S get_venc_chn_attr(UVC_MPI_CFG uvcCfg) {
   case V4L2_PIX_FMT_H264:
     set_venc_h264_attr(&vencAttr, uvcCfg);
     break;
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     set_venc_h265_attr(&vencAttr, uvcCfg);
     break;
   default:
@@ -140,7 +140,7 @@ static VENC_RC_PARAM_S get_venc_rc_param(UVC_MPI_CFG uvcCfg) {
   case V4L2_PIX_FMT_H264:
     vencRcParam = uvcCfg.venc_cfg.h264_cfg.qp;
     break;
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     vencRcParam = uvcCfg.venc_cfg.h265_cfg.qp;
     break;
   default:
@@ -474,7 +474,7 @@ RK_S32 uvc_venc_config(UVC_MPI_CFG *uvcCfg) {
   case V4L2_PIX_FMT_H264:
     config_venc_h264(uvcCfg);
     break;
-  case V4L2_PIX_FMT_H265:
+  case V4L2_PIX_FMT_HEVC:
     config_venc_h265(uvcCfg);
     break;
   default:
