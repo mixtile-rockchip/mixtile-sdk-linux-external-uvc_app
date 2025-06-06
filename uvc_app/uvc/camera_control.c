@@ -37,75 +37,59 @@
 
 extern char *rkuvc_iq_file_path_;
 
-struct Camera_Stream {};
+static void *uvc_camera(void *arg) {}
 
-void video_record_signal(struct Camera_Stream *stream) {}
-
-static void camera_stop(struct Camera_Stream *stream) {
+void camera_control_init() {
   LOG_INFO("%s \n", __func__);
+#ifdef RK_ENABLE_FASTBOOT
+  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+    rk_isp_fastboot_init(0);
+    rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
+
+    if (rk_param_get_int("video.source:enable_2uvc", 0)) {
+      rk_isp_fastboot_init(1);
+    }
+  }
+#endif
 }
 
-static void *uvc_camera(void *arg) {}
+void camera_control_deinit() {
+  LOG_INFO("%s \n", __func__);
+#ifdef RK_ENABLE_FASTBOOT
+  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+    rk_isp_fastboot_deinit(0);
+    if (rk_param_get_int("video.source:enable_2uvc", 0)) {
+      rk_isp_fastboot_deinit(1);
+    }
+  }
+#endif
+}
 
 int camera_control_start(int id, int width, int height, int fps, int format,
                          int eptz) {
-  if (rk_param_get_int("video.source:enable_aiq", 1))
-    camera_control_set_rate(id, fps);
+
+   LOG_INFO("%s: id:%d\n", __func__, id);
+#ifndef RK_ENABLE_FASTBOOT
+  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+    rk_isp_init(id, rkuvc_iq_file_path_);
+    rk_isp_set_frame_rate(id, rk_param_get_int("isp.0.adjustment:fps", 30));
+  }
+#endif
   return 0;
 }
 
 void camera_control_stop(int id) {
-
-}
-
-void camera_control_init() {
-  LOG_INFO("%s \n", __func__);
-  if (rk_param_get_int("video.source:enable_aiq", 1)) {
+   LOG_INFO("%s: id:%d\n", __func__, id);
 #ifndef RK_ENABLE_FASTBOOT
-    rk_isp_init(0, rkuvc_iq_file_path_);
-#else
-    rk_isp_fastboot_init(0);
+   if (rk_param_get_int("video.source:enable_aiq", 1))
+     rk_isp_deinit(id);
 #endif
-    rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
-  }
-
-  if (rk_param_get_int("video.source:enable_2uvc", 0)) {
-#ifndef RK_ENABLE_FASTBOOT
-    rk_isp_init(1, rkuvc_iq_file_path_);
-#else
-    rk_isp_fastboot_init(1);
-#endif
-  }
 }
 
-void camera_control_set_rate(int index, int rate) {
-  LOG_INFO("camera index:%d rate:%d \n", index, rate);
-  if (rk_param_get_int("video.source:enable_aiq", 1)) {
-    rk_isp_set_frame_rate(index, rate);
-  }
-}
 void camera_control_set_zoom(int val) { LOG_INFO("set_zoom:%d\n", val); }
 
 void camera_control_set_pan(int val) { LOG_INFO("set_pan:%d\n", val); }
 
 void camera_control_set_tilt(int val) { LOG_INFO("set_tilt:%d\n", val); }
 
-void camera_control_set_roll(int val) {
-  LOG_INFO("set_roll:%d\n", val);
-  // todo
-}
-
-void camera_control_deinit() {
-  LOG_INFO("%s \n", __func__);
-  if (rk_param_get_int("video.source:enable_aiq", 1)) {
-#ifndef RK_ENABLE_FASTBOOT
-    rk_isp_deinit(0);
-#else
-    rk_isp_fastboot_deinit(0);
-#endif    if (rk_param_get_int("video.source:enable_2uvc", 0)) {
-  #ifndef RK_ENABLE_FASTBOOT
-    rk_isp_deinit(1);
-#else
-    rk_isp_fastboot_deinit(1);
-#endif
-}}
+void camera_control_set_roll(int val) { LOG_INFO("set_roll:%d\n", val); }

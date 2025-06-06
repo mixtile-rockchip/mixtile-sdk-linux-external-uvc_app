@@ -50,7 +50,6 @@ void camera_control_set_zoom(int val);
 void camera_control_set_pan(int val);
 void camera_control_set_tilt(int val);
 void camera_control_set_roll(int val);
-void camera_control_set_rate(int index, int rate);
 
 #ifdef __cplusplus
 }
