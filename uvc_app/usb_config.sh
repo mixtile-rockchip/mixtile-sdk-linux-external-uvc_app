@@ -324,6 +324,14 @@ else
    ls ${USB_CONFIGS_DIR} | grep f[0-9] | xargs -I {} rm ${USB_CONFIGS_DIR}/{}
 fi
 
+syslink_function uvc.gs1
+if [ $UVC_MULTI = ONE ];then
+   syslink_function uvc.gs2
+elif [ $UVC_MULTI = TWO ];then
+   syslink_function uvc.gs2
+   syslink_function uvc.gs3
+fi
+
 case "$1" in
 rndis)
     # config rndis
@@ -356,14 +364,6 @@ uac2_rndis)
 *)
    echo "config uvc ..."
 esac
-
-syslink_function uvc.gs1
-if [ $UVC_MULTI = ONE ];then
-   syslink_function uvc.gs2
-elif [ $UVC_MULTI = TWO ];then
-   syslink_function uvc.gs2
-   syslink_function uvc.gs3
-fi
 
 if [ "$CDC_ENABLE" = "YES" ];then
         cdc_device_config
