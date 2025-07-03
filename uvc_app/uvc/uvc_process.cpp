@@ -823,48 +823,6 @@ static int32_t getPicMultiple(PIXEL_FORMAT_E pixelFormat, RK_U32 *mutipleNum, RK
         tmpMutipleDen = 2;
       } break;
 
-      case RK_FMT_RGB_BAYER_SBGGR_8BPP:
-      case RK_FMT_RGB_BAYER_SGBRG_8BPP:
-      case RK_FMT_RGB_BAYER_SGRBG_8BPP:
-      case RK_FMT_RGB_BAYER_SRGGB_8BPP: {
-        tmpMutipleNum = 1;
-        tmpMutipleDen = 1;
-      } break;
-      case RK_FMT_RGB_BAYER_SBGGR_10BPP:
-      case RK_FMT_RGB_BAYER_SGBRG_10BPP:
-      case RK_FMT_RGB_BAYER_SGRBG_10BPP:
-      case RK_FMT_RGB_BAYER_SRGGB_10BPP: {
-        tmpMutipleNum = 2;
-        tmpMutipleDen = 1;
-      } break;
-      case RK_FMT_RGB_BAYER_SBGGR_12BPP:
-      case RK_FMT_RGB_BAYER_SGBRG_12BPP:
-      case RK_FMT_RGB_BAYER_SGRBG_12BPP:
-      case RK_FMT_RGB_BAYER_SRGGB_12BPP: {
-        tmpMutipleNum = 2;
-        tmpMutipleDen = 1;
-      } break;
-
-      case RK_FMT_RGB_BAYER_SBGGR_16BPP: {
-        tmpMutipleNum = 2;
-        tmpMutipleDen = 1;
-      } break;
-
-      case RK_FMT_2BPP: {
-        tmpMutipleNum = 1;
-        tmpMutipleDen = 4;
-      } break;
-
-      case RK_FMT_8BPP: {
-        tmpMutipleNum = 1;
-        tmpMutipleDen = 1;
-      } break;
-
-      case RK_FMT_1BPP: {
-        tmpMutipleNum = 1;
-        tmpMutipleDen = 8;
-      } break;
-
       default:
         RK_LOGE("unsupport pixel format 0x%x", pixelFormat);
         return RK_ERR_NOT_SUPPORT;
