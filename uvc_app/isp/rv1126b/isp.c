@@ -129,8 +129,8 @@ int sample_common_isp_init(int cam_id, rk_aiq_working_mode_t WDRMode, bool Multi
 	else if (cam_id == 5)
 		aiq_ctx = rk_aiq_uapi2_sysctl_init("m05_b_imx464 5-0036", iq_file_dir, NULL, NULL);
 #endif
-	// if (MultiCam)
-	// 	rk_aiq_uapi2_sysctl_setMulCamConc(aiq_ctx, true);
+	if (MultiCam)
+		rk_aiq_uapi2_sysctl_setMulCamConc(aiq_ctx, true);
 
 	aibnr_api_attrib_t aibnr_attr;
 	rk_aiq_user_api2_aibnr_GetAttrib(aiq_ctx, &aibnr_attr);
@@ -1586,15 +1586,17 @@ int rk_isp_init(int cam_id, char *iqfile_path) {
 		memcpy(g_iq_file_dir_, "/etc/iqfiles", strlen("/etc/iqfiles"));
 	LOG_INFO("g_iq_file_dir_ is %s\n", g_iq_file_dir_);
 
+	bool MultiCam = rk_param_get_int("video.source:enable_2uvc", 0);
+
 	char entry[128] = {'\0'};
 	snprintf(entry, 127, "isp.%d.blc:hdr", cam_id);
 	const char *hdr_mode = rk_param_get_string(entry, "close");
 	LOG_INFO("cam_id is %d, hdr_mode is %s\n", cam_id, hdr_mode);
 	if (!strcmp(hdr_mode, "HDR2")) {
-		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_ISP_HDR2, true, g_iq_file_dir_);
+		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_ISP_HDR2, MultiCam, g_iq_file_dir_);
 		// rk_aiq_uapi2_sysctl_switch_scene(g_aiq_ctx[cam_id], "hdr" , "day");
 	} else {
-		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_NORMAL, true, g_iq_file_dir_);
+		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_NORMAL, MultiCam, g_iq_file_dir_);
 		// rk_aiq_uapi2_sysctl_switch_scene(g_aiq_ctx[cam_id], "normal" , "day");
 	}
 

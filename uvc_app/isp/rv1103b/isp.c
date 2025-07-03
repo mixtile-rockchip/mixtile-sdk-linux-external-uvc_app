@@ -127,8 +127,8 @@ int sample_common_isp_init(int cam_id, rk_aiq_working_mode_t WDRMode, bool Multi
 		LOG_ERROR("%s: failed to rk_aiq_uapi2_sysctl_init \n", __func__);
 		return -1;
 	}
-	// if (MultiCam)
-	// 	rk_aiq_uapi2_sysctl_setMulCamConc(aiq_ctx, true);
+	if (MultiCam)
+		rk_aiq_uapi2_sysctl_setMulCamConc(aiq_ctx, true);
 
 	g_aiq_ctx[cam_id] = aiq_ctx;
 
@@ -1726,6 +1726,8 @@ int rk_isp_init(int cam_id, char *iqfile_path) {
 		memcpy(g_iq_file_dir_, "/etc/iqfiles", strlen("/etc/iqfiles"));
 	LOG_INFO("g_iq_file_dir_ is %s\n", g_iq_file_dir_);
 
+	bool MultiCam = rk_param_get_int("video.source:enable_2uvc", 0);
+
 	const char *scenario = rk_param_get_string("isp:scenario", "normal");
 	if (!strcmp(scenario, "normal")) {
 		current_scenario_id = 0;
@@ -1741,9 +1743,9 @@ int rk_isp_init(int cam_id, char *iqfile_path) {
 	LOG_INFO("cam_id is %d, hdr_mode is %s, scenario is %s\n", cam_id, hdr_mode, scenario);
 
 	if (!strcmp(hdr_mode, "HDR2")) {
-		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_ISP_HDR2, true, g_iq_file_dir_);
+		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_ISP_HDR2, MultiCam, g_iq_file_dir_);
 	} else {
-		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_NORMAL, true, g_iq_file_dir_);
+		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_NORMAL, MultiCam, g_iq_file_dir_);
 	}
 
 	ret |= sample_common_isp_run(cam_id);
