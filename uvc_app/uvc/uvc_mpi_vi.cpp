@@ -126,6 +126,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
     break;
   case MPI_VI_CHANNEL_TYPE_NN:
     viCtx.stChnAttr.enPixelFormat = uvcCfg->vi_cfg[chnType].format;
+    viCtx.stChnAttr.u32Depth = uvcCfg->vi_cfg[chnType].depth;
     break;
   default:
     LOG_ERROR("vi not support this chnType 0x%x\n", chnType);

@@ -5,6 +5,7 @@ add_definitions(-g)
 PROJECT(rk_mpi_uvc)
 include(FindPkgConfig)
 
+
 add_definitions(
 		-Wall -g -O3 -ggdb -gdwarf -funwind-tables -rdynamic
 		-Wno-unused-function
@@ -15,10 +16,23 @@ if (RK_ENABLE_FASTBOOT)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-multiple-definition")
 endif()
 
+if (RK_UVC_ENABLE_EPTZ)
+    add_definitions(-DUVC_ENABLE_EPTZ)
+    message(STATUS "uvc enable eptz")
+endif()
+
+if (RK_UVC_ENABLE_IVA)
+    add_definitions(-DUVC_ENABLE_IVA)
+    message(STATUS "uvc enable iva")
+endif()
+
+
 include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
 include_directories(param)
+include_directories(rockiva)
+include_directories(eptz)
 
 include_directories(${PROJECT_SOURCE_DIR}/include
                                         ${CMAKE_SYSROOT}/usr/include/rkaiq/
@@ -60,6 +74,8 @@ add_definitions(-DUVC_IO_METHOD_USERPTR)
 endif()
 
 set(LIB_SOURCE
+    uvc/uvc_process.cpp
+    uvc/nn_process.cpp
     uvc/uvc-gadget.c
     uvc/uvc_video.cpp
     uvc/uvc_control.cpp
@@ -77,6 +93,8 @@ set(LIB_SOURCE
     param/dictionary.c
     param/iniparser.c
     param/param.c
+    rockiva/rockiva.c
+    eptz/eptz.c
 )
 
 if(COMPILE_FOR_UVC_UAC)
@@ -98,16 +116,21 @@ set(SOURCE
 
 endif()
 
+link_directories(${PROJECT_SOURCE_DIR}/lib/)
+
+
 if (RK_ENABLE_FASTBOOT)
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
     rkaiq
+    librockiva.so
     librockit.a
     librockchip_mpp.a
     librkaudio_detect.a
     librkaudio_vqe.a
     librga.a
+    libeptz.so
 )
     message(STATUS "RK_ENABLE_FASTBOOT is enabled.")
 else()
@@ -116,12 +139,22 @@ else()
         rt
         rkaiq
         rockit
+        librockiva.so
+        libeptz.so
     )
     message(STATUS "RK_ENABLE_FASTBOOT is disabled.")
 endif()
 set(RK_MPI_UVC_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
 )
+
+if(${RK_APP_CHIP} STREQUAL "rv1103b")
+    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/lib-rv1103b/libeptz.so
+    DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/lib/)
+elseif(${RK_APP_CHIP} STREQUAL "rv1126b")
+    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/lib-rv1126b/libeptz.so
+    DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/lib/)
+endif()
 
 add_definitions(-fno-rtti)
 

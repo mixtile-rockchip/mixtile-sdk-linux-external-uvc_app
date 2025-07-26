@@ -2955,6 +2955,68 @@ static void uvc_events_process_control(struct uvc_device *dev, uint8_t req,
         break;
       }
       break;
+    case CMD_SET_EPTZ:
+      switch (req) {
+      case UVC_GET_LEN:
+        memset(resp->data, 0, sizeof(resp->data));
+        resp->data[0] = sizeof(resp->data);
+        resp->length = 4;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_SET_CUR:
+        memset(resp->data, 0, sizeof(resp->data));
+        resp->data[0] = 0x0;
+        resp->length = 4;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_MIN:
+        memset(resp->data, 0, sizeof(resp->data));
+        resp->length = 4;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_MAX:
+        memset(resp->data, 0xFF, sizeof(resp->data));
+        resp->length = 4;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_CUR:
+        resp->length =
+            len < sizeof(dev->eptz_flag) ? len : sizeof(dev->eptz_flag);
+        memcpy(&resp->data[0], &dev->eptz_flag, resp->length);
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_INFO:
+        resp->data[0] = 0x03;
+        resp->length = 1;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_DEF:
+        memset(resp->data, 0, sizeof(resp->data));
+        resp->data[0] = 0;
+        resp->length = 4;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      case UVC_GET_RES:
+        memset(resp->data, 0, sizeof(resp->data));
+        resp->data[0] = 1;
+        resp->length = len;
+        dev->request_error_code.data[0] = 0x00;
+        dev->request_error_code.length = 1;
+        break;
+      default:
+        resp->length = -EL2HLT;
+        dev->request_error_code.data[0] = 0x07;
+        dev->request_error_code.length = 1;
+        break;
+      }
+      break;
 
     case CMD_SET_H265:
       switch (req) {
@@ -3231,6 +3293,57 @@ static int uvc_events_process_control_data(struct uvc_device *dev, uint8_t cs,
             dev->cs);
   switch (entity_id) {
   case 1:
+    case UVC_CT_ZOOM_ABSOLUTE_CONTROL:
+      if (sizeof(dev->zoom_val) >= data->length) {
+        memcpy(&dev->zoom_val, data->data, data->length);
+        LOG_INFO("set zoom :%d \n", dev->zoom_val);
+        // camera_control_set_zoom(dev->zoom_val);
+        uvc_control_config_eptz(dev, UVC_EPTZ_ZOOM, dev->zoom_val);
+      }
+      break;
+    case UVC_CT_ROLL_ABSOLUTE_CONTROL:
+      if (sizeof(dev->roll_val) >= data->length) {
+        memcpy(&dev->roll_val, data->data, data->length);
+        LOG_INFO("set roll :%d \n", dev->roll_val);
+        // camera_control_set_roll(dev->roll_val);
+        camera_pu_control_set(UVC_PU_ROLL_CONTROL, dev->roll_val);
+        // reserver
+        // uvc_control_config_eptz(dev, UVC_EPTZ_ROLL, dev->roll_val);
+      }
+      break;
+    case UVC_CT_PANTILT_ABSOLUTE_CONTROL:
+      if (sizeof(dev->pan_val) >= (data->length / 2)) {
+        int old_pan_val = dev->pan_val;
+        memcpy(&dev->pan_val, &data->data, data->length / 2);
+        if (old_pan_val != dev->pan_val) {
+          LOG_INFO("set pan :%d \n",
+                   dev->pan_val / CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+          uvc_control_config_eptz(dev, UVC_EPTZ_PAN,
+                                  dev->pan_val /
+                                      CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+        }
+      }
+    case CMD_SET_EPTZ:
+      if (sizeof(dev->eptz_flag) >= data->length) {
+        memcpy(&dev->eptz_flag, data->data, data->length);
+        LOG_INFO("Extension: CMD_SET_EPTZ set cur data: %d\n", dev->eptz_flag);
+        // camera_control_set_eptz(dev->eptz_flag);
+        uvc_control_config_eptz(dev, UVC_EPTZ_AUTO, dev->eptz_flag);
+      }
+      break;
+
+      if (sizeof(dev->tilt_val) >= (data->length / 2)) {
+        int old_tilt_val = dev->tilt_val;
+        memcpy(&dev->tilt_val, &data->data[4], data->length / 2);
+        if (old_tilt_val != dev->tilt_val) {
+          LOG_INFO("set tilt :%d \n",
+                   dev->tilt_val / CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+          uvc_control_config_eptz(dev, UVC_EPTZ_TILT,
+                                  dev->tilt_val /
+                                      CT_PANTILT_ABSOLUTE_CONTROL_STEP_SIZE);
+        }
+      }
+      break;
     switch (cs) {
     case UVC_CT_EXPOSURE_TIME_ABSOLUTE_CONTROL:
       if (sizeof(dev->exposure_time_val) >= data->length) {

@@ -31,6 +31,9 @@
  */
 #include "uvc_process.h"
 #include "osd.h"
+#include "eptz.h"
+#include "nn_process.h"
+#include "rockiva.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
 #include "uvc_mpi_vi.h"
@@ -90,6 +93,8 @@ typedef struct _UVC_PROCESS_CTX {
   UVC_VI_CHN_CTX_S viChnCtx;
   UVC_VENC_CHN_CTX_S vencChnCtx;
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
+  EPTZ_CTX_S eptzCtx;
+  NNProcess *nnCtx;
   UVCVencTempInfo vencTempInfo;
   UVCProcessBuff *mBuff;
   UVCFmtType mFmtType;
@@ -148,6 +153,25 @@ extern "C" int uvc_process_config(UVC_CTRL_INFO uvcCtrlInfo) {
     LOG_INFO("old uvc process index %d\n", uvcCtrlInfo.index);
   }
   return gUvcProcess[uvcCtrlInfo.index]->configProcess(uvcCtrlInfo);
+}
+
+extern "C" int uvc_process_config_eptz(UVC_CTRL_INFO uvcCtrlInfo) {
+  RK_S32 s32Ret = RK_FAILURE;
+  LOG_INFO(
+      "index:%d width = %d, height = %d, fcc = %d, fps = %d, eptz[%d] = %d\n",
+      uvcCtrlInfo.index, uvcCtrlInfo.width, uvcCtrlInfo.height, uvcCtrlInfo.fcc,
+      uvcCtrlInfo.fps, uvcCtrlInfo.type, uvcCtrlInfo.eptz[uvcCtrlInfo.type]);
+
+  if (uvcCtrlInfo.index >= CAM_MAX_NUM) {
+    LOG_ERROR("index:%d exceed max:%d\n", uvcCtrlInfo.index, CAM_MAX_NUM);
+    return -1;
+  }
+  if (gUvcProcess[uvcCtrlInfo.index] == NULL) {
+    LOG_ERROR("uvc process index %d not prepared\n", uvcCtrlInfo.index);
+    return -1;
+  }
+
+  return gUvcProcess[uvcCtrlInfo.index]->configEptz(uvcCtrlInfo);
 }
 
 extern "C" int uvc_process_start(UVC_CTRL_INFO uvcCtrlInfo) {
@@ -239,6 +263,7 @@ UVCProcessCtx *getUVCProcessCtx(void *ctx) {
 
 int UVCProcess::initialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+  ctx->nnCtx = new NNProcess();
   uvc_mpi_cfg_set_default(&ctx->mUvcCfg);
 
   return 0;
@@ -246,6 +271,9 @@ int UVCProcess::initialize() {
 
 int UVCProcess::deinitialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+
+  if (ctx->nnCtx)
+    free(ctx->nnCtx);
 
   if (ctx)
     free(ctx);
@@ -575,6 +603,17 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       break;
     }
   }
+#ifdef UVC_ENABLE_IVA
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->configProcess(&ctx->mUvcCfg);
+#endif
+
+#ifdef UVC_ENABLE_EPTZ
+  if (ctx->mUvcCfg.eptz_cfg.enable) {
+    ctx->eptzCtx.mUvcCfg = &ctx->mUvcCfg;
+    eptz_init(&ctx->eptzCtx);
+  }
+#endif
 
   return ctx->mUvcBuffCount;
 }
@@ -599,6 +638,19 @@ int UVCProcess::configCropScale(RECT_S src, RECT_S dst) {
   return 0;
 }
 
+int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
+  UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+  RECT_S srcRect, dstRect;
+
+  if (memcmp(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO))) {
+    LOG_INFO("index:%d config process paramter change type:%d.\n",
+             uvcCtrlInfo.index, uvcCtrlInfo.type);
+    eptz_config(&ctx->eptzCtx, uvcCtrlInfo);
+    memcpy(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO));
+  }
+  return 0;
+}
+
 int UVCProcess::resetCtx() {
   RK_S32 s32Ret;
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
@@ -616,6 +668,20 @@ int UVCProcess::resetCtx() {
   ctx->vencTempInfo.recvCnt = 0;
   ctx->getBufCnt = 0;
   ctx->releaseBufCnt = 0;
+
+  return 0;
+}
+
+int getEptzInfo(UVCProcessCtx *ctx) {
+  RockIvaDetectResult ivaResult;
+  ivaResult = rkuvc_rockiva_get_result();
+  LOG_INFO("objNum:%d vi w:%d,h:%d uvc w:%d,h:%d nn w:%d,h:%d\n",
+           ivaResult.objNum,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height,
+           ctx->mUvcCfg.uvc_cfg.width, ctx->mUvcCfg.uvc_cfg.height,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
+           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
 
   return 0;
 }
@@ -663,6 +729,11 @@ int UVCProcess::startProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
+
+#ifdef UVC_ENABLE_IVA
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->startProcess();
+#endif
 
   ctx->mStart = true;
   // if use one thread do uvc. do not call this thread
@@ -718,6 +789,17 @@ int UVCProcess::stopProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
+
+#ifdef UVC_ENABLE_IVA
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->stopProcess();
+#endif
+
+#ifdef UVC_ENABLE_EPTZ
+  if (ctx->mUvcCfg.eptz_cfg.enable)
+    eptz_deinit(&ctx->eptzCtx);
+#endif
+
   resetCtx();
 
   return 0;
