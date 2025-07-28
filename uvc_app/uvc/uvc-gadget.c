@@ -757,6 +757,9 @@ static int uvc_video_set_format(struct uvc_device *dev) {
   if (dev->fcc == V4L2_PIX_FMT_YUYV)
     fmt.fmt.pix.sizeimage = dev->width * dev->height * 2;
 
+  if (dev->fcc == V4L2_PIX_FMT_UYVY)
+    fmt.fmt.pix.sizeimage = dev->width * dev->height * 2;
+
   if (dev->fcc == V4L2_PIX_FMT_NV12)
     fmt.fmt.pix.sizeimage = dev->width * dev->height * 1.5;
 
@@ -1272,7 +1275,7 @@ err:
 
 static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
   struct v4l2_requestbuffers rb;
-  unsigned int i, j, bpl = 0, payload_size;
+  unsigned int i, j, payload_size;
   int ret;
 
   CLEAR(rb);
@@ -1306,7 +1309,7 @@ static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
 
   switch (dev->fcc) {
   case V4L2_PIX_FMT_YUYV:
-    bpl = dev->width * 2;
+  case V4L2_PIX_FMT_UYVY:
     payload_size = dev->width * dev->height * 2;
     break;
   case V4L2_PIX_FMT_NV12:
@@ -1329,10 +1332,6 @@ static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
       ret = -ENOMEM;
       goto err;
     }
-
-    if (V4L2_PIX_FMT_YUYV == dev->fcc)
-      for (j = 0; j < dev->height; ++j)
-        memset(dev->dummy_buf[i].start + j * bpl, dev->color++, bpl);
 
     if (V4L2_PIX_FMT_MJPEG == dev->fcc && dev->imgdata)
       memcpy(dev->dummy_buf[i].start, dev->imgdata, dev->imgsize);
@@ -1432,14 +1431,14 @@ static void uvc_fill_streaming_control(struct uvc_device *dev,
   dev->fcc = format->fcc;
   switch (format->fcc) {
   case V4L2_PIX_FMT_YUYV:
-    ctrl->dwMaxVideoFrameSize = frame->width * frame->height * 2;
+  case V4L2_PIX_FMT_UYVY:
+    dev->imgsize  = ctrl->dwMaxVideoFrameSize = frame->width * frame->height * 2;
     break;
   case V4L2_PIX_FMT_NV12:
     dev->imgsize = ctrl->dwMaxVideoFrameSize = frame->width * frame->height * 1.5;
     break;
   case V4L2_PIX_FMT_MJPEG:
-    dev->imgsize = frame->width * frame->height;
-    ctrl->dwMaxVideoFrameSize = dev->imgsize;
+    dev->imgsize = ctrl->dwMaxVideoFrameSize = frame->width * frame->height;
   break;
   case V4L2_PIX_FMT_H264:
   case V4L2_PIX_FMT_HEVC:
@@ -3479,6 +3478,7 @@ static int uvc_events_process_data(struct uvc_device *dev,
 
     switch (dev->fcc) {
     case V4L2_PIX_FMT_YUYV:
+    case V4L2_PIX_FMT_UYVY:
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height * 2);
       break;
     case V4L2_PIX_FMT_NV12:
@@ -3640,6 +3640,7 @@ static void uvc_events_init(struct uvc_device *dev) {
 
   switch (dev->fcc) {
   case V4L2_PIX_FMT_YUYV:
+  case V4L2_PIX_FMT_UYVY:
     payload_size = dev->width * dev->height * 2;
     break;
   case V4L2_PIX_FMT_NV12:
@@ -3844,8 +3845,8 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
       LOG_ERROR("app quit=%d...\n", app_quit);
       if (3 == app_quit) {
         uvc_control_inbuf_deinit();
-        break;
         app_quit = 0;
+        break;
       } else
         break;
     }

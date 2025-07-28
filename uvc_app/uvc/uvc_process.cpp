@@ -489,9 +489,10 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
         ctx->mFmtType = UVC_FMT_TYPE_DEBUG_YUYV_UVC;
       // tmp for workaround vpss stuck
       ctx->mUvcBuffCount = 1;
-
       break;
-    case V4L2_PIX_FMT_NV12: // reserver
+
+    case V4L2_PIX_FMT_NV12:
+    case V4L2_PIX_FMT_UYVY:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
         ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC;
       else

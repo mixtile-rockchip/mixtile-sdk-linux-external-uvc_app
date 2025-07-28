@@ -40,6 +40,11 @@
     'N', 'V', '1', '2', 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00,  \
         0x38, 0x9b, 0x71                                                       \
   }
+#define UVC_GUID_FORMAT_UYVY                                                   \
+  {                                                                            \
+    'U', 'Y', 'V', 'Y', 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00,  \
+        0x38, 0x9b, 0x71                                                       \
+  }
 #define UVC_GUID_FORMAT_H264                                                   \
   {                                                                            \
     'H', '2', '6', '4', 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00,  \
@@ -73,7 +78,11 @@ static struct uvc_function_format_info uvc_formats[] = {
     },
     {
         .guid = UVC_GUID_FORMAT_NV12, .fcc = V4L2_PIX_FMT_NV12,
-    }};
+    },
+    {
+        .guid = UVC_GUID_FORMAT_UYVY, .fcc = V4L2_PIX_FMT_UYVY,
+    },
+};
 
 /* -----------------------------------------------------------------------------
  * Path handling and support

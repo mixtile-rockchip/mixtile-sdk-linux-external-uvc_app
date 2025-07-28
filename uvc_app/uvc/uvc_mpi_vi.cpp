@@ -109,7 +109,8 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
 
     switch (uvcCfg->uvc_cfg.fcc) {
     case V4L2_PIX_FMT_YUYV:
-    case V4L2_PIX_FMT_NV12: // reserver
+    case V4L2_PIX_FMT_NV12:
+    case V4L2_PIX_FMT_UYVY:
       viCtx.stChnAttr.enPixelFormat =
           uvcCfg->vi_cfg[chnType].format;
       break;
