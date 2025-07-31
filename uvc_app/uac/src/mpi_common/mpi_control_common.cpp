@@ -41,6 +41,20 @@ typedef struct _MpiAioDeviceAttrConfigMap {
 } MpiAioDeviceAttrConfigMap;
 
 const static MpiAioDeviceAttrConfigMap sAioDevAttrCfgs[] = {
+#if defined(UAC_MONO_MODE)
+   // usb
+   {UAC_MPI_TYPE_AI, UAC_STREAM_RECORD, "hw:1,0", 1, 44100, AUDIO_BIT_WIDTH_16,
+    44100, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_MONO},
+   // mic
+   {UAC_MPI_TYPE_AI, UAC_STREAM_PLAYBACK, "hw:0,0", 2, 16000,
+    AUDIO_BIT_WIDTH_16, 16000, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_MONO},
+   // spk
+   {UAC_MPI_TYPE_AO, UAC_STREAM_RECORD, "hw:0,0", 2, 16000, AUDIO_BIT_WIDTH_16,
+    16000, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_MONO},
+   // usb
+   {UAC_MPI_TYPE_AO, UAC_STREAM_PLAYBACK, "hw:1,0", 1, 44100,
+    AUDIO_BIT_WIDTH_16, 44100, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_MONO},
+#else
     // usb
     {UAC_MPI_TYPE_AI, UAC_STREAM_RECORD, "hw:1,0", 2, 44100, AUDIO_BIT_WIDTH_16,
      44100, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_STEREO},
@@ -53,6 +67,7 @@ const static MpiAioDeviceAttrConfigMap sAioDevAttrCfgs[] = {
     // usb
     {UAC_MPI_TYPE_AO, UAC_STREAM_PLAYBACK, "hw:1,0", 2, 44100,
      AUDIO_BIT_WIDTH_16, 44100, AUDIO_BIT_WIDTH_16, AUDIO_SOUND_MODE_STEREO},
+#endif
 };
 
 const static char *sAfVqeCfgPath = "/oem/usr/share/uac_app/configs_skv.json";

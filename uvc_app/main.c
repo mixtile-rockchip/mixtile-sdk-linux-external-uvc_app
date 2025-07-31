@@ -120,21 +120,10 @@ void sigterm_handler(int sig) {
 }
 
 int main(int argc, char *argv[]) {
-  int fd;
-  int ret;
-  unsigned int handle;
-  char *buffer;
-  int handle_fd;
-  size_t size;
-  int i = 0;
-  int width, height;
-  int y, uv;
-  int extra_cnt = 0;
-  uint32_t flags = 0;
-  int media_set = 0;
   RK_S32 s32Ret = RK_FAILURE;
   rk_mpi_uvc_log_level = LOG_LEVEL_INFO;
   app_quit = 0;
+
   signal(SIGQUIT, sigterm_handler);
   signal(SIGTERM, sigterm_handler);
   char *log_level = getenv("rk_mpi_uvc_log_level");

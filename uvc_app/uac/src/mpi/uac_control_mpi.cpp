@@ -205,7 +205,6 @@ int UACControlMpi::startAi() {
   aiAttr.soundCard.bitWidth =
       UacMpiUtil::getSndCardbitWidth(UAC_MPI_TYPE_AI, ctx->mode);
 
-
   aiAttr.enBitwidth = UacMpiUtil::getDataBitwidth(UAC_MPI_TYPE_AI, ctx->mode);
   aiAttr.enSamplerate = ChnRate;
   aiAttr.enSoundmode = UacMpiUtil::getDataSoundmode(UAC_MPI_TYPE_AI, ctx->mode);
@@ -234,13 +233,22 @@ int UACControlMpi::startAi() {
 		return RK_FAILURE;
 	}
 
+  if (ctx->mode == UAC_STREAM_PLAYBACK &&
+    aiAttr.enSoundmode == AUDIO_SOUND_MODE_MONO) {
+    result = RK_MPI_AI_SetTrackMode(aiDevId, AUDIO_TRACK_FRONT_LEFT);
+    if (result != 0) {
+      ALOGE("ai enable track mode(dev:%d, chn:%d) fail, reason = %x\n", aiDevId,
+            aiChn, result);
+      return RK_FAILURE;
+    }
+  }
+
   result = RK_MPI_AI_EnableChn(aiDevId, aiChn);
   if (result != 0) {
     ALOGE("ai enable channel(dev:%d, chn:%d) fail, reason = %x\n", aiDevId,
           aiChn, result);
     return RK_FAILURE;
   }
-
 
   if (soundCardRate != ChnRate) {
     result = RK_MPI_AI_EnableReSmp(aiDevId, aiChn, aiAttr.enSamplerate);
@@ -363,6 +371,18 @@ int UACControlMpi::startAo() {
     goto __FAILED;
   }
 
+  // The sound card is stereo, but the audio output channel (AO CHN) is mono,
+  // so AUDIO_TRACK_OUT_STEREO must be set.
+  if (ctx->mode == UAC_STREAM_RECORD &&
+    aoAttr.enSoundmode == AUDIO_SOUND_MODE_MONO) {
+    result = RK_MPI_AO_SetTrackMode(aoDevId, AUDIO_TRACK_OUT_STEREO);
+    if (result != 0) {
+      ALOGE("ao enable track mode(dev:%d, chn:%d) fail, reason = %x\n", aoDevId,
+            aoChn, result);
+      return RK_FAILURE;
+    }
+  }
+
   result = RK_MPI_AO_EnableChn(aoDevId, aoChn);
   if (result != 0) {
     ALOGE("ao enable channel(dev:%d, chn:%d) fail, reason = %x\n", aoDevId,
@@ -379,14 +399,6 @@ int UACControlMpi::startAo() {
     }
   }
 
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    result = RK_MPI_AO_SetTrackMode(aoDevId, AUDIO_TRACK_OUT_STEREO);
-    if (result != 0) {
-      ALOGE("ao enable track mode(dev:%d, chn:%d) fail, reason = %x\n", aoDevId,
-            aoChn, result);
-      return RK_FAILURE;
-    }
-  }
   return 0;
 __FAILED:
   return -1;

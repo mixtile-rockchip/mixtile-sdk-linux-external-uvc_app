@@ -46,7 +46,20 @@ include_directories(${PROJECT_SOURCE_DIR}/include
                                         )
 
 option(COMPILE_FOR_UVC_UAC "compile for uac" OFF)
+
+
+# If this mode is enabled, mono audio output will be used.
+# You must also modify the following functions in the usb_config.sh configuration file:
+# uac1_device_config and uac2_device_config
+# The following parameters must be set to 1:
+# p_chmask (playback channel mask)
+# c_chmask (recording channel mask)
+option(RK_UAC_USE_MONO "UAC Mono Mode" OFF)
+
 if(COMPILE_FOR_UVC_UAC)
+  if(RK_UAC_USE_MONO)
+    add_definitions(-DUAC_MONO_MODE)
+  endif()
   include(uac/uac.cmake)
 endif()
 
