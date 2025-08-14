@@ -34,8 +34,9 @@ void detect_result_callback(const RockIvaDetectResult *result,
               result->objInfo[i].rect.bottomRight.x,
               result->objInfo[i].rect.bottomRight.y);
 
-    // result->objInfo[i].objInfo.objId, result->objInfo[i].objInfo.frameId,
-    // result->objInfo[i].objInfo.score, result->objInfo[i].objInfo.type);
+    LOG_DEBUG("objId is %d, frameId is %d, score is %d, type is %d\n",
+              result->objInfo[i].objId, result->objInfo[i].frameId,
+              result->objInfo[i].score, result->objInfo[i].type);
     // LOG_INFO("triggerRules is %d, ruleID is %d, triggerType is %d\n",
     //          result->triggerObjects[i].triggerRules,
     //          result->triggerObjects[i].firstTrigger.ruleID,

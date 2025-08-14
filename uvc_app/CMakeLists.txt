@@ -5,7 +5,6 @@ add_definitions(-g)
 PROJECT(rk_mpi_uvc)
 include(FindPkgConfig)
 
-
 add_definitions(
 		-Wall -g -O3 -ggdb -gdwarf -funwind-tables -rdynamic
 		-Wno-unused-function
@@ -54,23 +53,29 @@ endif()
 if(${RK_APP_CHIP} STREQUAL "rv1106")
 include_directories(isp/rv1106)
 set(ISP_SOURCE isp/rv1106/isp.c)
+set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1106)
 add_definitions(-DUVC_IO_METHOD_USERPTR)
 add_definitions(-DRV1106)
+
 elseif(${RK_APP_CHIP} STREQUAL "rv1103b")
 include_directories(isp/rv1103b)
 set(ISP_SOURCE isp/rv1103b/isp.c)
+set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1103b)
 add_definitions(-DRV1103B)
 add_definitions(-DUVC_IO_METHOD_USERPTR)
+
 elseif(${RK_APP_CHIP} STREQUAL "rv1126b")
 include_directories(isp/rv1126b)
+set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1126b)
 set(ISP_SOURCE isp/rv1126b/isp.c)
 add_definitions(-DRV1126B)
 add_definitions(-DUVC_IO_METHOD_MMAP)
+
 else()
-include_directories(isp/rv1106)
-set(ISP_SOURCE isp/rv1106/isp.c)
-add_definitions(-DRV1106)
-add_definitions(-DUVC_IO_METHOD_USERPTR)
+message(FATAL_ERROR "\n\n!!! FATAL ERROR !!!\n"
+                    "Unsupported chip type: ${RK_APP_CHIP}\n"
+                    "Supported chip types are: rv1106, rv1103b, rv1126b\n"
+                    "Please specify a valid chip type using -DRK_APP_CHIP=<chip>\n")
 endif()
 
 set(LIB_SOURCE
@@ -116,9 +121,6 @@ set(SOURCE
 
 endif()
 
-link_directories(${PROJECT_SOURCE_DIR}/lib/)
-
-
 if (RK_ENABLE_FASTBOOT)
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
@@ -144,27 +146,16 @@ else()
     )
     message(STATUS "RK_ENABLE_FASTBOOT is disabled.")
 endif()
-set(RK_MPI_UVC_INC
-    ${CMAKE_CURRENT_SOURCE_DIR}/uvc/
-)
 
-if(${RK_APP_CHIP} STREQUAL "rv1103b")
-    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/lib-rv1103b/libeptz.so
-    DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/lib/)
-elseif(${RK_APP_CHIP} STREQUAL "rv1126b")
-    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/lib-rv1126b/libeptz.so
-    DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/lib/)
-endif()
+link_directories(${UVC_LIBRARY_DIR})
 
 add_definitions(-fno-rtti)
 
 ADD_EXECUTABLE(rk_mpi_uvc ${SOURCE})
-link_directories(${PROJECT_SOURCE_DIR}/lib/)
 target_link_libraries(rk_mpi_uvc ${RK_MPI_UVC_DEPENDENT_LIBS})
 
 install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
-
 install(TARGETS rk_mpi_uvc DESTINATION bin)
 install(FILES uvc_mpi_cfg.conf DESTINATION share)
 install(FILES rkuvc.ini DESTINATION share)
@@ -180,3 +171,7 @@ install(FILES RkLunch-stop.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+
+if (RK_UVC_ENABLE_EPTZ)
+    install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")
+endif()

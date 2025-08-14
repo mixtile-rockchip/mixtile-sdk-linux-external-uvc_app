@@ -1071,6 +1071,10 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   VENC_STREAM_S *vencFrame;
   int idx = 0;
 
+  if (ctx->mUvcCfg.eptz_cfg.enable) {
+      eptz_process(&ctx->eptzCtx);
+    }
+
   if (ctx->mUvcBuf) {
     struct uvc_buffer uvc_buf;
     memcpy(&uvc_buf, ctx->mUvcBuf, sizeof(struct uvc_buffer));
