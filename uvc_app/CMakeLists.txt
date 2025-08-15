@@ -11,7 +11,7 @@ add_definitions(
 		-Wno-unused-parameter -D_GNU_SOURCE
 		)
 
-if (RK_ENABLE_FASTBOOT)
+if (RK_UVC_ENABLE_FASTBOOT)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-multiple-definition")
 endif()
 
@@ -121,7 +121,7 @@ set(SOURCE
 
 endif()
 
-if (RK_ENABLE_FASTBOOT)
+if (RK_UVC_ENABLE_FASTBOOT)
 set(RK_MPI_UVC_DEPENDENT_LIBS
     pthread
     rt
@@ -134,7 +134,7 @@ set(RK_MPI_UVC_DEPENDENT_LIBS
     librga.a
     libeptz.so
 )
-    message(STATUS "RK_ENABLE_FASTBOOT is enabled.")
+    message(STATUS "RK_UVC_ENABLE_FASTBOOT is enabled.")
 else()
     set(RK_MPI_UVC_DEPENDENT_LIBS
         pthread
@@ -144,7 +144,7 @@ else()
         librockiva.so
         libeptz.so
     )
-    message(STATUS "RK_ENABLE_FASTBOOT is disabled.")
+    message(STATUS "RK_UVC_ENABLE_FASTBOOT is disabled.")
 endif()
 
 link_directories(${UVC_LIBRARY_DIR})

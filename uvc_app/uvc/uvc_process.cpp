@@ -292,7 +292,7 @@ UVCProcess::~UVCProcess() { deinitialize(); }
 
 int UVCProcess::configVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 #endif
   ctx->viChnCtx = uvc_get_vi_chn_ctx(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
@@ -302,7 +302,7 @@ int UVCProcess::configVi() {
 
 int UVCProcess::configVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   uvc_venc_config(&ctx->mUvcCfg);
 #endif
   ctx->vencChnCtx = uvc_get_venc_chn_ctx(ctx->mUvcCfg);
@@ -321,7 +321,7 @@ int UVCProcess::configVpss() {
 
 int UVCProcess::startVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 #endif
   return 0;
@@ -329,7 +329,7 @@ int UVCProcess::startVi() {
 
 int UVCProcess::stopVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   uvc_vi_stop(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 #endif
   return 0;
@@ -351,7 +351,7 @@ int UVCProcess::stopVpss() {
 
 int UVCProcess::startVenc() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   uvc_venc_start(ctx->mUvcCfg);
 #endif
   ctx->vencTempInfo.stVencFrame.pstPack =
@@ -714,7 +714,7 @@ int UVCProcess::startProcess() {
   case UVC_FMT_TYPE_VI_VENC_UVC:
     startVi();
     startVenc();
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
     bindViVenc();
 #endif
     break;
@@ -767,7 +767,7 @@ int UVCProcess::stopProcess() {
     stopVi();
     break;
   case UVC_FMT_TYPE_VI_VENC_UVC:
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
     unBindViVenc();
     stopVenc();
     stopVi();

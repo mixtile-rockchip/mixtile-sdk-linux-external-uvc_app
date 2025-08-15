@@ -41,7 +41,7 @@ static void *uvc_camera(void *arg) {}
 
 void camera_control_init() {
   LOG_INFO("%s \n", __func__);
-#ifdef RK_ENABLE_FASTBOOT
+#ifdef RK_UVC_ENABLE_FASTBOOT
   if (rk_param_get_int("video.source:enable_aiq", 1)) {
     rk_isp_fastboot_init(0);
     rk_isp_set_frame_rate(0, rk_param_get_int("isp.0.adjustment:fps", 30));
@@ -55,7 +55,7 @@ void camera_control_init() {
 
 void camera_control_deinit() {
   LOG_INFO("%s \n", __func__);
-#ifdef RK_ENABLE_FASTBOOT
+#ifdef RK_UVC_ENABLE_FASTBOOT
   if (rk_param_get_int("video.source:enable_aiq", 1)) {
     rk_isp_fastboot_deinit(0);
     if (rk_param_get_int("video.source:enable_2uvc", 0)) {
@@ -69,7 +69,7 @@ int camera_control_start(int id, int width, int height, int fps, int format,
                          int eptz) {
 
    LOG_INFO("%s: id:%d\n", __func__, id);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
   if (rk_param_get_int("video.source:enable_aiq", 1)) {
     rk_isp_init(id, rkuvc_iq_file_path_);
     rk_isp_set_frame_rate(id, rk_param_get_int("isp.0.adjustment:fps", 30));
@@ -80,7 +80,7 @@ int camera_control_start(int id, int width, int height, int fps, int format,
 
 void camera_control_stop(int id) {
    LOG_INFO("%s: id:%d\n", __func__, id);
-#ifndef RK_ENABLE_FASTBOOT
+#ifndef RK_UVC_ENABLE_FASTBOOT
    if (rk_param_get_int("video.source:enable_aiq", 1))
      rk_isp_deinit(id);
 #endif

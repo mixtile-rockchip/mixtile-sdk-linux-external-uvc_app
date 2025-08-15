@@ -749,7 +749,7 @@ static int uvc_video_set_format(struct uvc_device *dev) {
     fmt.fmt.pix.sizeimage = dev->width * dev->height;
   if ((dev->fcc == V4L2_PIX_FMT_H264)
    || (dev->fcc == V4L2_PIX_FMT_HEVC))
-#ifdef RK_ENABLE_FASTBOOT
+#ifdef RK_UVC_ENABLE_FASTBOOT
     fmt.fmt.pix.sizeimage = dev->width * dev->height / 2;
 #else
     fmt.fmt.pix.sizeimage = dev->width * dev->height;
@@ -1442,7 +1442,7 @@ static void uvc_fill_streaming_control(struct uvc_device *dev,
   break;
   case V4L2_PIX_FMT_H264:
   case V4L2_PIX_FMT_HEVC:
-#ifdef RK_ENABLE_FASTBOOT
+#ifdef RK_UVC_ENABLE_FASTBOOT
     dev->imgsize = frame->width * frame->height / 2;
 #else
     dev->imgsize = frame->width * frame->height;
@@ -3551,7 +3551,7 @@ static int uvc_events_process_data(struct uvc_device *dev,
     break;
     case V4L2_PIX_FMT_H264:
     case V4L2_PIX_FMT_HEVC:
-#ifdef RK_ENABLE_FASTBOOT
+#ifdef RK_UVC_ENABLE_FASTBOOT
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height) / 2;
 #else
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height);
