@@ -77,12 +77,7 @@ public:
   static RK_U32 getDataSamplerate(UacMpiType type, int mode);
   static AUDIO_BIT_WIDTH_E getDataBitwidth(UacMpiType type, int mode);
   static AUDIO_SOUND_MODE_E getDataSoundmode(UacMpiType type, int mode);
-  static const char *getVqeCfgPath();
-  static RK_U32 getVqeSampleRate();
-  static RK_U32 getVqeChannels();
-  static RK_U32 getVqeChnLayout();
-  static RK_U32 getVqeRefLayout();
-  static RK_U32 getVqeMicLayout();
+  static const char *getVqeAiCfgPath();
 };
 
 void mpi_set_samplerate(int type, UacMpiStream &streamCfg);

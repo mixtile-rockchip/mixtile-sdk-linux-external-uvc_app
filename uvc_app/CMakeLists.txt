@@ -47,7 +47,6 @@ include_directories(${PROJECT_SOURCE_DIR}/include
 
 option(COMPILE_FOR_UVC_UAC "compile for uac" OFF)
 
-
 # If this mode is enabled, mono audio output will be used.
 # You must also modify the following functions in the usb_config.sh configuration file:
 # uac1_device_config and uac2_device_config
@@ -56,33 +55,40 @@ option(COMPILE_FOR_UVC_UAC "compile for uac" OFF)
 # c_chmask (recording channel mask)
 option(RK_UAC_USE_MONO "UAC Mono Mode" OFF)
 
+if (RK_UAC_USE_MONO)
+    option(RK_UAC_OPEN_VQE "UAC OPEN VQE" OFF)
+endif()
+
 if(COMPILE_FOR_UVC_UAC)
   if(RK_UAC_USE_MONO)
     add_definitions(-DUAC_MONO_MODE)
-  endif()
+    if(RK_UAC_OPEN_VQE)
+      add_definitions(-DUAC_OPEN_VQE)
+    endif()
+   endif()
   include(uac/uac.cmake)
 endif()
 
 if(${RK_APP_CHIP} STREQUAL "rv1106")
-include_directories(isp/rv1106)
-set(ISP_SOURCE isp/rv1106/isp.c)
-set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1106)
-add_definitions(-DUVC_IO_METHOD_USERPTR)
-add_definitions(-DRV1106)
+    include_directories(isp/rv1106)
+    set(ISP_SOURCE isp/rv1106/isp.c)
+    set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1106)
+    add_definitions(-DUVC_IO_METHOD_USERPTR)
+    add_definitions(-DRV1106)
 
 elseif(${RK_APP_CHIP} STREQUAL "rv1103b")
-include_directories(isp/rv1103b)
-set(ISP_SOURCE isp/rv1103b/isp.c)
-set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1103b)
-add_definitions(-DRV1103B)
-add_definitions(-DUVC_IO_METHOD_USERPTR)
+    include_directories(isp/rv1103b)
+    set(ISP_SOURCE isp/rv1103b/isp.c)
+    set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1103b)
+    add_definitions(-DRV1103B)
+    add_definitions(-DUVC_IO_METHOD_USERPTR)
 
 elseif(${RK_APP_CHIP} STREQUAL "rv1126b")
-include_directories(isp/rv1126b)
-set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1126b)
-set(ISP_SOURCE isp/rv1126b/isp.c)
-add_definitions(-DRV1126B)
-add_definitions(-DUVC_IO_METHOD_MMAP)
+    include_directories(isp/rv1126b)
+    set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rv1126b)
+    set(ISP_SOURCE isp/rv1126b/isp.c)
+    add_definitions(-DRV1126B)
+    add_definitions(-DUVC_IO_METHOD_MMAP)
 
 else()
 message(FATAL_ERROR "\n\n!!! FATAL ERROR !!!\n"
@@ -116,37 +122,33 @@ set(LIB_SOURCE
 )
 
 if(COMPILE_FOR_UVC_UAC)
-add_definitions(-DCOMPILE_FOR_UVC_UAC)
-set(SOURCE
-    main.c
-    ${ISP_SOURCE}
-    ${LIB_SOURCE}
-    ${UAC_SOURCE}
-)
-
+    add_definitions(-DCOMPILE_FOR_UVC_UAC)
+    set(SOURCE
+        main.c
+        ${ISP_SOURCE}
+        ${LIB_SOURCE}
+        ${UAC_SOURCE}
+    )
 else()
-
-set(SOURCE
-    main.c
-    ${ISP_SOURCE}
-    ${LIB_SOURCE}
-)
-
+    set(SOURCE
+        main.c
+        ${ISP_SOURCE}
+        ${LIB_SOURCE}
+    )
 endif()
 
 if (RK_UVC_ENABLE_FASTBOOT)
-set(RK_MPI_UVC_DEPENDENT_LIBS
-    pthread
-    rt
-    rkaiq
-    librockiva.so
-    librockit.a
-    librockchip_mpp.a
-    librkaudio_detect.a
-    librkaudio_vqe.a
-    librga.a
-    libeptz.so
-)
+    set(RK_MPI_UVC_DEPENDENT_LIBS
+        pthread
+        rt
+        rkaiq
+        librockiva.so
+        librockit.a
+        librockchip_mpp.a
+        librkaudio_detect.a
+        librga.a
+        libeptz.so
+    )
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is enabled.")
 else()
     set(RK_MPI_UVC_DEPENDENT_LIBS
@@ -154,8 +156,8 @@ else()
         rt
         rkaiq
         rockit
-        librockiva.so
-        libeptz.so
+        rockiva
+        eptz
     )
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is disabled.")
 endif()
@@ -165,7 +167,24 @@ link_directories(${UVC_LIBRARY_DIR})
 add_definitions(-fno-rtti)
 
 ADD_EXECUTABLE(rk_mpi_uvc ${SOURCE})
+
 target_link_libraries(rk_mpi_uvc ${RK_MPI_UVC_DEPENDENT_LIBS})
+
+if (RK_UAC_OPEN_VQE)
+    if (RK_UVC_ENABLE_FASTBOOT)
+        target_link_libraries(rk_mpi_uvc PRIVATE
+            "-Wl,--whole-archive"
+            rkaudio_vqe.a
+            "-Wl,--no-whole-archive"
+            rkaudio_common.a
+        )
+    else()
+        target_link_libraries(rk_mpi_uvc
+            rkaudio_vqe
+            rkaudio_common
+        )
+    endif()
+endif()
 
 install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
@@ -184,7 +203,4 @@ install(FILES RkLunch-stop.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-
-if (RK_UVC_ENABLE_EPTZ)
-    install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")
-endif()
+install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")

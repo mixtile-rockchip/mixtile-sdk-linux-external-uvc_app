@@ -70,8 +70,8 @@ const static MpiAioDeviceAttrConfigMap sAioDevAttrCfgs[] = {
 #endif
 };
 
-const static char *sAfVqeCfgPath = "/oem/usr/share/uac_app/configs_skv.json";
-#define VQE_SAMPLERATE 16000
+const static char *gVqeAiCfgPath = "/oem/usr/share/vqefiles/config_aivqe.json";
+
 RK_U32 UacMpiUtil::getSndCardSampleRate(UacMpiType type, int mode) {
   GET_ENTRY_VALUE(type, mode, sAioDevAttrCfgs, mpiType, uacMode,
                   sndCardSampleRate);
@@ -111,27 +111,7 @@ AUDIO_SOUND_MODE_E UacMpiUtil::getDataSoundmode(UacMpiType type, int mode) {
   return AUDIO_SOUND_MODE_BUTT;
 }
 
-const char *UacMpiUtil::getVqeCfgPath() { return sAfVqeCfgPath; }
-
-RK_U32 UacMpiUtil::getVqeSampleRate() { return VQE_SAMPLERATE; }
-
-RK_U32 UacMpiUtil::getVqeChannels() {
-  return sChnAttrCfgs[sRefMode].u32Channels;
-}
-
-RK_U32 UacMpiUtil::getVqeChnLayout() {
-  RK_U32 layout =
-      sChnAttrCfgs[sRefMode].u32MicLayout + sChnAttrCfgs[sRefMode].u32RefLayout;
-  return layout;
-}
-
-RK_U32 UacMpiUtil::getVqeRefLayout() {
-  return sChnAttrCfgs[sRefMode].u32RefLayout;
-}
-
-RK_U32 UacMpiUtil::getVqeMicLayout() {
-  return sChnAttrCfgs[sRefMode].u32MicLayout;
-}
+const char *UacMpiUtil::getVqeAiCfgPath() { return gVqeAiCfgPath; }
 
 void mpi_set_samplerate(int type, UacMpiStream &streamCfg) {
   int sampleRate = streamCfg.config.samplerate;

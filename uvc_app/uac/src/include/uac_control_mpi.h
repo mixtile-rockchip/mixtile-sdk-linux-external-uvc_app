@@ -34,13 +34,15 @@ public:
 
 protected:
   int startAi();
-  int startVqe();
   int startAo();
   void streamBind();
   int stopAi();
-  int stopVqe();
   int stopAo();
   void streamUnBind();
+#if defined(UAC_OPEN_VQE)
+  int startAiVqe();
+  int stopAiVqe();
+#endif
 
 private:
   void *mCtx;

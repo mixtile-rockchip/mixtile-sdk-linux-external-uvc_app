@@ -26,8 +26,6 @@
 #define LOG_TAG "uac_mpi"
 #endif
 
-#define OPEN_VQE 0
-
 typedef struct _UacControlMpi {
   int mode;
   UacMpiStream stream;
@@ -119,18 +117,6 @@ int UACControlMpi::uacStart() {
     goto __FAILED;
   }
 
-  /*
-   * only add 3A process in playback(data flow: 1106's mic-->pc/host),
-   * do not add 3A process in record(data flow: pc/host-->1106's spk )
-   * for avoid sound like music process by 3A
-   */
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    ret = startVqe();
-    if (ret != 0) {
-      goto __FAILED;
-    }
-  }
-
   ret = startAo();
   if (ret != 0) {
     goto __FAILED;
@@ -154,9 +140,6 @@ void UACControlMpi::uacStop() {
   if ((ctx->stream.flag &= UAC_MPI_ENABLE) == UAC_MPI_ENABLE) {
     streamUnBind();
     stopAi();
-    if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-      stopVqe();
-    }
     stopAo();
     ctx->stream.flag &= (~UAC_MPI_ENABLE);
   }
@@ -186,11 +169,7 @@ int UACControlMpi::startAi() {
   if (ctx->mode == UAC_STREAM_PLAYBACK) {
       soundCardRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getSndCardSampleRate(
                     UAC_MPI_TYPE_AI, ctx->mode);
-    if (OPEN_VQE) {
-      ChnRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
-    } else {
       ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
-    }
   } else {
       // update samplerate of usb cards which coming from uevent
     soundCardRate = ChnRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
@@ -229,7 +208,7 @@ int UACControlMpi::startAi() {
 	aiChnParam.s32UsrFrmDepth = 1; //0, get fail, 1 - u32ChnCnt, can get, if bind to other device, must be < u32ChnCnt
 	result = RK_MPI_AI_SetChnParam(aiDevId, aiChn, &aiChnParam);
 	if (result != RK_SUCCESS) {
-		RK_LOGE("ai set channel params, aiChn = %d", aiChn);
+		ALOGE("ai set channel params, aiChn = %d", aiChn);
 		return RK_FAILURE;
 	}
 
@@ -242,6 +221,11 @@ int UACControlMpi::startAi() {
       return RK_FAILURE;
     }
   }
+
+#if defined (UAC_OPEN_VQE)
+  if (ctx->mode == UAC_STREAM_PLAYBACK)
+    startAiVqe();
+#endif
 
   result = RK_MPI_AI_EnableChn(aiDevId, aiChn);
   if (result != 0) {
@@ -272,37 +256,70 @@ __FAILED:
   return -1;
 }
 
-// init 3A filter
-int UACControlMpi::startVqe() {
+#ifdef UAC_OPEN_VQE
+int UACControlMpi::startAiVqe() {
   UacControlMpi *ctx = getContextMpi(mCtx);
-  AF_CHN vqeChnId = ctx->stream.idCfg.vqeChnId;
+  AUDIO_DEV aiDevId = ctx->stream.idCfg.aiDevId;
+  AI_CHN aiChn = ctx->stream.idCfg.aiChnId;
   RK_S32 result;
-  AF_ATTR_S attr;
-  ALOGD("this:%p, startVqe(chn:%d), mode : %d\n", this, vqeChnId, ctx->mode);
-  memset(&attr, 0, sizeof(AF_ATTR_S));
+  RK_U32 u32VqeGapMs = 16; // 16ms, default value
+  RK_U32 u32DeviceChannel = 0;
 
-  attr.enType = AUDIO_FILTER_3A;
-  attr.u32InBufCount = 2;
-  attr.u32OutBufCount = 2;
+  ALOGD("this:%p, startAiVqe, mode : %d\n", this, ctx->mode);
 
-  snprintf(reinterpret_cast<char *>(attr.st3AAttr.cfgPath),
-           sizeof(attr.st3AAttr.cfgPath), "%s", UacMpiUtil::getVqeCfgPath());
-  attr.st3AAttr.u32SampleRate = UacMpiUtil::getVqeSampleRate();
-  attr.st3AAttr.enBitWidth = AUDIO_BIT_WIDTH_16;
-  attr.st3AAttr.u32Channels = UacMpiUtil::getVqeChannels();
-  attr.st3AAttr.u32ChnLayout = UacMpiUtil::getVqeChnLayout();
-  attr.st3AAttr.u32RecLayout = UacMpiUtil::getVqeMicLayout();
-  attr.st3AAttr.u32RefLayout = UacMpiUtil::getVqeRefLayout();
-  result = RK_MPI_AF_Create(vqeChnId, &attr);
+  AI_VQE_CONFIG_S stAiVqeConfig, stAiVqeConfig2;
+  memset(&stAiVqeConfig, 0, sizeof(AI_VQE_CONFIG_S));
+  memset(&stAiVqeConfig2, 0, sizeof(AI_VQE_CONFIG_S));
+
+  stAiVqeConfig.enCfgMode = AIO_VQE_CONFIG_LOAD_FILE;
+  snprintf(reinterpret_cast<char *>(stAiVqeConfig.aCfgFile),
+           sizeof(stAiVqeConfig.aCfgFile), "%s", UacMpiUtil::getVqeAiCfgPath());
+  stAiVqeConfig.s32WorkSampleRate = (AUDIO_SAMPLE_RATE_E)ctx->stream.config.samplerate;
+  stAiVqeConfig.s32FrameSample = stAiVqeConfig.s32WorkSampleRate * u32VqeGapMs / 1000;
+  stAiVqeConfig.s64RefChannelType = 2;
+  stAiVqeConfig.s64RecChannelType = 1;
+
+  u32DeviceChannel = UacMpiUtil::getSndCardChannels(UAC_MPI_TYPE_AI, ctx->mode);
+  for (uint32_t i = 0; i < u32DeviceChannel; i++)
+    stAiVqeConfig.s64ChannelLayoutType |= (1 << i);
+
+  result = RK_MPI_AI_SetVqeAttr(aiDevId, aiChn, 0, 0, &stAiVqeConfig);
   if (result != RK_SUCCESS) {
-    ALOGE("create af vqe(chn:%d) fail, reason = %x\n", vqeChnId, result);
-    return RK_FAILURE;
+      ALOGE("SetVqeAttr(%d,%d) failed with %#x", aiDevId, aiChn, result);
+      return result;
   }
+
+  result = RK_MPI_AI_GetVqeAttr(aiDevId, aiChn, &stAiVqeConfig2);
+  if (result != RK_SUCCESS) {
+      ALOGE("SetVqeAttr(%d,%d) failed with %#x", aiDevId, aiChn, result);
+      return result;
+  }
+
+  result = memcmp(&stAiVqeConfig, &stAiVqeConfig2, sizeof(AI_VQE_CONFIG_S));
+  if (result != RK_SUCCESS) {
+      ALOGE("set/get vqe config is different: %d", result);
+      return result;
+  }
+
+  result = RK_MPI_AI_EnableVqe(aiDevId, aiChn);
+  if (result != RK_SUCCESS) {
+      ALOGE("EnableVqe(%d,%d) failed with %#x", aiDevId, aiChn, result);
+      return result;
+  }
+
+  ALOGD("this:%p, startAiVqe, aiDevId = %d, aiChn = %d, enCfgMode = %d, "
+        "s32WorkSampleRate = %d, s32FrameSample = %d, s64RefChannelType = %lld, "
+        "s64RecChannelType = %lld, s64ChannelLayoutType = %lld\n",
+        this, aiDevId, aiChn, stAiVqeConfig2.enCfgMode,
+        stAiVqeConfig2.s32WorkSampleRate, stAiVqeConfig2.s32FrameSample,
+        stAiVqeConfig2.s64RefChannelType, stAiVqeConfig2.s64RecChannelType,
+        stAiVqeConfig2.s64ChannelLayoutType);
 
   return 0;
 __FAILED:
   return -1;
 }
+#endif // UAC_OPEN_VQE
 
 int UACControlMpi::startAo() {
   UacControlMpi *ctx = getContextMpi(mCtx);
@@ -344,14 +361,8 @@ int UACControlMpi::startAo() {
       UacMpiUtil::getSndCardbitWidth(UAC_MPI_TYPE_AO, ctx->mode);
 
   aoAttr.enBitwidth = UacMpiUtil::getDataBitwidth(UAC_MPI_TYPE_AO, ctx->mode);
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    ChnRate = (AUDIO_SAMPLE_RATE_E)UacMpiUtil::getVqeSampleRate();
-  }
   aoAttr.enSamplerate = ChnRate;
   soundMode = UacMpiUtil::getDataSoundmode(UAC_MPI_TYPE_AO, ctx->mode);
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    soundMode = AUDIO_SOUND_MODE_MONO;
-  }
   aoAttr.enSoundmode = soundMode;
   ALOGD("this:%p, startAo(dev:%d, chn:%d), mode : %d, enSamplerate = %d\n",
         this, aoDevId, aoChn, ctx->mode, aoAttr.enSamplerate);
@@ -407,47 +418,19 @@ __FAILED:
 void UACControlMpi::streamBind() {
   UacControlMpi *ctx = getContextMpi(mCtx);
   MPP_CHN_S stSrcChn, stDstChn;
-  // have af, the data flow is ai-->af-->ao
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    // ai bind af, this means data from ai to af
-    stSrcChn.enModId = RK_ID_AI;
-    stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
 
-    stDstChn.enModId = RK_ID_AF;
-    stDstChn.s32DevId = 0;
-    stDstChn.s32ChnId = ctx->stream.idCfg.vqeChnId;
-    ALOGD("AiBindVqe(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_Bind(&stSrcChn, &stDstChn);
+  stSrcChn.enModId = RK_ID_AI;
+  stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
+  stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
 
-    // af bind ao, this means data from af to ao
-    stSrcChn.enModId = RK_ID_AF;
-    stSrcChn.s32DevId = 0;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.vqeChnId;
+  stDstChn.enModId = RK_ID_AO;
+  stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
+  stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
 
-    stDstChn.enModId = RK_ID_AO;
-    stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
-    stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
-    ALOGD("VqeBindAo(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_Bind(&stSrcChn, &stDstChn);
-  } else {
-    // no af, the data flow is ai-->ao
-    stSrcChn.enModId = RK_ID_AI;
-    stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
-
-    stDstChn.enModId = RK_ID_AO;
-    stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
-    stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
-    ALOGD("AiBindAO(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_Bind(&stSrcChn, &stDstChn);
-  }
+  ALOGD("AiBindAO(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
+        stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
+        stDstChn.s32ChnId);
+  RK_MPI_SYS_Bind(&stSrcChn, &stDstChn);
 }
 
 int UACControlMpi::stopAi() {
@@ -456,6 +439,12 @@ int UACControlMpi::stopAi() {
   AI_CHN aiChn = ctx->stream.idCfg.aiChnId;
   ALOGD("this:%p, stopAi(dev:%d, chn:%d), mode : %d\n", this, aiDevId, aiChn,
         ctx->mode);
+
+#if defined (UAC_OPEN_VQE)
+  if (ctx->mode == UAC_STREAM_PLAYBACK)
+      stopAiVqe();
+#endif
+
   RK_MPI_AI_DisableReSmp(aiDevId, aiChn);
   RK_S32 result = RK_MPI_AI_DisableChn(aiDevId, aiChn);
   if (result != 0) {
@@ -475,20 +464,23 @@ __FAILED:
   return -1;
 }
 
-int UACControlMpi::stopVqe() {
+#ifdef UAC_OPEN_VQE
+int UACControlMpi::stopAiVqe() {
   UacControlMpi *ctx = getContextMpi(mCtx);
-  AF_CHN vqeChn = ctx->stream.idCfg.vqeChnId;
-  ALOGD("this:%p, stopVqe(chn:%d), mode : %d\n", this, vqeChn, ctx->mode);
-  RK_S32 result = RK_MPI_AF_Destroy(vqeChn);
-  if (result != 0) {
-    ALOGE("vqe disable(dev:%d) fail, reason = %x\n", vqeChn, result);
-    return RK_FAILURE;
+  AUDIO_DEV aiDevId = ctx->stream.idCfg.aiDevId;
+  AI_CHN aiChn = ctx->stream.idCfg.aiChnId;
+
+  ALOGD("this:%p, stopAiVqe, mode : %d\n", this, ctx->mode);
+
+  RK_S32 result = RK_MPI_AI_DisableVqe(aiDevId, aiChn);
+  if (result != RK_SUCCESS) {
+    ALOGE("RK_MPI_AI_DisableVqe(%d,%d) failed with %#x", aiDevId, aiChn, result);
+      return result;
   }
 
   return 0;
-__FAILED:
-  return -1;
 }
+#endif // UAC_OPEN_VQE
 
 int UACControlMpi::stopAo() {
   UacControlMpi *ctx = getContextMpi(mCtx);
@@ -518,42 +510,16 @@ __FAILED:
 void UACControlMpi::streamUnBind() {
   UacControlMpi *ctx = getContextMpi(mCtx);
   MPP_CHN_S stSrcChn, stDstChn;
-  if (OPEN_VQE && ctx->mode == UAC_STREAM_PLAYBACK) {
-    stSrcChn.enModId = RK_ID_AI;
-    stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
 
-    stDstChn.enModId = RK_ID_AF;
-    stDstChn.s32DevId = 0;
-    stDstChn.s32ChnId = ctx->stream.idCfg.vqeChnId;
-    ALOGD("AiUnBindVqe(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_UnBind(&stSrcChn, &stDstChn);
+  stSrcChn.enModId = RK_ID_AI;
+  stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
+  stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
 
-    stSrcChn.enModId = RK_ID_AF;
-    stSrcChn.s32DevId = 0;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.vqeChnId;
-
-    stDstChn.enModId = RK_ID_AO;
-    stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
-    stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
-    ALOGD("VqeUnBindAo(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_UnBind(&stSrcChn, &stDstChn);
-  } else {
-    stSrcChn.enModId = RK_ID_AI;
-    stSrcChn.s32DevId = ctx->stream.idCfg.aiDevId;
-    stSrcChn.s32ChnId = ctx->stream.idCfg.aiChnId;
-
-    stDstChn.enModId = RK_ID_AO;
-    stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
-    stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
-    ALOGD("AiUnBindAO(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
-          stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
-          stDstChn.s32ChnId);
-    RK_MPI_SYS_UnBind(&stSrcChn, &stDstChn);
-  }
+  stDstChn.enModId = RK_ID_AO;
+  stDstChn.s32DevId = ctx->stream.idCfg.aoDevId;
+  stDstChn.s32ChnId = ctx->stream.idCfg.aoChnId;
+  ALOGD("AiUnBindAO(mode:%d) : src(%d,%d), dst(%d,%d)\n", ctx->mode,
+        stSrcChn.s32DevId, stSrcChn.s32ChnId, stDstChn.s32DevId,
+        stDstChn.s32ChnId);
+  RK_MPI_SYS_UnBind(&stSrcChn, &stDstChn);
 }
-//#endif
