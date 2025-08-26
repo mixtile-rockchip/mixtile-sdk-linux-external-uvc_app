@@ -99,7 +99,6 @@ endif()
 
 set(LIB_SOURCE
     uvc/uvc_process.cpp
-    uvc/nn_process.cpp
     uvc/uvc-gadget.c
     uvc/uvc_video.cpp
     uvc/uvc_control.cpp
@@ -117,9 +116,15 @@ set(LIB_SOURCE
     param/dictionary.c
     param/iniparser.c
     param/param.c
-    rockiva/rockiva.c
-    eptz/eptz.c
 )
+
+if (RK_UVC_ENABLE_IVA)
+    list(APPEND LIB_SOURCE uvc/nn_process.cpp rockiva/rockiva.c)
+endif()
+
+if (RK_UVC_ENABLE_EPTZ)
+    list(APPEND LIB_SOURCE eptz/eptz.c)
+endif()
 
 if(COMPILE_FOR_UVC_UAC)
     add_definitions(-DCOMPILE_FOR_UVC_UAC)
@@ -142,13 +147,17 @@ if (RK_UVC_ENABLE_FASTBOOT)
         pthread
         rt
         rkaiq
-        librockiva.so
         librockit.a
         librockchip_mpp.a
         librkaudio_detect.a
         librga.a
-        libeptz.so
     )
+    if (RK_UVC_ENABLE_IVA)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS librockiva.so)
+    endif()
+    if (RK_UVC_ENABLE_EPTZ)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS libeptz.so)
+    endif()
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is enabled.")
 else()
     set(RK_MPI_UVC_DEPENDENT_LIBS
@@ -156,9 +165,13 @@ else()
         rt
         rkaiq
         rockit
-        rockiva
-        eptz
     )
+    if (RK_UVC_ENABLE_IVA)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS rockiva)
+    endif()
+    if (RK_UVC_ENABLE_EPTZ)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS eptz)
+    endif()
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is disabled.")
 endif()
 
@@ -203,4 +216,7 @@ install(FILES RkLunch-stop.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")
+
+if (RK_UVC_ENABLE_EPTZ)
+    install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")
+endif()

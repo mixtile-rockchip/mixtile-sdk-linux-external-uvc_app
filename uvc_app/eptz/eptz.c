@@ -30,7 +30,6 @@
  * SOFTWARE.
  */
 #include "eptz.h"
-#include "rockiva.h"
 #include "uvc_log.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_vpss.h"
@@ -38,6 +37,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
+
+#ifdef UVC_ENABLE_IVA
+#include "rockiva.h"
+#endif
 
 #define UVC_EPTZ_PAN_MAX 20.0
 #define UVC_EPTZ_PAN_COUNT 40.0
@@ -167,6 +170,7 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     ctx->mCurrentInfo[UVC_EPTZ_AUTO] = ctx->mSetInfo[UVC_EPTZ_AUTO];
   }
 
+#ifdef UVC_ENABLE_IVA
   if (ctx->mCurrentInfo[UVC_EPTZ_AUTO] == 1) {
     RockIvaDetectResult ivaResult = rkuvc_rockiva_get_result();
     int faceCount = ivaResult.objNum;
@@ -221,7 +225,9 @@ void eptz_process(EPTZ_CTX_S *ctx) {
                 mEptzWidth, mEptzHeight);
     }
   }
-
+#else
+  LOG_INFO("eptz_process without IVA support, not support UVC_EPTZ_AUTO");
+#endif
   if (ctx->mUvcCfg->eptz_cfg.debug) {
     LOG_ERROR(
         "eptz_process enter , mZoomValue %d mZoomValueNow %d mPanValue %d "

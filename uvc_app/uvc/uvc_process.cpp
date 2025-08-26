@@ -33,7 +33,6 @@
 #include "osd.h"
 #include "eptz.h"
 #include "nn_process.h"
-#include "rockiva.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
 #include "uvc_mpi_vi.h"
@@ -52,6 +51,10 @@
 #include "rk_mpi_sys.h"
 #include <sys/prctl.h>
 #include <thread>
+
+#ifdef UVC_ENABLE_IVA
+#include "rockiva.h"
+#endif
 
 #define UVC_DYNAMIC_DEBUG_OUT_CHECK "/tmp/uvc_out"
 #define UVC_DYNAMIC_DEBUG_FPS "/tmp/uvc_fps"
@@ -263,7 +266,9 @@ UVCProcessCtx *getUVCProcessCtx(void *ctx) {
 
 int UVCProcess::initialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+#ifdef UVC_ENABLE_IVA
   ctx->nnCtx = new NNProcess();
+#endif
   uvc_mpi_cfg_set_default(&ctx->mUvcCfg);
 
   return 0;
@@ -645,7 +650,11 @@ int UVCProcess::configEptz(UVC_CTRL_INFO uvcCtrlInfo) {
   if (memcmp(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO))) {
     LOG_INFO("index:%d config process paramter change type:%d.\n",
              uvcCtrlInfo.index, uvcCtrlInfo.type);
+#ifdef UVC_ENABLE_EPTZ
     eptz_config(&ctx->eptzCtx, uvcCtrlInfo);
+#else
+    LOG_INFO("not support eptz config\n");
+#endif
     memcpy(&ctx->mUvcCtx, &uvcCtrlInfo, sizeof(UVC_CTRL_INFO));
   }
   return 0;
@@ -668,20 +677,6 @@ int UVCProcess::resetCtx() {
   ctx->vencTempInfo.recvCnt = 0;
   ctx->getBufCnt = 0;
   ctx->releaseBufCnt = 0;
-
-  return 0;
-}
-
-int getEptzInfo(UVCProcessCtx *ctx) {
-  RockIvaDetectResult ivaResult;
-  ivaResult = rkuvc_rockiva_get_result();
-  LOG_INFO("objNum:%d vi w:%d,h:%d uvc w:%d,h:%d nn w:%d,h:%d\n",
-           ivaResult.objNum,
-           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width,
-           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_height,
-           ctx->mUvcCfg.uvc_cfg.width, ctx->mUvcCfg.uvc_cfg.height,
-           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
-           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
 
   return 0;
 }
@@ -1071,9 +1066,11 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   VENC_STREAM_S *vencFrame;
   int idx = 0;
 
+#ifdef UVC_ENABLE_EPTZ
   if (ctx->mUvcCfg.eptz_cfg.enable) {
       eptz_process(&ctx->eptzCtx);
     }
+#endif
 
   if (ctx->mUvcBuf) {
     struct uvc_buffer uvc_buf;
