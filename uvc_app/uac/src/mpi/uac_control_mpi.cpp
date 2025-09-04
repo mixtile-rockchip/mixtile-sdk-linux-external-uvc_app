@@ -205,12 +205,12 @@ int UACControlMpi::startAi() {
     goto __FAILED;
   }
 
-	aiChnParam.s32UsrFrmDepth = 1; //0, get fail, 1 - u32ChnCnt, can get, if bind to other device, must be < u32ChnCnt
-	result = RK_MPI_AI_SetChnParam(aiDevId, aiChn, &aiChnParam);
-	if (result != RK_SUCCESS) {
-		ALOGE("ai set channel params, aiChn = %d", aiChn);
-		return RK_FAILURE;
-	}
+  aiChnParam.s32UsrFrmDepth = 1; //0, get fail, 1 - u32ChnCnt, can get, if bind to other device, must be < u32ChnCnt
+  result = RK_MPI_AI_SetChnParam(aiDevId, aiChn, &aiChnParam);
+  if (result != RK_SUCCESS) {
+    ALOGE("ai set channel params, aiChn = %d", aiChn);
+    return RK_FAILURE;
+  }
 
   if (ctx->mode == UAC_STREAM_PLAYBACK &&
     aiAttr.enSoundmode == AUDIO_SOUND_MODE_MONO) {
