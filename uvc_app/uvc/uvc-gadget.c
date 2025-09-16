@@ -956,8 +956,6 @@ static void uvc_close(struct uvc_device *dev) {
   if (dev) {
     if (dev->uvc_fd)
       close(dev->uvc_fd);
-    if (dev->vbuf_info)
-      free(dev->vbuf_info);
     if (dev->imgdata)
       free(dev->imgdata);
     free(dev);
@@ -3562,9 +3560,6 @@ static int uvc_events_process_data(struct uvc_device *dev,
     uvc_set_user_resolution(fmt.fmt.pix.width, fmt.fmt.pix.height,
                             dev->video_id);
     uvc_set_user_fcc(fmt.fmt.pix.pixelformat, dev->video_id);
-    if (uvc_buffer_init(dev))
-      goto err;
-
     /*
      * As per the new commit command received from the UVC host
      * change the current format selection at both UVC and V4L2

@@ -98,7 +98,6 @@ typedef struct _UVC_PROCESS_CTX {
   EPTZ_CTX_S eptzCtx;
   NNProcess *nnCtx;
   UVCVencTempInfo vencTempInfo;
-  UVCProcessBuff *mBuff;
   UVCFmtType mFmtType;
   UVCDegbuFileInfo mUvcDebug;
   int mUvcBuffCount;
@@ -114,6 +113,7 @@ typedef struct _UVC_PROCESS_CTX {
   // fps debug
   struct timeval enterTime;
   int sendCount;
+  struct uvc_device *dev;
 } UVCProcessCtx;
 
 typedef void (*uvc_release_callback)();
@@ -598,6 +598,8 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
   }
 #endif
 
+  ctx->dev = reinterpret_cast<struct uvc_device *>(uvcCtrlInfo.dev);
+
   return ctx->mUvcBuffCount;
 }
 
@@ -642,10 +644,6 @@ int UVCProcess::resetCtx() {
   RK_S32 s32Ret;
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
 
-  if (ctx->mBuff) {
-    free(ctx->mBuff);
-    ctx->mBuff = nullptr;
-  }
   if (ctx->mUvcBuf)
     ctx->mUvcBuf = nullptr;
   if (ctx->mUvcDebug.pDebugFile)
@@ -662,8 +660,8 @@ int UVCProcess::resetCtx() {
 int UVCProcess::startProcess() {
   RK_S32 s32Ret;
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-  ctx->mBuff =
-      (UVCProcessBuff *)calloc(sizeof(UVCProcessBuff), ctx->mUvcBuffCount);
+
+  uvc_buffer_init(ctx->dev);
 
   switch (ctx->mFmtType) {
   case UVC_FMT_TYPE_VI_UVC:
@@ -1029,7 +1027,7 @@ static RK_U32 CalcFrameSize(VIDEO_FRAME_INFO_S *frame) {
 UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
   VIDEO_FRAME_INFO_S *videoFrame;
   VENC_STREAM_S *vencFrame;
-  int idx = 0;
+  struct uvc_buffer uvc_buf = {0};
 
 #ifdef UVC_ENABLE_EPTZ
   if (ctx->mUvcCfg.eptz_cfg.enable) {
@@ -1038,7 +1036,6 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
 #endif
 
   if (ctx->mUvcBuf) {
-    struct uvc_buffer uvc_buf;
     memcpy(&uvc_buf, ctx->mUvcBuf, sizeof(struct uvc_buffer));
 
     switch (ctx->mFmtType) {
@@ -1075,91 +1072,12 @@ UVC_RET_TYPE dequeue_uvc_buf(UVCProcessCtx *ctx, void *frame) {
       break;
     }
 
-    // for debug file
-    if (ctx->mUvcCfg.common_cfg.uvc_debug) {
-      if (ctx->mUvcDebug.pDebugFile && ctx->mUvcCfg.common_cfg.uvc_debug_cnt) {
-        if (ctx->mFmtType != UVC_FMT_TYPE_VI_VENC_UVC &&
-            ctx->mFmtType !=
-                UVC_FMT_TYPE_VI_VPSS_VENC_UVC) // venc will flush cache
-          RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf.frame, RK_TRUE);
-        fwrite(uvc_buf.buffer, 1, uvc_buf.size, ctx->mUvcDebug.pDebugFile);
-        ctx->mUvcDebug.debugCnt++;
-        if (ctx->mUvcDebug.debugCnt >= ctx->mUvcCfg.common_cfg.uvc_debug_cnt) {
-          LOG_INFO("debugCnt:%d, close debug file\n", ctx->mUvcDebug.debugCnt);
-          fflush(ctx->mUvcDebug.pDebugFile);
-          fclose(ctx->mUvcDebug.pDebugFile);
-          ctx->mUvcDebug.pDebugFile = NULL;
-          ctx->mUvcDebug.debugCnt = -1;
-        }
-      } else if (!access(UVC_DYNAMIC_DEBUG_OUT_CHECK, 0) ||
-                 (ctx->mUvcDebug.debugCnt == 0 &&
-                  ctx->mUvcCfg.common_cfg.uvc_debug_cnt)) {
-        ctx->mUvcDebug.pDebugFile =
-            fopen(ctx->mUvcCfg.common_cfg.uvc_debug_file, "w+b");
-        if (ctx->mUvcDebug.pDebugFile) {
-          LOG_INFO("debug out file open\n");
-          if (ctx->mFmtType != UVC_FMT_TYPE_VI_VENC_UVC &&
-              ctx->mFmtType !=
-                  UVC_FMT_TYPE_VI_VPSS_VENC_UVC) // venc will flush cache
-            RK_MPI_SYS_MmzFlushCache((MB_BLK)uvc_buf.frame, RK_TRUE);
-          fwrite(uvc_buf.buffer, 1, uvc_buf.size, ctx->mUvcDebug.pDebugFile);
-          ctx->mUvcDebug.debugCnt = 1;
-          if (ctx->mUvcDebug.debugCnt >=
-              ctx->mUvcCfg.common_cfg.uvc_debug_cnt) {
-            LOG_INFO("debugCnt:%d, close debug file\n",
-                     ctx->mUvcDebug.debugCnt);
-            fflush(ctx->mUvcDebug.pDebugFile);
-            fclose(ctx->mUvcDebug.pDebugFile);
-            ctx->mUvcDebug.pDebugFile = NULL;
-            ctx->mUvcDebug.debugCnt = -1;
-          }
-        }
-        if (!access(UVC_DYNAMIC_DEBUG_OUT_CHECK, 0)) {
-          char cmd[30];
-          sprintf(cmd, "rm %s", UVC_DYNAMIC_DEBUG_OUT_CHECK);
-          system(cmd);
-        }
-      }
-    }
-
-    for (int i = 0; i < ctx->mUvcBuffCount; i++) {
-      if (uvc_buf.fd == ctx->mBuff[i].fd &&
-          uvc_buf.frame == ctx->mBuff[i].frame) {
-        idx = i;
-        break;
-      } else if (ctx->mBuff[i].fd) {
-        idx++;
-      }
-    }
-    if (idx == ctx->mUvcBuffCount) {
-      LOG_DEBUG("exceed max uvc buf:%d, abdon mb:%p\n", ctx->mUvcBuffCount,
-                uvc_buf.frame);
-      _uvc_process_release_frame(ctx, uvc_buf.frame);
-    } else {
-      uvc_buf.index = idx;
-      ctx->mBuff[idx].fd = uvc_buf.fd;
-      ctx->mBuff[idx].frame = uvc_buf.frame;
-      memcpy(ctx->mUvcBuf, &uvc_buf, sizeof(struct uvc_buffer));
-      uvc_buffer_read_set(ctx->mUvcCtx.video_id, ctx->mUvcBuf);
-      LOG_DEBUG("debug info!idx:%d frame mb:%p uvc_buf->fd:%d size=%d "
-                "uvc_buf->seq:%d \n",
-                idx, uvc_buf.frame, uvc_buf.fd, uvc_buf.size, uvc_buf.seq);
-      ctx->mUvcBuf = NULL;
-      if (ctx->mUvcCfg.common_cfg.uvc_debug &&
-          !access(UVC_DYNAMIC_DEBUG_FPS, 0)) {
-        ctx->sendCount++;
-        if (ctx->sendCount % 100 == 0) {
-          struct timeval now_time;
-          gettimeofday(&now_time, NULL);
-          int64_t use_timems =
-              (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
-              (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
-          ctx->enterTime.tv_sec = now_time.tv_sec;
-          ctx->enterTime.tv_usec = now_time.tv_usec;
-          LOG_INFO("uvc process fps:%0.1f\n", (1000.0 * 100) / use_timems);
-        }
-      }
-    }
+    memcpy(ctx->mUvcBuf, &uvc_buf, sizeof(struct uvc_buffer));
+    uvc_buffer_read_set(ctx->mUvcCtx.video_id, ctx->mUvcBuf);
+    LOG_DEBUG("debug info!idx:%d frame mb:%p uvc_buf->fd:%d size=%d "
+              "uvc_buf->seq:%d \n",
+              uvc_buf, uvc_buf.frame, uvc_buf.fd, uvc_buf.size, uvc_buf.seq);
+    ctx->mUvcBuf = NULL;
     ctx->getBufCnt++;
     LOG_DEBUG("get buff cnt:%d\n", ctx->getBufCnt);
   }

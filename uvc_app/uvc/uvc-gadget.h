@@ -224,7 +224,6 @@ struct uvc_device {
   uint8_t entity_id;
   struct v4l2_buffer ubuf;
 
-  struct v4l2_buffer_info *vbuf_info;
   int drop_count;
   int try_count;
   enum USB_STATE usb_state;

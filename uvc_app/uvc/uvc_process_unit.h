@@ -70,6 +70,7 @@ typedef struct uvc_ctrl_info {
   unsigned int fps;
   UVC_EPTZ_TYPE type;
   int eptz[UVC_EPTZ_MAX];
+  void *dev;
 } UVC_CTRL_INFO;
 
 int uvc_process_config(UVC_CTRL_INFO uvc_ctrl_info);

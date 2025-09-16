@@ -72,7 +72,7 @@ struct uvc_device;
 
 struct uvc_buffer {
   void *buffer;
-  size_t size; // encode out size
+  size_t size;
   size_t total_size;
   unsigned int offset;
   int width;
@@ -83,6 +83,10 @@ struct uvc_buffer {
   unsigned int seq;
   int index;
   void *frame;
+  union {
+    __u32           offset;
+    unsigned long   userptr;
+  } vb_info;
 };
 
 struct uvc_user {
@@ -136,8 +140,6 @@ struct uvc_buffer *uvc_user_fill_buffer(struct uvc_device *dev,
                                         struct v4l2_buffer *buf, int id);
 struct uvc_buffer *uvc_get_enc_data(struct uvc_device *dev, struct uvc_video *v,
                                     bool init);
-int uvc_video_qbuf_index(struct uvc_device *dev, struct uvc_buffer *send_buf,
-                         int index, int len);
 struct uvc_buffer * uvc_user_release_cache_buffer(struct uvc_device *dev,
                                    struct v4l2_buffer *buf, int id);
 bool uvc_buffer_read_enable(int id);

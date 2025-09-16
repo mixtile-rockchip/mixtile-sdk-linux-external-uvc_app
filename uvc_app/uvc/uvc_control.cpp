@@ -286,7 +286,6 @@ UVC_CTRL_INFO uvc_find_uvc_ctrl_info_by_id(int id) {
     if (uvc_ctrl[i].id == id)
       uvc_ctrl_info.index = i;
   }
-  // uvc_ctrl_info.index = gUVCIdCtlInfoMap.size();
   gUVCIdCtlInfoMap.insert(std::map<int, UVC_CTRL_INFO>::value_type(id, uvc_ctrl_info));
 
   LOG_INFO("index:%d new uvc_ctrl_info:%p by id:%d\n", uvc_ctrl_info.index,
@@ -307,6 +306,7 @@ void uvc_control_config(struct uvc_device *dev) {
   uvc_ctrl_info.eptz[UVC_EPTZ_ZOOM] = 10;
   uvc_ctrl_info.eptz[UVC_EPTZ_PAN] = 0;
   uvc_ctrl_info.eptz[UVC_EPTZ_TILT] = 0;
+  uvc_ctrl_info.dev = dev;
   dev->nbufs = uvc_process_config(uvc_ctrl_info);
   if (dev->nbufs <= 0) {
     LOG_ERROR("%s fail!\n", __func__);
@@ -328,7 +328,6 @@ void uvc_control_streamon(struct uvc_device *dev) {
   uvc_ctrl_info.fps = dev->fps;
   uvc_ctrl_info.eptz[UVC_EPTZ_AUTO] = dev->eptz_flag;
   uvc_ctrl_info.video_id = dev->video_id;
-  // uvc_ctrl_info->zoom = dev->zoom_val;  // init have not zoom info
   if (uvc_process_start(uvc_ctrl_info)) {
     LOG_ERROR("%s fail!\n", __func__);
     abort();
