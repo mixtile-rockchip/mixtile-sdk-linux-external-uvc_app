@@ -153,6 +153,11 @@ static int parse_check_uvc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
         commonCfg->nn_enable = strstr(child_item->valuestring, "on") ? 1 : 0;
         commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_NN_ENABLE;
       }
+      child_item = cJSON_GetObjectItem(child_property_param, "userdata_enable");
+      if (child_item) {
+        commonCfg->userdata_enable = strstr(child_item->valuestring, "on") ? 1 : 0;
+        commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_USERDATA_ENABLE;
+      }
       child_item =
           cJSON_GetObjectItem(child_property_param, "uvc_debug_file_name");
       if (child_item) {

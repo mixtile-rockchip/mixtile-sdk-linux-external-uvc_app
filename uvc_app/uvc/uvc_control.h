@@ -81,8 +81,9 @@ void uvc_control_delete(int video_id);
 void uvc_control_inbuf_deinit();
 int uvc_control_run(uint32_t flags);
 void set_uvc_control_suspend(int suspend);
-void uvc_control_release_frame(struct uvc_device *dev, void *frame);
-void uvc_control_release_frame_nonlock(struct uvc_device *dev, void *frame);
+void uvc_control_release_frame(struct uvc_device *dev, struct uvc_buffer *buffer);
+void uvc_control_release_frame_nonlock(struct uvc_device *dev, struct uvc_buffer *buffer);
+void uvc_control_register_uvc_userdata_callback(UVC_USERDATA_CALLBACK_P cb);
 
 #ifdef __cplusplus
 }

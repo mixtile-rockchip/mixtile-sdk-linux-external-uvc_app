@@ -177,8 +177,6 @@ endif()
 
 link_directories(${UVC_LIBRARY_DIR})
 
-add_definitions(-fno-rtti)
-
 ADD_EXECUTABLE(rk_mpi_uvc ${SOURCE})
 
 target_link_libraries(rk_mpi_uvc ${RK_MPI_UVC_DEPENDENT_LIBS})

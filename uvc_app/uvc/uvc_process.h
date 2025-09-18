@@ -53,7 +53,7 @@ public:
   int startProcess();
   int stopProcess();
   int doProcess();
-  int releaseFrame(void *frame);
+  int releaseFrame(struct uvc_buffer *buffer);
 
 private:
   int initialize();

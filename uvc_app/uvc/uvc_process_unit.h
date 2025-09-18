@@ -33,6 +33,11 @@
 #ifndef __UVC_PROCESS_UNIT_H__
 #define __UVC_PROCESS_UNIT_H__
 
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <unistd.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -61,6 +66,24 @@ typedef enum _UVC_RET_TYPE {
   UVC_RET_MAX,
 } UVC_RET_TYPE;
 
+typedef struct {
+  unsigned int width;
+  unsigned int height;
+  void* mblk;
+  size_t size;
+  unsigned int seq;
+  int fd;
+  union {
+    uint32_t  offset;
+    void*     userptr;
+  } m;
+} UVC_USER_FRAME_T;
+
+typedef struct {
+  unsigned int index;
+  int (*get_user_frame)(unsigned int index, UVC_USER_FRAME_T *data);
+  int (*release_user_frame)(unsigned int index, UVC_USER_FRAME_T *data);
+} UVC_USERDATA_CALLBACK_T, *UVC_USERDATA_CALLBACK_P;
 typedef struct uvc_ctrl_info {
   int index;
   int width;
@@ -78,8 +101,9 @@ int uvc_process_start(UVC_CTRL_INFO uvc_ctrl_info);
 int uvc_process_config_eptz(UVC_CTRL_INFO uvcCtrlInfo);
 void uvc_process_stop(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_delete(UVC_CTRL_INFO uvcCtrlInfo);
-int uvc_process_release_frame(UVC_CTRL_INFO uvcCtrlInfo, void *frame);
+int uvc_process_release_frame(UVC_CTRL_INFO uvcCtrlInfo, struct uvc_buffer *buffer);
 int nn_process_release_frame_by_id(int frameId);
+int uvc_process_register_userdata_cb(UVC_USERDATA_CALLBACK_P UserdataCallback);
 
 #ifdef __cplusplus
 }

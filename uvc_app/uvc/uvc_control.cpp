@@ -363,7 +363,7 @@ void uvc_control_delete(int video_id) {
   uvc_process_config_flag = false;
   pthread_mutex_unlock(&lock);
 }
-// include the eptz/ptz
+
 void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
                              unsigned int value) {
   int ret = 0;
@@ -386,19 +386,23 @@ void uvc_control_config_eptz(struct uvc_device *dev, UVC_EPTZ_TYPE type,
   LOG_INFO("set type:%d value:%d\n", type, value);
 }
 
-void uvc_control_release_frame_nonlock(struct uvc_device *dev, void *frame) {
-  int ret = 0;
-
+void uvc_control_release_frame_nonlock(struct uvc_device *dev, struct uvc_buffer *buffer) {
   UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(dev->video_id);
-  ret = uvc_process_release_frame(uvc_ctrl_info, frame);
+  int ret = uvc_process_release_frame(uvc_ctrl_info, buffer);
   if (ret < 0) {
     LOG_ERROR("%s fail: %d!\n", __func__, ret);
     abort();
   }
 }
 
-void uvc_control_release_frame(struct uvc_device *dev, void *frame) {
+void uvc_control_release_frame(struct uvc_device *dev, struct uvc_buffer *buffer) {
   pthread_mutex_lock(&lock);
-  uvc_control_release_frame_nonlock(dev, frame);
+  uvc_control_release_frame_nonlock(dev, buffer);
+  pthread_mutex_unlock(&lock);
+}
+
+void uvc_control_register_uvc_userdata_callback(UVC_USERDATA_CALLBACK_P cb) {
+  pthread_mutex_lock(&lock);
+  uvc_process_register_userdata_cb(cb);
   pthread_mutex_unlock(&lock);
 }
