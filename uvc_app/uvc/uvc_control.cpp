@@ -86,9 +86,6 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static int uvc_streaming_intf = -1;
 static int uvc_streaming_maxpacket = 1024;
 
-bool uvc_process_init_flag = false;
-bool uvc_process_config_flag = false;
-
 static pthread_t run_id = 0;
 static bool uvc_restart = false;
 static bool run_flag = true;
@@ -314,8 +311,6 @@ void uvc_control_config(struct uvc_device *dev) {
   }
   LOG_INFO("uvc_enc->video_id:%d dev->nbufs:%d\n", uvc_ctrl_info.video_id,
            dev->nbufs);
-  uvc_process_init_flag = true;
-  uvc_process_config_flag = true;
   pthread_mutex_unlock(&lock);
 }
 
@@ -333,34 +328,26 @@ void uvc_control_streamon(struct uvc_device *dev) {
     abort();
   }
   LOG_INFO("uvc_enc->video_id:%d", uvc_ctrl_info.video_id);
-  uvc_process_init_flag = true;
   pthread_mutex_unlock(&lock);
 }
 
 void uvc_control_inbuf_deinit() {
   pthread_mutex_lock(&lock);
-  //    if(uvc_process_init_flag)
   //        uvc_encode_inbuf_deinit(&uvc_enc);
   pthread_mutex_unlock(&lock);
 }
 
 void uvc_control_streamoff(int video_id) {
   pthread_mutex_lock(&lock);
-  if (uvc_process_init_flag) {
-    UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
-    uvc_process_stop(uvc_ctrl_info);
-  }
-  uvc_process_init_flag = false;
+  UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
+  uvc_process_stop(uvc_ctrl_info);
   pthread_mutex_unlock(&lock);
 }
 
 void uvc_control_delete(int video_id) {
   pthread_mutex_lock(&lock);
-  if (uvc_process_config_flag) {
-    UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
-    uvc_process_delete(uvc_ctrl_info);
-  }
-  uvc_process_config_flag = false;
+  UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
+  uvc_process_delete(uvc_ctrl_info);
   pthread_mutex_unlock(&lock);
 }
 
