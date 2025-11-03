@@ -130,7 +130,7 @@ uvc_device_config()
    UVC_NAME=$2
 
    mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS -m 0770
-   echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/device_name
+   #echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/device_name
    echo $UVC_NAME > ${USB_FUNCTIONS_DIR}/$UVC_GS/function_name
    if [ $UVC_MULTI = ONE ];then
       echo 2048 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming_maxpacket
