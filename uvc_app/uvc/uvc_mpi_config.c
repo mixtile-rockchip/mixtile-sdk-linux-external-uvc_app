@@ -416,6 +416,16 @@ static int parse_check_uvc_mpi_vi_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
           mpiViCfg->change |= MPI_VI_CFG_CHANGE_FORMAT;
           LOG_INFO("mpiViCfg[%d]->format:0x%x\n", chnType, mpiViCfg->format);
         }
+        child_item = cJSON_GetObjectItem(child_property_param, "wrap_enable");
+        if (child_item) {
+          mpiViCfg->wrap_enable = strstr(child_item->valuestring, "on") ? 1 : 0;
+          mpiViCfg->change |= MPI_VI_CFG_CHANGE_WRAP_ENABLE;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "wrap_buffer_line");
+        if (child_item) {
+          mpiViCfg->wrap_buffer_line = child_item->valueint;
+          mpiViCfg->change |= MPI_VI_CFG_CHANGE_WRAP_BUFFER_LINE;
+        }
         LOG_INFO("vi_cfg[%d] change:0x%x\n", chnType, mpiViCfg->change);
       } else {
         LOG_WARN("no find vi_cfg[%d] param_init or param_change\n", chnType);
@@ -667,6 +677,16 @@ static int parse_check_uvc_mpi_venc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
       child_item = cJSON_GetObjectItem(child_common_param, "channel_id");
       if (child_item) {
         mpiVencCommonCfg->channel_id = child_item->valueint;
+      }
+      child_item = cJSON_GetObjectItem(child_common_param, "wrap_enable");
+      if (child_item) {
+        mpiVencCommonCfg->wrap_enable = strstr(child_item->valuestring, "on") ? 1 : 0;
+        mpiVencCommonCfg->change |= MPI_VENC_COMMON_CFG_CHANGE_WRAP_ENABLE;
+      }
+      child_item = cJSON_GetObjectItem(child_common_param, "wrap_buffer_line");
+      if (child_item) {
+        mpiVencCommonCfg->wrap_buffer_line = child_item->valueint;
+        mpiVencCommonCfg->change |= MPI_VENC_COMMON_CFG_CHANGE_WRAP_BUFFER_LINE;
       }
       LOG_INFO("venc_cfg common change:0x%x\n", mpiVencCommonCfg->change);
     } else {

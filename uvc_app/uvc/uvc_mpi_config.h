@@ -78,6 +78,8 @@ typedef enum _MpiViCfgChange {
   MPI_VI_CFG_CHANGE_MAX_HEIGHT = UVC_MPI_CFG_CHANGE_BIT(14),
   MPI_VI_CFG_CHANGE_FORMAT = UVC_MPI_CFG_CHANGE_BIT(15),
   MPI_VI_CFG_CHANGE_DEPTH = UVC_MPI_CFG_CHANGE_BIT(16),
+  MPI_VI_CFG_CHANGE_WRAP_ENABLE = UVC_MPI_CFG_CHANGE_BIT(17),
+  MPI_VI_CFG_CHANGE_WRAP_BUFFER_LINE = UVC_MPI_CFG_CHANGE_BIT(18),
   MPI_VI_CFG_CHANGE_ALL = (0xffffffff),
 } MpiViCfgChange;
 
@@ -100,6 +102,8 @@ typedef enum _MpiVencCommonCfgChange {
   MPI_VENC_COMMON_CFG_CHANGE_ROTATION = UVC_MPI_CFG_CHANGE_BIT(1),
   MPI_VENC_COMMON_CFG_CHANGE_MIRROR = UVC_MPI_CFG_CHANGE_BIT(2),
   MPI_VENC_COMMON_CFG_CHANGE_CHN_ATTR = UVC_MPI_CFG_CHANGE_BIT(3),
+  MPI_VENC_COMMON_CFG_CHANGE_WRAP_ENABLE = UVC_MPI_CFG_CHANGE_BIT(4),
+  MPI_VENC_COMMON_CFG_CHANGE_WRAP_BUFFER_LINE = UVC_MPI_CFG_CHANGE_BIT(5),
   MPI_VENC_COMMON_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVencCommonCfgChange;
 
@@ -192,6 +196,8 @@ typedef struct {
   RK_U32 normal_bps;
   // idr end
   RK_U32 enable_vpss;
+  RK_U32 wrap_enable;
+  RK_U32 wrap_buffer_line;
   ROTATION_E rotation;
   MIRROR_E mirror;
 } MpiVencCommonCfg;
@@ -291,6 +297,8 @@ typedef struct {
   VI_V4L2_MEMORY_TYPE memory_type;
   ROTATION_E rotation;
   MIRROR_E mirror;
+  RK_U32 wrap_enable;
+  RK_U32 wrap_buffer_line;
   RK_CHAR dev_name[MAX_VI_ENTITY_NAME_LEN];
 } MpiViCfg;
 

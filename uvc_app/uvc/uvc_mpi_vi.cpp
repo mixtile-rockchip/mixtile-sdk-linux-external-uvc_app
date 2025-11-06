@@ -195,12 +195,29 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
       goto __FAILED;
     }
   }
+
   // 2.config channel
   s32Ret = RK_MPI_VI_SetChnAttr(ctx.stChnCtx.pipeId, ctx.stChnCtx.channelId,
                                 &ctx.stChnAttr);
   if (s32Ret != RK_SUCCESS) {
     LOG_ERROR("RK_MPI_VI_SetChnAttr %x\n", s32Ret);
     goto __FAILED;
+  }
+
+  // use wrap encoder mode
+  if (uvcCfg->vi_cfg[chnType].wrap_enable)
+  {
+    VI_CHN_BUF_WRAP_S stViWrap;
+    memset(&stViWrap, 0, sizeof(VI_CHN_BUF_WRAP_S));
+    stViWrap.bEnable = RK_TRUE;
+    stViWrap.u32BufLine = uvcCfg->vi_cfg[chnType].wrap_buffer_line;
+    stViWrap.u32WrapBufferSize = stViWrap.u32BufLine * uvcCfg->vi_cfg[chnType].assign_width * 3 / 2;
+    s32Ret = RK_MPI_VI_SetChnWrapBufAttr(ctx.stChnCtx.pipeId, ctx.stChnCtx.channelId, &stViWrap);
+    if (s32Ret != RK_SUCCESS)
+    {
+      LOG_ERROR("RK_MPI_VI_SetChnWrapBufAttr failure:%#X\n", s32Ret);
+      goto __FAILED;
+    }
   }
 
 __FAILED:

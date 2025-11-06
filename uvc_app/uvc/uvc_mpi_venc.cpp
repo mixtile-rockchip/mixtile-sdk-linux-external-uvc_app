@@ -398,6 +398,27 @@ static RK_S32 config_venc_common(UVC_MPI_CFG *uvcCfg) {
           (~MPI_VENC_COMMON_CFG_CHANGE_CHN_ATTR);
     }
   }
+
+  if (uvcCfg->venc_cfg.common_cfg.wrap_enable)
+  {
+    VENC_CHN_BUF_WRAP_S stVencChnBufWrap;
+    VENC_CHN_REF_BUF_SHARE_S stVencChnRefBufShare;
+    memset(&stVencChnBufWrap, 0, sizeof(stVencChnBufWrap));
+    stVencChnBufWrap.bEnable = RK_TRUE;
+    stVencChnBufWrap.u32BufLine = uvcCfg->venc_cfg.common_cfg.wrap_buffer_line;
+
+    memset(&stVencChnRefBufShare, 0, sizeof(VENC_CHN_REF_BUF_SHARE_S));
+    stVencChnRefBufShare.bEnable = RK_TRUE;
+
+    s32Ret = RK_MPI_VENC_SetChnBufWrapAttr(vencChnCtx.channelId, &stVencChnBufWrap);
+    if (s32Ret != RK_SUCCESS)
+    {
+      RK_LOGE("RK_MPI_VENC_SetChnBufWrapAttr failure:%X", s32Ret);
+      return RK_FAILURE;
+    }
+    RK_MPI_VENC_SetChnRefBufShareAttr(vencChnCtx.channelId, &stVencChnRefBufShare);
+  }
+
   if (uvcCfg->venc_cfg.common_cfg.change &
       MPI_VENC_COMMON_CFG_CHANGE_ROTATION) {
     s32Ret = RK_MPI_VENC_SetChnRotation(vencChnCtx.channelId,
