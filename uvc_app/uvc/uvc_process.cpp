@@ -711,6 +711,16 @@ int UVCProcess::stopProcess() {
     ctx->mThread = nullptr;
   }
 
+#ifdef UVC_ENABLE_EPTZ
+  if (ctx->mUvcCfg.eptz_cfg.enable)
+    eptz_deinit(&ctx->eptzCtx);
+#endif
+
+#ifdef UVC_ENABLE_IVA
+  if (ctx->mUvcCfg.common_cfg.nn_enable)
+    ctx->nnCtx->stopProcess();
+#endif
+
   if (ctx->mUvcCfg.osd_cfg.enable)
     osd_stop(&ctx->mUvcCfg);
 
@@ -740,16 +750,6 @@ int UVCProcess::stopProcess() {
     LOG_ERROR("not support this type:%d\n", ctx->mFmtType);
     break;
   }
-
-#ifdef UVC_ENABLE_IVA
-  if (ctx->mUvcCfg.common_cfg.nn_enable)
-    ctx->nnCtx->stopProcess();
-#endif
-
-#ifdef UVC_ENABLE_EPTZ
-  if (ctx->mUvcCfg.eptz_cfg.enable)
-    eptz_deinit(&ctx->eptzCtx);
-#endif
 
   resetCtx();
 
