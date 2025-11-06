@@ -36,6 +36,128 @@
 #include "uvc_mpi_config.h"
 #include "uvc_video.h"
 
+#define UPALIGNTO(value, align) ((value + align - 1) & (~(align - 1)))
+#define UPALIGNTO2(value) UPALIGNTO(value, 2)
+#define RED_COLOR 0x0000FF
+#define BLUE_COLOR 0xFF0000
+#define WHILTE_COLOR 0xFFFFFF
+#define BLACK_COLOR 0x000000
+
+typedef enum rkCOLOR_INDEX_E {
+	RGN_COLOR_LUT_INDEX_0 = 0,
+	RGN_COLOR_LUT_INDEX_1 = 1,
+} COLOR_INDEX_E;
+
+static RK_U8 rgn_color_lut_0_left_value[4] = {0x03, 0xf, 0x3f, 0xff};
+static RK_U8 rgn_color_lut_0_right_value[4] = {0xc0, 0xf0, 0xfc, 0xff};
+static RK_U8 rgn_color_lut_1_left_value[4] = {0x02, 0xa, 0x2a, 0xaa};
+static RK_U8 rgn_color_lut_1_right_value[4] = {0x80, 0xa0, 0xa8, 0xaa};
+RK_S32 draw_rect_2bpp(RK_U8 *buffer, RK_U32 width, RK_U32 height, int rgn_x, int rgn_y, int rgn_w,
+                      int rgn_h, int line_pixel, COLOR_INDEX_E color_index) {
+	int i;
+	RK_U8 *ptr = buffer;
+	RK_U8 value = 0;
+	if (color_index == RGN_COLOR_LUT_INDEX_0)
+		value = 0xff;
+	if (color_index == RGN_COLOR_LUT_INDEX_1)
+		value = 0xaa;
+
+	if (line_pixel > 4) {
+		printf("line_pixel %d > 4, not support\n", line_pixel);
+		return -1;
+	}
+
+	// printf("YUV %dx%d, rgn (%d,%d,%d,%d), line pixel %d\n", width, height, rgn_x, rgn_y, rgn_w,
+	// rgn_h, line_pixel); draw top line
+	ptr += (width * rgn_y + rgn_x) >> 2;
+	for (i = 0; i < line_pixel; i++) {
+		memset(ptr, value, (rgn_w + 3) >> 2);
+		ptr += width >> 2;
+	}
+	// draw letft/right line
+	for (i = 0; i < (rgn_h - line_pixel * 2); i++) {
+		if (color_index == RGN_COLOR_LUT_INDEX_1) {
+			*ptr = rgn_color_lut_1_left_value[line_pixel - 1];
+			*(ptr + ((rgn_w + 3) >> 2)) = rgn_color_lut_1_right_value[line_pixel - 1];
+		} else {
+			*ptr = rgn_color_lut_0_left_value[line_pixel - 1];
+			*(ptr + ((rgn_w + 3) >> 2)) = rgn_color_lut_0_right_value[line_pixel - 1];
+		}
+		ptr += width >> 2;
+	}
+	// draw bottom line
+	for (i = 0; i < line_pixel; i++) {
+		memset(ptr, value, (rgn_w + 3) >> 2);
+		ptr += width >> 2;
+	}
+	return 0;
+}
+
+static RK_S32 osd_create_2bpp(RGN_HANDLE handle, MPP_CHN_S *mppChn, RK_U32 layer, int width, int height) {
+	LOG_DEBUG("start\n");
+	int ret = 0;
+	RGN_HANDLE RgnHandle = handle;
+	RGN_ATTR_S stRgnAttr;
+	MPP_CHN_S stMppChn;
+	RGN_CHN_ATTR_S stRgnChnAttr;
+	BITMAP_S stBitmap;
+	int rotation = rk_param_get_int("video.source:rotation", 0);
+
+	// create overlay regions
+	memset(&stRgnAttr, 0, sizeof(stRgnAttr));
+	stRgnAttr.enType = OVERLAY_RGN;
+	stRgnAttr.unAttr.stOverlay.enPixelFmt = RK_FMT_2BPP;
+	stRgnAttr.unAttr.stOverlay.u32CanvasNum = 1;
+	if (rotation == 90 || rotation == 270) {
+		stRgnAttr.unAttr.stOverlay.stSize.u32Width = height;
+		stRgnAttr.unAttr.stOverlay.stSize.u32Height = width;
+	} else {
+		stRgnAttr.unAttr.stOverlay.stSize.u32Width = width;
+		stRgnAttr.unAttr.stOverlay.stSize.u32Height = height;
+	}
+	ret = RK_MPI_RGN_Create(RgnHandle, &stRgnAttr);
+	if (RK_SUCCESS != ret) {
+		LOG_ERROR("RK_MPI_RGN_Create (%d) failed with %#x\n", RgnHandle, ret);
+		RK_MPI_RGN_Destroy(RgnHandle);
+		return RK_FAILURE;
+	}
+	LOG_DEBUG("The handle: %d, create success\n", RgnHandle);
+	// after malloc max size, it needs to be set to the actual size
+	if (rotation == 90 || rotation == 270) {
+		stRgnAttr.unAttr.stOverlay.stSize.u32Width = height;
+		stRgnAttr.unAttr.stOverlay.stSize.u32Height = width;
+	} else {
+		stRgnAttr.unAttr.stOverlay.stSize.u32Width = width;
+		stRgnAttr.unAttr.stOverlay.stSize.u32Height = height;
+	}
+	ret = RK_MPI_RGN_SetAttr(RgnHandle, &stRgnAttr);
+	if (RK_SUCCESS != ret) {
+		LOG_ERROR("RK_MPI_RGN_SetAttr (%d) failed with %#x!", RgnHandle, ret);
+		return RK_FAILURE;
+	}
+
+	// display overlay regions to venc groups
+	memset(&stRgnChnAttr, 0, sizeof(stRgnChnAttr));
+	stRgnChnAttr.bShow = RK_TRUE;
+	stRgnChnAttr.enType = OVERLAY_RGN;
+	stRgnChnAttr.unChnAttr.stOverlayChn.stPoint.s32X = 0;
+	stRgnChnAttr.unChnAttr.stOverlayChn.stPoint.s32Y = 0;
+	stRgnChnAttr.unChnAttr.stOverlayChn.u32BgAlpha = 0;
+	stRgnChnAttr.unChnAttr.stOverlayChn.u32FgAlpha = 255;
+	stRgnChnAttr.unChnAttr.stOverlayChn.u32Layer = layer;
+	stRgnChnAttr.unChnAttr.stOverlayChn.u32ColorLUT[RGN_COLOR_LUT_INDEX_0] = BLUE_COLOR;
+	stRgnChnAttr.unChnAttr.stOverlayChn.u32ColorLUT[RGN_COLOR_LUT_INDEX_1] = RED_COLOR;
+
+	ret = RK_MPI_RGN_AttachToChn(RgnHandle, mppChn, &stRgnChnAttr);
+	if (RK_SUCCESS != ret) {
+		LOG_ERROR("RK_MPI_RGN_AttachToChn (%d) failed with %#x\n", RgnHandle, ret);
+		return RK_FAILURE;
+	}
+	LOG_DEBUG("end\n");
+
+	return ret;
+
+}
 static RK_S32 osd_create(RGN_HANDLE handle, MPP_CHN_S *mppChn, RK_U32 layer,
                          RECT_S *rect) {
   RK_S32 s32Ret = RK_SUCCESS;
@@ -169,8 +291,10 @@ static RK_S32 osd_test_show_rockchip_logo(RGN_HANDLE handle) {
 
 static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
   RGN_HANDLE handle = 0;
+  RGN_HANDLE handle_2bpp = 1;
   MPP_CHN_S mppChn;
   RK_U32 layer = 0;
+  RK_U32 layer_2bpp = 1;
   RECT_S rect;
   RK_S32 s32Ret;
 
@@ -193,6 +317,7 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
   s32Ret = osd_test_show_rockchip_logo(handle);
   // defalut is show, if want hide this osd, refer to below setting
   // osd_show_or_hide(handle, &mppChn, RK_FALSE);
+  s32Ret = osd_create_2bpp(handle_2bpp, &mppChn, layer_2bpp, uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height);
 
   return s32Ret;
 }
@@ -201,6 +326,7 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   RK_S32 s32Ret;
   MPP_CHN_S mppChn;
   RGN_HANDLE handle = 0;
+  RGN_HANDLE handle_2bpp = 1;
 
   if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV ||
       uvcCfg->osd_cfg.force_use_vpss) {
@@ -213,9 +339,63 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
     mppChn.s32ChnId = uvcCfg->venc_cfg.common_cfg.channel_id;
   }
 
-  return osd_destroy(handle, &mppChn);
+  s32Ret = osd_destroy(handle, &mppChn);
+  s32Ret |= osd_destroy(handle_2bpp, &mppChn);
+  return s32Ret;
 }
 
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, int x, int y, int w, int h) {
+  RGN_HANDLE RgnHandle = 1;
+	RGN_CANVAS_INFO_S stCanvasInfo;
+	RK_S32 ret = RK_SUCCESS;
+  RK_U32 video_width = uvcCfg->uvc_cfg.width;
+  RK_U32 video_height = uvcCfg->uvc_cfg.height;
+	memset(&stCanvasInfo, 0, sizeof(RGN_CANVAS_INFO_S));
+  ret = RK_MPI_RGN_GetCanvasInfo(RgnHandle, &stCanvasInfo);
+  if (ret != RK_SUCCESS) {
+    LOG_ERROR("RK_MPI_RGN_GetCanvasInfo failed with %#x!", ret);
+    return ret;
+  }
+  if ((stCanvasInfo.stSize.u32Width != UPALIGNTO2(video_width)) ||
+      (stCanvasInfo.stSize.u32Height != UPALIGNTO2(video_height))) {
+    LOG_ERROR("canvas is %d*%d, not equal %d*%d, maybe in the process of switching,"
+             "skip this time\n",
+             stCanvasInfo.stSize.u32Width, stCanvasInfo.stSize.u32Height,
+             UPALIGNTO2(video_width), UPALIGNTO2(video_height));
+    return RK_FAILURE;
+  }
+
+  x = x / 16 * 16;
+  y = y / 16 * 16;
+  w = (w + 3) / 16 * 16;
+  h = (h + 3) / 16 * 16;
+  int line_pixel = 2;
+
+  while (x + w + line_pixel >= video_width) {
+    w -= 8;
+  }
+  while (y + h + line_pixel >= video_height) {
+    h -= 8;
+  }
+  if (x < 0 || y < 0 || w <= 0 || h <= 0) {
+    LOG_ERROR("x:%d, y:%d, w:%d, h:%d is invalid\n", x, y, w, h);
+    LOG_ERROR("video_width:%d, video_height:%d\n", video_width, video_height);
+    return RK_FAILURE;
+  }
+
+  memset((void *)stCanvasInfo.u64VirAddr, 0,stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight >> 2);
+
+  draw_rect_2bpp((RK_U8 *)stCanvasInfo.u64VirAddr, stCanvasInfo.u32VirWidth,
+				               stCanvasInfo.u32VirHeight, x, y, w, h, line_pixel,
+				               RGN_COLOR_LUT_INDEX_0);
+  ret = RK_MPI_RGN_UpdateCanvas(RgnHandle);
+  if (ret != RK_SUCCESS)
+  {
+    LOG_ERROR("RK_MPI_RGN_UpdateCanvas failed with %#x!", ret);
+    return ret;
+  }
+  return RK_SUCCESS;
+}
 RK_S32 osd_start(UVC_MPI_CFG *uvcCfg) {
   RK_S32 s32Ret;
 

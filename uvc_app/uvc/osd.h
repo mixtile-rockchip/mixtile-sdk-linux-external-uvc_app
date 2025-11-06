@@ -42,6 +42,7 @@ extern "C" {
 
 RK_S32 osd_start(UVC_MPI_CFG *uvcCfg);
 RK_S32 osd_stop(UVC_MPI_CFG *uvcCfg);
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, int x, int y, int w, int h);
 
 #ifdef __cplusplus
 }
