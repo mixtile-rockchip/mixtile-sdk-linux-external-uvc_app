@@ -1943,3 +1943,21 @@ int rk_isp_group_deinit(int cam_group_id) {
 	LOG_INFO("cam_group_id is %d\n", cam_group_id);
 	return isp_camera_group_stop(cam_group_id);
 }
+
+int rk_isp_af_set_focus_win(int cam_id, int x, int y, int width, int height)
+{
+	// AFDEBUG: export persist_camera_engine_log=0x4ff4
+	RK_ISP_CHECK_CAMERA_ID(cam_id);
+	int ret = 0;
+	return ret;
+}
+
+int rk_isp_ae_set_focus_win(int cam_id, int x, int y, int width, int height)
+{
+	// AEDEBUG: export persist_camera_engine_log=0x1ff5
+	RK_ISP_CHECK_CAMERA_ID(cam_id);
+
+	int ret = 0;
+
+	return ret;
+}

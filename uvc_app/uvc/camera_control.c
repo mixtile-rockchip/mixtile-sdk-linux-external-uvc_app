@@ -93,3 +93,11 @@ void camera_control_set_pan(int val) { LOG_INFO("set_pan:%d\n", val); }
 void camera_control_set_tilt(int val) { LOG_INFO("set_tilt:%d\n", val); }
 
 void camera_control_set_roll(int val) { LOG_INFO("set_roll:%d\n", val); }
+
+void camera_control_set_focus_win(int cam_id, int x, int y, int width, int height) {
+  rk_isp_af_set_focus_win(cam_id, x, y, width, height);
+}
+
+void camera_control_set_ae_win(int cam_id, int x, int y, int width, int height) {
+  rk_isp_ae_set_focus_win(cam_id, x, y, width, height);
+}

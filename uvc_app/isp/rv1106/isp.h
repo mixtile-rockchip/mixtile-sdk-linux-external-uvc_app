@@ -104,3 +104,5 @@ int rk_isp_af_zoom_out(int cam_id);
 int rk_isp_af_focus_in(int cam_id);
 int rk_isp_af_focus_out(int cam_id);
 int rk_isp_af_focus_once(int cam_id);
+int rk_isp_af_set_focus_win(int cam_id, int x, int y, int width, int height);
+int rk_isp_ae_set_focus_win(int cam_id, int x, int y, int width, int height);
