@@ -35,6 +35,10 @@
 
 #include "uvc_mpi_config.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct _uvcViChnCtx {
   RK_S32 devId;
   RK_S32 pipeId;
@@ -46,5 +50,11 @@ RK_S32 uvc_vi_start(UVC_MPI_CFG uvcCfg, MpiViChannelType chnType);
 RK_S32 uvc_vi_stop(UVC_MPI_CFG uvcCfg, MpiViChannelType chnType);
 UVC_VI_CHN_CTX_S uvc_get_vi_chn_ctx(UVC_MPI_CFG uvcCfg,
                                     MpiViChannelType chnType);
+RK_S32 uvc_vi_config_crop(UVC_MPI_CFG uvcCfg, VI_CROP_INFO_S stCropInfo,
+                            MpiViChannelType chnType);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

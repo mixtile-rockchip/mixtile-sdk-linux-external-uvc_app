@@ -267,3 +267,16 @@ RK_S32 uvc_vi_stop(UVC_MPI_CFG uvcCfg, MpiViChannelType chnType) {
 __FAILED:
   return s32Ret;
 }
+
+RK_S32 uvc_vi_config_crop(UVC_MPI_CFG uvcCfg, VI_CROP_INFO_S stCropInfo,
+                            MpiViChannelType chnType) {
+  RK_S32 s32Ret = RK_FAILURE;
+  UVC_VI_CHN_CTX_S ctx;
+  ctx = uvc_get_vi_chn_ctx(uvcCfg, chnType);
+  s32Ret = RK_MPI_VI_SetEptz(ctx.pipeId, ctx.channelId, stCropInfo);
+  if (s32Ret != RK_SUCCESS) {
+    LOG_ERROR("RK_MPI_VI_SetChnCrop fail 0x%x\n", s32Ret);
+    return s32Ret;
+  }
+  return s32Ret;
+}
