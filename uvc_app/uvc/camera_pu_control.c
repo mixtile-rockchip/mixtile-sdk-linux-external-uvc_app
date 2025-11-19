@@ -190,12 +190,22 @@ int check_ispserver_work() {
     return 0;
 }
 
+int check_init_from_ini() {
+  return rk_param_get_int("isp.0.adjustment:init_from_ini", 1);
+}
+
 int camera_pu_control_set(int type, int value) {
   LOG_DEBUG("%s! type is %d,value is %d\n", __func__, type, value);
   if (!check_ispserver_work()) {
     LOG_INFO("check ispserver is no ready,pu set fail!\n");
     return 0;
   }
+
+  if (!check_init_from_ini()) {
+    LOG_INFO("isp.0.adjustment:init_from_ini is 0, pu set fail!\n");
+    return 0;
+  }
+
   switch (type) {
   case UVC_PU_BRIGHTNESS_CONTROL:
     video_record_set_brightness(value);
