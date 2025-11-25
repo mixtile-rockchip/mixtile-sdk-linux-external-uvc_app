@@ -25,6 +25,10 @@ if (RK_UVC_ENABLE_IVA)
     message(STATUS "uvc enable iva")
 endif()
 
+if (RK_UVC_ENABLE_FACE_NN)
+    add_definitions(-DUVC_ENABLE_FACE_NN)
+    message(STATUS "uvc enable face nn")
+endif()
 
 include_directories(uvc)
 include_directories(uvc/cJSON)
@@ -32,6 +36,7 @@ include_directories(isp)
 include_directories(param)
 include_directories(rockiva)
 include_directories(eptz)
+include_directories(face)
 
 include_directories(${PROJECT_SOURCE_DIR}/include
                                         ${CMAKE_SYSROOT}/usr/include/rkaiq/
@@ -126,6 +131,10 @@ if (RK_UVC_ENABLE_EPTZ)
     list(APPEND LIB_SOURCE eptz/eptz.c)
 endif()
 
+if (RK_UVC_ENABLE_FACE_NN)
+    list(APPEND LIB_SOURCE face/face_nn.c)
+endif()
+
 if(COMPILE_FOR_UVC_UAC)
     add_definitions(-DCOMPILE_FOR_UVC_UAC)
     set(SOURCE
@@ -158,6 +167,9 @@ if (RK_UVC_ENABLE_FASTBOOT)
     if (RK_UVC_ENABLE_EPTZ)
         list(APPEND RK_MPI_UVC_DEPENDENT_LIBS libeptz.so)
     endif()
+    if (RK_UVC_ENABLE_FACE_NN)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS libfaceDet.so)
+    endif()
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is enabled.")
 else()
     set(RK_MPI_UVC_DEPENDENT_LIBS
@@ -171,6 +183,9 @@ else()
     endif()
     if (RK_UVC_ENABLE_EPTZ)
         list(APPEND RK_MPI_UVC_DEPENDENT_LIBS eptz)
+    endif()
+    if (RK_UVC_ENABLE_FACE_NN)
+        list(APPEND RK_MPI_UVC_DEPENDENT_LIBS faceDet)
     endif()
     message(STATUS "RK_UVC_ENABLE_FASTBOOT is disabled.")
 endif()
@@ -217,4 +232,10 @@ install(FILES RkLunch-stop.sh DESTINATION bin
 
 if (RK_UVC_ENABLE_EPTZ)
     install(FILES ${UVC_LIBRARY_DIR}/libeptz.so DESTINATION "lib")
+endif()
+
+if (RK_UVC_ENABLE_FACE_NN)
+    install(FILES ${UVC_LIBRARY_DIR}/libfaceDet.so DESTINATION "lib")
+    install(FILES ${UVC_LIBRARY_DIR}/model.int8.128x128.rv1126b.rknn DESTINATION "lib")
+    install(FILES ${UVC_LIBRARY_DIR}/model.int8.320x240.rv1126b.rknn DESTINATION "lib")
 endif()

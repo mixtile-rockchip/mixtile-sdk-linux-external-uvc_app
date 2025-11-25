@@ -173,6 +173,17 @@ typedef enum _MpiOsdCfgChange {
   MPI_OSD_CFG_CHANGE_ALL = (0xffffffff),
 } MpiOsdCfgChange;
 
+typedef enum _MpiNnCfgChange {
+  MPI_NN_CFG_CHANGE_ENABLE_NN = UVC_MPI_CFG_CHANGE_BIT(0),
+  MPI_NN_CFG_CHANGE_ENABLE_ROCKIVA = UVC_MPI_CFG_CHANGE_BIT(1),
+  MPI_NN_CFG_CHANGE_ENABLE_FACE_NN = UVC_MPI_CFG_CHANGE_BIT(2),
+  MPI_NN_CFG_CHANGE_ROCKIVA_MODEL_NAME = UVC_MPI_CFG_CHANGE_BIT(3),
+  MPI_NN_CFG_CHANGE_FACE_NN_MODEL_NAME = UVC_MPI_CFG_CHANGE_BIT(4),
+  MPI_NN_CFG_CHANGE_ROCKIVA_THRESHOLD = UVC_MPI_CFG_CHANGE_BIT(5),
+  MPI_NN_CFG_CHANGE_FACE_NN_THRESHOLD = UVC_MPI_CFG_CHANGE_BIT(6),
+  MPI_NN_CFG_CHANGE_ALL = (0xffffffff),
+} MpiNnCfgChange;
+
 typedef enum _MpiViChannelType {
   MPI_VI_CHANNEL_TYPE_UVC = 0,
   MPI_VI_CHANNEL_TYPE_NN = 1,
@@ -366,6 +377,18 @@ typedef struct {
   RK_U32 fps;
 } MpiUvcCfg;
 
+typedef struct _MpiNnCfg {
+  RK_U32 version;
+  RK_U32 change;
+  RK_U32 enable;
+  RK_U32 enable_rockiva;
+  RK_U32 enable_face_nn;
+  RK_CHAR rockiva_model_name[512];
+  RK_CHAR face_nn_model_name[512];
+  RK_FLOAT rockiva_threshold;
+  RK_FLOAT face_nn_threshold;
+} MpiNnCfg;
+
 typedef struct _rkUvcMpiCfg {
   RK_U32 index;
   RK_U32 version;
@@ -376,6 +399,7 @@ typedef struct _rkUvcMpiCfg {
   MpiViCfg vi_cfg[MPI_VI_CHANNEL_TYPE_MAX];
   MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;
+  MpiNnCfg nn_cfg;
 } UVC_MPI_CFG;
 
 int check_uvc_mpi_cfg_file_init(UVC_MPI_CFG *cfg);

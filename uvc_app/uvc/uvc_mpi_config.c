@@ -1360,6 +1360,70 @@ static int parse_check_uvc_osd_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
   return ret;
 }
 
+static int parse_check_uvc_mpi_nn_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg, bool init) {
+    int ret = 0;
+    cJSON *child_property_param = NULL;
+
+    MpiNnCfg *nnCfg = &mpiCfg->nn_cfg;
+    if (NULL == nnCfg)
+        return -1;
+
+    nnCfg->change = 0;
+    cJSON *child = cJSON_GetObjectItem(root, "nn_cfg");
+    if (!child) {
+        LOG_ERROR("parse nn_cfg err\n");
+        return -1;
+    }
+    cJSON *child_version = cJSON_GetObjectItem(child, "version");
+    if (child_version) {
+        LOG_DEBUG("parse nn version:%d\n", child_version->valueint);
+        nnCfg->version = child_version->valueint;
+    }
+
+    if (init)
+        child_property_param = cJSON_GetObjectItem(child, "param_init");
+    else
+        child_property_param = cJSON_GetObjectItem(child, "param_change");
+    if (child_property_param) {
+        cJSON *child_item = cJSON_GetObjectItem(child_property_param, "enable");
+        if (child_item) {
+            nnCfg->enable = strstr(child_item->valuestring, "on") ? 1 : 0;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_ENABLE_NN;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "enable_rockiva");
+        if (child_item) {
+            nnCfg->enable_rockiva = strstr(child_item->valuestring, "on") ? 1 : 0;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_ENABLE_ROCKIVA;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "enable_face_nn");
+        if (child_item) {
+            nnCfg->enable_face_nn = strstr(child_item->valuestring, "on") ? 1 : 0;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_ENABLE_FACE_NN;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "rockiva_model_name");
+        if (child_item) {
+            strncpy(nnCfg->rockiva_model_name, child_item->valuestring, sizeof(nnCfg->rockiva_model_name));
+            nnCfg->change |= MPI_NN_CFG_CHANGE_ROCKIVA_MODEL_NAME;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "face_nn_model_name");
+        if (child_item) {
+            strncpy(nnCfg->face_nn_model_name, child_item->valuestring, sizeof(nnCfg->face_nn_model_name));
+            nnCfg->change |= MPI_NN_CFG_CHANGE_FACE_NN_MODEL_NAME;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "rockiva_threshold");
+        if (child_item) {
+            nnCfg->rockiva_threshold = child_item->valuedouble;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_ROCKIVA_THRESHOLD;
+        }
+        child_item = cJSON_GetObjectItem(child_property_param, "face_nn_threshold");
+        if (child_item) {
+            nnCfg->face_nn_threshold = child_item->valuedouble;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_FACE_NN_THRESHOLD;
+        }
+    }
+    LOG_INFO("uvc nn change:0x%x\n", nnCfg->change);
+    return ret;
+}
 #if 0
 static int parse_check_uvc_mpi_osd_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg, bool init) {
     int ret = 0;
@@ -1482,6 +1546,7 @@ static int parse_check_uvc_mpi_cfg(cJSON *root, UVC_MPI_CFG *cfg, bool init) {
     ret |= parse_check_uvc_mpi_venc_cfg(index_root, cfg, init);
     ret |= parse_check_uvc_eptz_cfg(index_root, cfg, init);
     ret |= parse_check_uvc_osd_cfg(index_root, cfg, init);
+    ret |= parse_check_uvc_mpi_nn_cfg(index_root, cfg, init);
   } else {
     ret = -1;
   }
