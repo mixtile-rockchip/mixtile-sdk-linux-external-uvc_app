@@ -8,6 +8,7 @@
 #include <rk_aiq_user_api2_imgproc.h>
 #include <rk_aiq_user_api2_isp.h>
 #include <rk_aiq_user_api2_sysctl.h>
+#include <rk_aiq_user_api2_asd.h>
 
 #include <sys/mman.h>
 #include <sys/types.h>
@@ -1658,45 +1659,19 @@ int rk_isp_group_deinit(int cam_group_id) {
 
 void *rk_isp_get_ctx(int cam_id) { return g_aiq_ctx[cam_id]; }
 
-int rk_isp_af_set_focus_win(int cam_id, int x, int y, int width, int height)
+int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info)
 {
-	// AFDEBUG: export persist_camera_engine_log=0x4ff4
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
-	paRect_t rect = {x, y, width, height};
-	int ret = rk_aiq_uapi2_setFocusWin(g_aiq_ctx[cam_id], &rect);
-	return ret;
-}
-
-int rk_isp_ae_set_focus_win(int cam_id, int x, int y, int width, int height)
-{
-	// AEDEBUG: export persist_camera_engine_log=0x1ff5
-	RK_ISP_CHECK_CAMERA_ID(cam_id);
-
-	int ret = 0;
-	// rk_aiq_user_api2_ae_setExpWinAttr  Set face coordinates, minimum window = 240*60 due to hardware limitations
-	// rk_aiq_user_api2_ae_setExpSwAttr  Modify the weight of the corresponding area based on face coordinates
-	// rk_aiq_user_api2_ae_setExpSubWinAttr  Set face coordinates, no minimum window limit, hardware maximum window limit = 2k * 1k
-
-	Uapi_ExpSubWin_t ExpSubWinAttr;
-	memset(&ExpSubWinAttr, 0, sizeof(Uapi_ExpSubWin_t));
-	ExpSubWinAttr.sync.sync_mode = RK_AIQ_UAPI_MODE_SYNC;
-	ExpSubWinAttr.sync.done = true;
-	ExpSubWinAttr.Params.SubWinEn = true;
-	ExpSubWinAttr.Params.SubWin.h_offs = x;
-	ExpSubWinAttr.Params.SubWin.v_offs = y;
-	ExpSubWinAttr.Params.SubWin.h_size = width;
-	ExpSubWinAttr.Params.SubWin.v_size = height;
-	ret = rk_aiq_user_api2_ae_setExpSubWinAttr(g_aiq_ctx[cam_id], ExpSubWinAttr);
-
-	// Uapi_ExpWin_t ExpWinAttr;
-	// memset(&ExpWinAttr, 0, sizeof(Uapi_ExpWin_t));
-	// ExpWinAttr.sync.sync_mode = RK_AIQ_UAPI_MODE_SYNC;
-	// ExpWinAttr.sync.done = true;
-	// ExpWinAttr.Params.h_offs = x;
-	// ExpWinAttr.Params.v_offs = y;
-	// ExpWinAttr.Params.h_size = width;
-	// ExpWinAttr.Params.v_size = height;
-	// ret = rk_aiq_user_api2_ae_setExpWinAttr(g_aiq_ctx[cam_id], ExpWinAttr);
-
+	if (!face_info) {
+		LOG_ERROR("Invalid face_info\n");
+		return -1;
+	}
+	if (face_info->count > RK_AIQ_FACEINFO_MAX_NUM) {
+		LOG_ERROR("face_info->count %d exceeds max %d\n", face_info->count, RK_AIQ_FACEINFO_MAX_NUM);
+		face_info->count = RK_AIQ_FACEINFO_MAX_NUM;
+	}
+#ifdef RK_UVC_ENABLE_ASD
+	int ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], face_info);
+#endif
 	return ret;
 }

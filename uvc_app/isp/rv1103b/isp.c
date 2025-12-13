@@ -1814,3 +1814,10 @@ int rk_isp_ae_set_focus_win(int cam_id, int x, int y, int width, int height)
 
 	return ret;
 }
+
+int rk_isp_asd_set_face_win(int cam_id, int x, int y, int width, int height)
+{
+	RK_ISP_CHECK_CAMERA_ID(cam_id);
+	int ret = 0;
+	return ret;
+}

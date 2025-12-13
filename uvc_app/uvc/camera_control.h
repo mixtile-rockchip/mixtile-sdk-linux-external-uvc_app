@@ -50,8 +50,7 @@ void camera_control_set_zoom(int val);
 void camera_control_set_pan(int val);
 void camera_control_set_tilt(int val);
 void camera_control_set_roll(int val);
-void camera_control_set_focus_win(int cam_id, int x, int y, int width, int height);
-void camera_control_set_ae_win(int cam_id, int x, int y, int width, int height);
+void camera_control_set_asd_win(int cam_id, rk_aiq_face_info_t *face_info);
 #ifdef __cplusplus
 }
 #endif
