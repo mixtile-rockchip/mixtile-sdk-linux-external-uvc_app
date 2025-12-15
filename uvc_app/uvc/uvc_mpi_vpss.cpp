@@ -172,7 +172,19 @@ RK_S32 uvc_vpss_config_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S stCropInfo,
     LOG_ERROR("RK_MPI_VPSS_SetChnCrop fail 0x%x\n", s32Ret);
     return s32Ret;
   }
+  return RK_SUCCESS;
+}
 
+RK_S32 uvc_vpss_get_crop(UVC_MPI_CFG uvcCfg, VPSS_CROP_INFO_S *stCropInfo,
+                              MpiVpssChannelType chnType) {
+  RK_S32 s32Ret = RK_FAILURE;
+  UVC_VPSS_CHN_CTX_S ctx;
+  ctx = uvc_get_vpss_chn_ctx(uvcCfg, chnType);
+  s32Ret = RK_MPI_VPSS_GetChnCrop(ctx.group, ctx.channelId, stCropInfo);
+  if (s32Ret != RK_SUCCESS) {
+    LOG_ERROR("RK_MPI_VPSS_GetChnCrop fail 0x%x\n", s32Ret);
+    return s32Ret;
+  }
   return RK_SUCCESS;
 }
 
