@@ -510,6 +510,24 @@ static int parse_check_uvc_mpi_vpss_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
                                   : COMPRESS_MODE_NONE;
             mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_FBC;
           }
+          child_item = cJSON_GetObjectItem(child_property_param, "vproc_dev");
+          if (child_item) {
+            if (!strcmp(child_item->valuestring, "gpu")) {
+              mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_GPU;
+            } else if (!strcmp(child_item->valuestring, "rga")) {
+              mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_RGA;
+            } else if (!strcmp(child_item->valuestring, "isp")) {
+              mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_ISP;
+            } else if (!strcmp(child_item->valuestring, "vpss")) {
+              mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_VPSS;
+            } else {
+              LOG_WARN("vproc_dev:%s not support\n", child_item->valuestring);
+              mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_BUTT;
+            }
+            mpiVpssCfg->change |= MPI_VPSS_CFG_CHANGE_VPROC_DEV;
+          }else{
+            mpiVpssCfg->vproc_dev = VIDEO_PROC_DEV_BUTT;
+          }
           child_item = cJSON_GetObjectItem(child_property_param, "fps");
           if (child_item) {
             RK_S32 cnt = 0;

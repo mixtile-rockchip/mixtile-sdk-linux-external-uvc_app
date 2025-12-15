@@ -94,6 +94,7 @@ typedef enum _MpiVpssCfgChange {
   MPI_VPSS_CFG_CHANGE_FORMAT = UVC_MPI_CFG_CHANGE_BIT(7),
   MPI_VPSS_CFG_CHANGE_ASSIGN_WIDTH = UVC_MPI_CFG_CHANGE_BIT(8),
   MPI_VPSS_CFG_CHANGE_ASSIGN_HEIGHT = UVC_MPI_CFG_CHANGE_BIT(9),
+  MPI_VPSS_CFG_CHANGE_VPROC_DEV = UVC_MPI_CFG_CHANGE_BIT(10),
   MPI_VPSS_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVpssCfgChange;
 
@@ -327,6 +328,7 @@ typedef struct {
   COMPRESS_MODE_E fbc;
   ROTATION_E rotation;
   MIRROR_E mirror;
+  VIDEO_PROC_DEV_TYPE_E vproc_dev;
 } MpiVpssCfg;
 
 typedef struct {
@@ -400,6 +402,7 @@ typedef struct _rkUvcMpiCfg {
   MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;
   MpiNnCfg nn_cfg;
+  VIDEO_PROC_DEV_TYPE_E vproc_dev;
 } UVC_MPI_CFG;
 
 int check_uvc_mpi_cfg_file_init(UVC_MPI_CFG *cfg);
