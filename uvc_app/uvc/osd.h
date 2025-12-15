@@ -40,9 +40,19 @@ extern "C" {
 #include "rk_mpi_rgn.h"
 #include "uvc_mpi_config.h"
 
+#define OSD_MAX_OBJ_NUM 16
+typedef struct __rkosd_obj_info {
+    int count;
+    int x[OSD_MAX_OBJ_NUM];
+    int y[OSD_MAX_OBJ_NUM];
+    int w[OSD_MAX_OBJ_NUM];
+    int h[OSD_MAX_OBJ_NUM];
+} OSD_OBJ_INFO_S;
+
 RK_S32 osd_start(UVC_MPI_CFG *uvcCfg);
 RK_S32 osd_stop(UVC_MPI_CFG *uvcCfg);
-RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, int x, int y, int w, int h);
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo);
+RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg);
 
 #ifdef __cplusplus
 }

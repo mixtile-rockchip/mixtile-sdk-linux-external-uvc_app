@@ -344,7 +344,7 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   return s32Ret;
 }
 
-RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, int x, int y, int w, int h) {
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
   RGN_HANDLE RgnHandle = 1;
 	RGN_CANVAS_INFO_S stCanvasInfo;
 	RK_S32 ret = RK_SUCCESS;
@@ -365,29 +365,72 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, int x, int y, int w, int h) {
     return RK_FAILURE;
   }
 
-  x = x / 16 * 16;
-  y = y / 16 * 16;
-  w = (w + 3) / 16 * 16;
-  h = (h + 3) / 16 * 16;
-  int line_pixel = 2;
+  memset((void *)stCanvasInfo.u64VirAddr, 0,
+         stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight >> 2);
 
-  while (x + w + line_pixel >= video_width) {
-    w -= 8;
+  for (int i = 0; i < objInfo->count; i++) {
+    int x = objInfo->x[i];
+    int y = objInfo->y[i];
+    int w = objInfo->w[i];
+    int h = objInfo->h[i];
+
+    x = x / 16 * 16;
+    y = y / 16 * 16;
+    w = (w + 3) / 16 * 16;
+    h = (h + 3) / 16 * 16;
+    int line_pixel = 2;
+
+    while (x + w + line_pixel >= video_width) {
+      w -= 8;
+    }
+    while (y + h + line_pixel >= video_height) {
+      h -= 8;
+    }
+    if (x < 0 || y < 0 || w <= 0 || h <= 0) {
+      LOG_ERROR("x:%d, y:%d, w:%d, h:%d is invalid\n", x, y, w, h);
+      LOG_ERROR("video_width:%d, video_height:%d\n", video_width, video_height);
+      return RK_FAILURE;
+    }
+
+    draw_rect_2bpp((RK_U8 *)stCanvasInfo.u64VirAddr, stCanvasInfo.u32VirWidth,
+                   stCanvasInfo.u32VirHeight, x, y, w, h, line_pixel,
+                   RGN_COLOR_LUT_INDEX_0);
   }
-  while (y + h + line_pixel >= video_height) {
-    h -= 8;
+
+  ret = RK_MPI_RGN_UpdateCanvas(RgnHandle);
+  if (ret != RK_SUCCESS)
+  {
+    LOG_ERROR("RK_MPI_RGN_UpdateCanvas failed with %#x!", ret);
+    return ret;
   }
-  if (x < 0 || y < 0 || w <= 0 || h <= 0) {
-    LOG_ERROR("x:%d, y:%d, w:%d, h:%d is invalid\n", x, y, w, h);
-    LOG_ERROR("video_width:%d, video_height:%d\n", video_width, video_height);
+  return RK_SUCCESS;
+}
+
+RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg) {
+  RGN_HANDLE RgnHandle = 1;
+  RGN_CANVAS_INFO_S stCanvasInfo;
+  RK_S32 ret = RK_SUCCESS;
+  RK_U32 video_width = uvcCfg->uvc_cfg.width;
+  RK_U32 video_height = uvcCfg->uvc_cfg.height;
+  memset(&stCanvasInfo, 0, sizeof(RGN_CANVAS_INFO_S));
+  ret = RK_MPI_RGN_GetCanvasInfo(RgnHandle, &stCanvasInfo);
+  if (ret != RK_SUCCESS) {
+    LOG_ERROR("RK_MPI_RGN_GetCanvasInfo failed with %#x!", ret);
+    return ret;
+  }
+
+  if ((stCanvasInfo.stSize.u32Width != UPALIGNTO2(video_width)) ||
+      (stCanvasInfo.stSize.u32Height != UPALIGNTO2(video_height))) {
+    LOG_ERROR("canvas is %d*%d, not equal %d*%d, maybe in the process of switching,"
+             "skip this time\n",
+             stCanvasInfo.stSize.u32Width, stCanvasInfo.stSize.u32Height,
+             UPALIGNTO2(video_width), UPALIGNTO2(video_height));
     return RK_FAILURE;
   }
 
-  memset((void *)stCanvasInfo.u64VirAddr, 0,stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight >> 2);
+  memset((void *)stCanvasInfo.u64VirAddr, 0,
+         stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight >> 2);
 
-  draw_rect_2bpp((RK_U8 *)stCanvasInfo.u64VirAddr, stCanvasInfo.u32VirWidth,
-				               stCanvasInfo.u32VirHeight, x, y, w, h, line_pixel,
-				               RGN_COLOR_LUT_INDEX_0);
   ret = RK_MPI_RGN_UpdateCanvas(RgnHandle);
   if (ret != RK_SUCCESS)
   {
