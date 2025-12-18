@@ -35,6 +35,7 @@
 #include "uvc_log.h"
 #include "uvc_mpi_config.h"
 #include "uvc_video.h"
+#include "uvc_mpi_vpss.h"
 
 #define UPALIGNTO(value, align) ((value + align - 1) & (~(align - 1)))
 #define UPALIGNTO2(value) UPALIGNTO(value, 2)
@@ -290,8 +291,8 @@ static RK_S32 osd_test_show_rockchip_logo(RGN_HANDLE handle) {
 }
 
 static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
-  RGN_HANDLE handle = 0;
-  RGN_HANDLE handle_2bpp = 1;
+  RGN_HANDLE handle = 2 *uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_2bpp = 1 + 2 * uvcCfg->vi_cfg->dev_id;
   MPP_CHN_S mppChn;
   RK_U32 layer = 0;
   RK_U32 layer_2bpp = 1;
@@ -325,8 +326,8 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
 static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   RK_S32 s32Ret;
   MPP_CHN_S mppChn;
-  RGN_HANDLE handle = 0;
-  RGN_HANDLE handle_2bpp = 1;
+  RGN_HANDLE handle = 2 *uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_2bpp = 1 + 2 * uvcCfg->vi_cfg->dev_id;
 
   if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV ||
       uvcCfg->osd_cfg.force_use_vpss) {
@@ -345,34 +346,55 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
 }
 
 RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
-  RGN_HANDLE RgnHandle = 1;
-	RGN_CANVAS_INFO_S stCanvasInfo;
-	RK_S32 ret = RK_SUCCESS;
+  RGN_HANDLE RgnHandle = 1 + 2 * uvcCfg->vi_cfg->dev_id;
+  RGN_CANVAS_INFO_S stCanvasInfo;
+  RK_S32 ret = RK_SUCCESS;
   RK_U32 video_width = uvcCfg->uvc_cfg.width;
   RK_U32 video_height = uvcCfg->uvc_cfg.height;
-	memset(&stCanvasInfo, 0, sizeof(RGN_CANVAS_INFO_S));
+  VPSS_CROP_INFO_S stCropInfo;
+  RK_S32 crop_x = 0, crop_y = 0;
+  RK_U32 crop_w = 0, crop_h = 0;
+
+  memset(&stCanvasInfo, 0, sizeof(RGN_CANVAS_INFO_S));
   ret = RK_MPI_RGN_GetCanvasInfo(RgnHandle, &stCanvasInfo);
   if (ret != RK_SUCCESS) {
-    LOG_ERROR("RK_MPI_RGN_GetCanvasInfo failed with %#x!", ret);
+    LOG_DEBUG("RK_MPI_RGN_GetCanvasInfo failed with %#x!", ret);
     return ret;
   }
   if ((stCanvasInfo.stSize.u32Width != UPALIGNTO2(video_width)) ||
       (stCanvasInfo.stSize.u32Height != UPALIGNTO2(video_height))) {
-    LOG_ERROR("canvas is %d*%d, not equal %d*%d, maybe in the process of switching,"
-             "skip this time\n",
-             stCanvasInfo.stSize.u32Width, stCanvasInfo.stSize.u32Height,
-             UPALIGNTO2(video_width), UPALIGNTO2(video_height));
+    LOG_ERROR(
+        "canvas is %d*%d, not equal %d*%d, maybe in the process of switching,"
+        "skip this time\n",
+        stCanvasInfo.stSize.u32Width, stCanvasInfo.stSize.u32Height,
+        UPALIGNTO2(video_width), UPALIGNTO2(video_height));
     return RK_FAILURE;
   }
 
   memset((void *)stCanvasInfo.u64VirAddr, 0,
          stCanvasInfo.u32VirWidth * stCanvasInfo.u32VirHeight >> 2);
 
+  if ((uvcCfg->common_cfg.uvc_enable_vpss) &&
+      uvc_vpss_get_crop(*uvcCfg, &stCropInfo, MPI_VPSS_CHANNEL_TYPE_UVC) ==
+          RK_SUCCESS) {
+    crop_x = stCropInfo.stCropRect.s32X;
+    crop_y = stCropInfo.stCropRect.s32Y;
+    crop_w = stCropInfo.stCropRect.u32Width;
+    crop_h = stCropInfo.stCropRect.u32Height;
+  }
+
   for (int i = 0; i < objInfo->count; i++) {
-    int x = objInfo->x[i];
-    int y = objInfo->y[i];
-    int w = objInfo->w[i];
-    int h = objInfo->h[i];
+    int x = video_width * objInfo->x[i] / 10000;
+    int y = video_height * objInfo->y[i] / 10000;
+    int w = video_width * objInfo->w[i] / 10000;
+    int h = video_height * objInfo->h[i] / 10000;
+
+    if (crop_w > 0 && crop_h > 0) {
+      x = (x - crop_x) * video_width / crop_w;
+      y = (y - crop_y) * video_height / crop_h;
+      w = w * video_width / crop_w;
+      h = h * video_height / crop_h;
+    }
 
     x = x / 16 * 16;
     y = y / 16 * 16;
@@ -398,8 +420,7 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
   }
 
   ret = RK_MPI_RGN_UpdateCanvas(RgnHandle);
-  if (ret != RK_SUCCESS)
-  {
+  if (ret != RK_SUCCESS) {
     LOG_ERROR("RK_MPI_RGN_UpdateCanvas failed with %#x!", ret);
     return ret;
   }
@@ -407,7 +428,7 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
 }
 
 RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg) {
-  RGN_HANDLE RgnHandle = 1;
+  RGN_HANDLE RgnHandle = 1 + 2 * uvcCfg->vi_cfg->dev_id;
   RGN_CANVAS_INFO_S stCanvasInfo;
   RK_S32 ret = RK_SUCCESS;
   RK_U32 video_width = uvcCfg->uvc_cfg.width;
