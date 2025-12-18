@@ -52,10 +52,6 @@
 #include <sys/prctl.h>
 #include <thread>
 
-#ifdef UVC_ENABLE_IVA
-#include "rockiva.h"
-#endif
-
 #define UVC_DYNAMIC_DEBUG_OUT_CHECK "/tmp/uvc_out"
 #define UVC_DYNAMIC_DEBUG_FPS "/tmp/uvc_fps"
 
@@ -236,7 +232,7 @@ UVCProcessCtx *getUVCProcessCtx(void *ctx) {
 
 int UVCProcess::initialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
-#ifdef UVC_ENABLE_IVA
+#ifdef UVC_ENABLE_NN
   ctx->nnCtx = new NNProcess();
 #endif
   uvc_mpi_cfg_set_default(&ctx->mUvcCfg);
@@ -247,8 +243,10 @@ int UVCProcess::initialize() {
 int UVCProcess::deinitialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
 
+#ifdef UVC_ENABLE_NN
   if (ctx->nnCtx)
-    free(ctx->nnCtx);
+    delete ctx->nnCtx;
+#endif
 
   if (ctx)
     free(ctx);
@@ -582,7 +580,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       break;
     }
   }
-#ifdef UVC_ENABLE_IVA
+#ifdef UVC_ENABLE_NN
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->configProcess(&ctx->mUvcCfg);
 #endif
@@ -686,7 +684,7 @@ int UVCProcess::startProcess() {
     break;
   }
 
-#ifdef UVC_ENABLE_IVA
+#ifdef UVC_ENABLE_NN
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->startProcess();
 #endif
@@ -716,7 +714,7 @@ int UVCProcess::stopProcess() {
     eptz_deinit(&ctx->eptzCtx);
 #endif
 
-#ifdef UVC_ENABLE_IVA
+#ifdef UVC_ENABLE_NN
   if (ctx->mUvcCfg.common_cfg.nn_enable)
     ctx->nnCtx->stopProcess();
 #endif

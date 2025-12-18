@@ -36,6 +36,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#include "face_detector.h"
 #include "uvc_mpi_config.h"
 
 #ifdef __cplusplus
@@ -46,6 +47,7 @@ class NNProcess {
 public:
   explicit NNProcess();
   ~NNProcess();
+  IFaceDetector *getFaceDetector() { return mFaceDetector; }
   void *getCtx() { return mCtx; }
   int configProcess(UVC_MPI_CFG *uvcCfg);
   int startProcess();
@@ -63,6 +65,7 @@ private:
 
 private:
   void *mCtx;
+  IFaceDetector *mFaceDetector;
 };
 
 #endif

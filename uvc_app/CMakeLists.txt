@@ -30,6 +30,11 @@ if (RK_UVC_ENABLE_FACE_NN)
     message(STATUS "uvc enable face nn")
 endif()
 
+if (RK_UVC_ENABLE_NN)
+    add_definitions(-DUVC_ENABLE_NN)
+    message(STATUS "uvc enable nn")
+endif()
+
 include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
@@ -123,8 +128,12 @@ set(LIB_SOURCE
     param/param.c
 )
 
+if (RK_UVC_ENABLE_NN)
+    list(APPEND LIB_SOURCE uvc/nn_process.cpp face/face_detector.cpp)
+endif()
+
 if (RK_UVC_ENABLE_IVA)
-    list(APPEND LIB_SOURCE uvc/nn_process.cpp rockiva/rockiva.c)
+    list(APPEND LIB_SOURCE face/rockiva_detector.cpp)
 endif()
 
 if (RK_UVC_ENABLE_EPTZ)
@@ -132,7 +141,7 @@ if (RK_UVC_ENABLE_EPTZ)
 endif()
 
 if (RK_UVC_ENABLE_FACE_NN)
-    list(APPEND LIB_SOURCE face/face_nn.c)
+    list(APPEND LIB_SOURCE face/face_nn_detector.cpp)
 endif()
 
 if(COMPILE_FOR_UVC_UAC)
