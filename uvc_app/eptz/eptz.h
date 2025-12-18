@@ -21,6 +21,7 @@
 #ifndef EPTZ_H_
 #define EPTZ_H_
 
+#include "../face/face_detector.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -28,7 +29,6 @@ extern "C" {
 #include "eptz_algorithm.h"
 #include "uvc_mpi_config.h"
 #include "uvc_process_unit.h"
-#include <stdint.h>
 
 #define MAX_OBJECT_NUM 40
 
@@ -46,7 +46,7 @@ typedef struct _eptzCtx {
 int eptz_init(EPTZ_CTX_S *ctx);
 int eptz_deinit(EPTZ_CTX_S *ctx);
 void eptz_config(EPTZ_CTX_S *ctx, UVC_CTRL_INFO uvcCtrlInfo);
-void eptz_process(EPTZ_CTX_S *ctx);
+void eptz_process(EPTZ_CTX_S *ctx, FaceInfo *faceinfo);
 
 #ifdef __cplusplus
 }

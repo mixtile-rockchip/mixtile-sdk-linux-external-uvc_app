@@ -30,6 +30,7 @@
  * SOFTWARE.
  */
 #include "eptz.h"
+#include "../face/face_detector.h"
 #include "uvc_log.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_vpss.h"
@@ -37,10 +38,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
-
-#ifdef UVC_ENABLE_IVA
-#include "rockiva.h"
-#endif
 
 #define UVC_EPTZ_PAN_MAX 20.0
 #define UVC_EPTZ_PAN_COUNT 40.0
@@ -134,7 +131,7 @@ void eptz_config(EPTZ_CTX_S *ctx, UVC_CTRL_INFO uvcCtrlInfo) {
   // memcpy(&ctx->mSetInfo, eptzInfo, sizeof(int) * UVC_EPTZ_MAX);
 }
 
-void eptz_process(EPTZ_CTX_S *ctx) {
+void eptz_process(EPTZ_CTX_S *ctx, FaceInfo *faceinfo) {
   bool mIsZoomSet;
 
   int mSrcWidth = ctx->mUvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].assign_width;
@@ -170,10 +167,8 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     ctx->mCurrentInfo[UVC_EPTZ_AUTO] = ctx->mSetInfo[UVC_EPTZ_AUTO];
   }
 
-#ifdef UVC_ENABLE_IVA
-  if (ctx->mCurrentInfo[UVC_EPTZ_AUTO] == 1) {
-    RockIvaDetectResult ivaResult = rkuvc_rockiva_get_result();
-    int faceCount = ivaResult.objNum;
+  if (ctx->mCurrentInfo[UVC_EPTZ_AUTO] == 1 && faceinfo) {
+    int faceCount = faceinfo->count;
     if (faceCount > MAX_OBJECT_NUM) { // max to MAX_OBJECT_NUM
       LOG_ERROR("eptz_process faceCount:%d exceed max:%d\n", faceCount,
                 MAX_OBJECT_NUM);
@@ -186,19 +181,17 @@ void eptz_process(EPTZ_CTX_S *ctx) {
     }
     if (ctx->mAiData.face_count) {
       for (int i = 0; i < faceCount; i++) {
-        if (ivaResult.objInfo[i].type != ROCKIVA_OBJECT_TYPE_FACE)
-          continue;
-        ctx->mAiData.face_data[i].left = ivaResult.objInfo[i].rect.topLeft.x *
-                                         ctx->mNnResultRatio[HORIZONTAL];
+        ctx->mAiData.face_data[i].left =
+            faceinfo->boxes[i].x * ctx->mNnResultRatio[HORIZONTAL];
         ctx->mAiData.face_data[i].top =
-            ivaResult.objInfo[i].rect.topLeft.y * ctx->mNnResultRatio[VERTICAL];
+            faceinfo->boxes[i].y * ctx->mNnResultRatio[VERTICAL];
         ctx->mAiData.face_data[i].right =
-            ivaResult.objInfo[i].rect.bottomRight.x *
+            (faceinfo->boxes[i].x + faceinfo->boxes[i].w) *
             ctx->mNnResultRatio[HORIZONTAL];
         ctx->mAiData.face_data[i].bottom =
-            ivaResult.objInfo[i].rect.bottomRight.y *
+            (faceinfo->boxes[i].y + faceinfo->boxes[i].h) *
             ctx->mNnResultRatio[VERTICAL];
-        ctx->mAiData.face_data[i].score = ivaResult.objInfo[i].score;
+        ctx->mAiData.face_data[i].score = faceinfo->boxes[i].score;
         if (ctx->mUvcCfg->eptz_cfg.debug) {
           LOG_ERROR(
               "eptz_process i:%d in[%d:%d:%d:%d scode:%0.1f] \n", i,
@@ -225,9 +218,6 @@ void eptz_process(EPTZ_CTX_S *ctx) {
                 mEptzWidth, mEptzHeight);
     }
   }
-#else
-  LOG_INFO("eptz_process without IVA support, not support UVC_EPTZ_AUTO");
-#endif
   if (ctx->mUvcCfg->eptz_cfg.debug) {
     LOG_ERROR(
         "eptz_process enter , mZoomValue %d mZoomValueNow %d mPanValue %d "

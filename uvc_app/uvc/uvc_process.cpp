@@ -30,9 +30,9 @@
  * SOFTWARE.
  */
 #include "uvc_process.h"
-#include "osd.h"
 #include "eptz.h"
 #include "nn_process.h"
+#include "osd.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_venc.h"
 #include "uvc_mpi_vi.h"
@@ -1240,8 +1240,14 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
 
 #ifdef UVC_ENABLE_EPTZ
   if (ctx->mUvcCfg.eptz_cfg.enable) {
-      eptz_process(&ctx->eptzCtx);
+    IFaceDetector *detector =
+        ctx->nnCtx ? ctx->nnCtx->getFaceDetector() : nullptr;
+    if (detector) {
+      FaceInfo faceInfo;
+      detector->getFaceInfo(&faceInfo);
+      eptz_process(&ctx->eptzCtx, &faceInfo);
     }
+  }
 #endif
 
 #if 0 // reduce thread do this

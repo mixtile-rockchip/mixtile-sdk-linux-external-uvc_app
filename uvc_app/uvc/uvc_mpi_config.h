@@ -402,7 +402,6 @@ typedef struct _rkUvcMpiCfg {
   MpiVpssCfg vpss_cfg[MPI_VPSS_CHANNEL_TYPE_MAX];
   MpiVencCfg venc_cfg;
   MpiNnCfg nn_cfg;
-  VIDEO_PROC_DEV_TYPE_E vproc_dev;
 } UVC_MPI_CFG;
 
 int check_uvc_mpi_cfg_file_init(UVC_MPI_CFG *cfg);
