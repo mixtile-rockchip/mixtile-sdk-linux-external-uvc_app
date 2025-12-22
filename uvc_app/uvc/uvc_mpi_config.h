@@ -57,6 +57,7 @@ typedef enum _MpiUvcCommonCfgChange {
   MPI_UVC_COMMON_CFG_NN_DEBUG_FILE_CNT = UVC_MPI_CFG_CHANGE_BIT(8),
   MPI_UVC_COMMON_CFG_UVC_ENABLE_VPSS = UVC_MPI_CFG_CHANGE_BIT(9),
   MPI_UVC_COMMON_CFG_UVC_USERDATA_ENABLE = UVC_MPI_CFG_CHANGE_BIT(10),
+  MPI_UVC_COMMON_CFG_UVC_ENABLE_IR_BRIGHT_DARK_FRAME = UVC_MPI_CFG_CHANGE_BIT(11),
   MPI_UVC_COMMON_CFG_CHANGE_ALL = (0xffffffff),
 } MpiUvcCommonCfgChange;
 
@@ -188,7 +189,8 @@ typedef enum _MpiNnCfgChange {
 typedef enum _MpiViChannelType {
   MPI_VI_CHANNEL_TYPE_UVC = 0,
   MPI_VI_CHANNEL_TYPE_NN = 1,
-  MPI_VI_CHANNEL_TYPE_MAX = 2,
+  MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME = 2,
+  MPI_VI_CHANNEL_TYPE_MAX = 3,
 } MpiViChannelType;
 
 typedef enum _MpiVpssChannelType {
@@ -346,6 +348,7 @@ typedef struct {
   RK_U32 uvc_enable_vpss;
   RK_U32 eptz_enable;
   RK_U32 eptz_enable_boot;
+  RK_U32 uvc_enable_ir_bright_dark_frame;
   RK_CHAR uvc_debug_file[UVC_MPI_STREAM_SAVE_FILE_LEN];
   RK_CHAR nn_debug_file[UVC_MPI_STREAM_SAVE_FILE_LEN];
 } MpiUvcCommonCfg;

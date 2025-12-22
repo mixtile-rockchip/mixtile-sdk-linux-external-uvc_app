@@ -203,6 +203,11 @@ static int parse_check_uvc_common_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
             strstr(child_item->valuestring, "on") ? 1 : 0;
         commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_ENABLE_VPSS;
       }
+      child_item = cJSON_GetObjectItem(child_property_param, "uvc_enable_ir_bright_dark_frame");
+      if (child_item) {
+        commonCfg->uvc_enable_ir_bright_dark_frame = strstr(child_item->valuestring, "on") ? 1 : 0;
+        commonCfg->change |= MPI_UVC_COMMON_CFG_UVC_ENABLE_IR_BRIGHT_DARK_FRAME;
+      }
       LOG_INFO("uvc common change:0x%x\n", commonCfg->change);
     }
   }
@@ -241,6 +246,9 @@ static int parse_check_uvc_mpi_vi_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
       break;
     case MPI_VI_CHANNEL_TYPE_NN:
       child_property = cJSON_GetObjectItem(child, "nn");
+      break;
+    case MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME:
+      child_property = cJSON_GetObjectItem(child, "ir_bright_dark_frame");
       break;
     default:
       LOG_ERROR("no support this chnType:%d\n", chnType);

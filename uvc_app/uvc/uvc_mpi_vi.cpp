@@ -71,6 +71,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
   //  this is for uvc vi/nn vi different cfg.
   switch (chnType) {
   case MPI_VI_CHANNEL_TYPE_UVC:
+  case MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME:
     if (uvcCfg->vi_cfg[chnType].assign_width <= 0 ||
         uvcCfg->vi_cfg[chnType].assign_height <=
             0) { // not assign the vi uvc output
@@ -167,32 +168,40 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
   MPI_VI_CTX_S ctx;
   ctx = uvc_get_vi_ctx(uvcCfg, chnType);
 
-  // 0. get dev config status
-  s32Ret = RK_MPI_VI_GetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);
-  if (s32Ret == RK_ERR_VI_NOT_CONFIG) {
-    // 0-1.config dev
-    s32Ret = RK_MPI_VI_SetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);
-    if (s32Ret != RK_SUCCESS) {
-      LOG_ERROR("RK_MPI_VI_SetDevAttr %x\n", s32Ret);
-      goto __FAILED;
-    }
-  }
-  // 1.get  dev enable status
-  s32Ret = RK_MPI_VI_GetDevIsEnable(ctx.stChnCtx.devId);
+  s32Ret = RK_MPI_VI_CtrlRawStream(RK_FALSE);
   if (s32Ret != RK_SUCCESS) {
-    // 1-2.enable dev
-    s32Ret = RK_MPI_VI_EnableDev(ctx.stChnCtx.devId);
-    if (s32Ret != RK_SUCCESS) {
-      LOG_ERROR("RK_MPI_VI_EnableDev %x\n", s32Ret);
-      goto __FAILED;
+    LOG_ERROR("RK_MPI_VI_CtrlRawStream %x\n", s32Ret);
+    goto __FAILED;
+  }
+
+  if(uvcCfg->vi_cfg[chnType].dev_id != VI_MAX_PHY_PIPE_NUM) {
+    // 0. get dev config status
+    s32Ret = RK_MPI_VI_GetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);
+    if (s32Ret == RK_ERR_VI_NOT_CONFIG) {
+      // 0-1.config dev
+      s32Ret = RK_MPI_VI_SetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);
+      if (s32Ret != RK_SUCCESS) {
+        LOG_ERROR("RK_MPI_VI_SetDevAttr %x\n", s32Ret);
+        goto __FAILED;
+      }
     }
-    // 1-3.bind dev/pipe
-    ctx.stBindPipe.u32Num = ctx.stChnCtx.pipeId;
-    ctx.stBindPipe.PipeId[0] = ctx.stChnCtx.pipeId;
-    s32Ret = RK_MPI_VI_SetDevBindPipe(ctx.stChnCtx.devId, &ctx.stBindPipe);
+    // 1.get  dev enable status
+    s32Ret = RK_MPI_VI_GetDevIsEnable(ctx.stChnCtx.devId);
     if (s32Ret != RK_SUCCESS) {
-      LOG_ERROR("RK_MPI_VI_SetDevBindPipe %x\n", s32Ret);
-      goto __FAILED;
+      // 1-2.enable dev
+      s32Ret = RK_MPI_VI_EnableDev(ctx.stChnCtx.devId);
+      if (s32Ret != RK_SUCCESS) {
+        LOG_ERROR("RK_MPI_VI_EnableDev %x\n", s32Ret);
+        goto __FAILED;
+      }
+      // 1-3.bind dev/pipe
+      ctx.stBindPipe.u32Num = ctx.stChnCtx.pipeId;
+      ctx.stBindPipe.PipeId[0] = ctx.stChnCtx.pipeId;
+      s32Ret = RK_MPI_VI_SetDevBindPipe(ctx.stChnCtx.devId, &ctx.stBindPipe);
+      if (s32Ret != RK_SUCCESS) {
+        LOG_ERROR("RK_MPI_VI_SetDevBindPipe %x\n", s32Ret);
+        goto __FAILED;
+      }
     }
   }
 
@@ -251,12 +260,16 @@ RK_S32 uvc_vi_stop(UVC_MPI_CFG uvcCfg, MpiViChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   UVC_VI_CHN_CTX_S ctx;
   ctx = uvc_get_vi_chn_ctx(uvcCfg, chnType);
-
   // 5. disable one chn
   s32Ret = RK_MPI_VI_DisableChn(ctx.pipeId, ctx.channelId);
   if (s32Ret != RK_SUCCESS) {
     LOG_ERROR("RK_MPI_VI_DisableChn %x\n", s32Ret);
     goto __FAILED;
+  }
+
+  if(uvcCfg.vi_cfg[chnType].dev_id == VI_MAX_PHY_PIPE_NUM) {
+    LOG_INFO("vi_cfg[%d].dev_id is VI_MAX_PHY_PIPE_NUM, skip disable\n", chnType);
+    return RK_SUCCESS;
   }
   // 6.disable dev(will diabled all chn)
   s32Ret = RK_MPI_VI_DisableDev(ctx.devId);

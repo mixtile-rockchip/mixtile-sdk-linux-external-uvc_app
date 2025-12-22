@@ -20,7 +20,7 @@
 #endif
 #define LOG_TAG "isp.c"
 
-#define MAX_AIQ_CTX 8
+#define MAX_AIQ_CTX 9
 char g_iq_file_dir_[256];
 static int light_level = -1;
 static int light_state = -1;
@@ -81,15 +81,22 @@ int sample_common_isp_init(int cam_id, rk_aiq_working_mode_t WDRMode, bool Multi
 
 	rk_aiq_sys_ctx_t *aiq_ctx;
 	rk_aiq_static_info_t aiq_static_info;
+	memset(&aiq_static_info, 0, sizeof(aiq_static_info));
 	rk_aiq_uapi2_sysctl_enumStaticMetasByPhyId(cam_id, &aiq_static_info);
 	if (aiq_static_info.sensor_info.phyId == -1) {
 		LOG_INFO("WARN: aiq_static_info.sensor_info.phyId is %d\n",
 		         aiq_static_info.sensor_info.phyId);
 	}
-
+	char entry[128] = {'\0'};
+	snprintf(entry, 127, "isp.%d.common:force_sensor_name", cam_id);
+	const char *force_sensor_name = rk_param_get_string(entry, NULL);
+	if (force_sensor_name) {
+		LOG_INFO("force_sensor_name is %s\n", force_sensor_name);
+		memcpy(aiq_static_info.sensor_info.sensor_name, force_sensor_name, strlen(force_sensor_name));
+	}
 	LOG_INFO("ID: %d, sensor_name is %s, iqfiles is %s\n", cam_id,
 	         aiq_static_info.sensor_info.sensor_name, iq_file_dir);
-	char entry[128] = {'\0'};
+
 	memset(entry, 0, sizeof(entry));
 	snprintf(entry, 127, "isp.%d.adjustment:force_iq_name", cam_id);
 	const char *force_iq_name = rk_param_get_string(entry, NULL);
@@ -1112,7 +1119,7 @@ int rk_isp_set_distortion_correction(int cam_id, const char *value) {
 	char entry[128] = {'\0'};
 	snprintf(entry, 127, "isp.%d.enhancement:distortion_correction", cam_id);
 	LOG_INFO("old_value is %s, new value is %s\n", old_value, value);
-	if (strcmp(old_value, value)) {
+	if (old_value && strcmp(old_value, value)) {
 		rk_param_set_string(entry, value);
 	}
 
@@ -1599,6 +1606,15 @@ int rk_isp_init(int cam_id, char *iqfile_path) {
 	} else {
 		ret = sample_common_isp_init(cam_id, RK_AIQ_WORKING_MODE_NORMAL, MultiCam, g_iq_file_dir_);
 		// rk_aiq_uapi2_sysctl_switch_scene(g_aiq_ctx[cam_id], "normal" , "day");
+	}
+
+	snprintf(entry, 127, "isp.%d.common:onetoMultiMode", cam_id);
+	bool is_onetoMultiMode = rk_param_get_int(entry, 0);
+	LOG_INFO("cam_id is %d, is_onetoMultiMode is %d\n", cam_id, is_onetoMultiMode);
+	if (is_onetoMultiMode) {
+		unsigned int array[4] = {1, 1, 0, 0}; /* 1 : 2 AKA 20fps vs 40fps */
+		ret |= rk_aiq_uapi2_sysctl_setOnetoMultiMode(rkipc_aiq_get_ctx(cam_id), 2, array, true);
+		LOG_INFO("rk_aiq_uapi2_sysctl_setOnetoMultiMode ret: %d\n", ret);
 	}
 
 	ret |= sample_common_isp_run(cam_id);

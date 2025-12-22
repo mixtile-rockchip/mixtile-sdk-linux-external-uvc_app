@@ -51,6 +51,7 @@
 #include "rk_mpi_sys.h"
 #include <sys/prctl.h>
 #include <thread>
+#include "camera_control.h"
 
 #define UVC_DYNAMIC_DEBUG_OUT_CHECK "/tmp/uvc_out"
 #define UVC_DYNAMIC_DEBUG_FPS "/tmp/uvc_fps"
@@ -89,6 +90,7 @@ typedef struct _UVC_PROCESS_CTX {
   UVC_CTRL_INFO mUvcCtx;
   UVC_MPI_CFG mUvcCfg;
   UVC_VI_CHN_CTX_S viChnCtx;
+  UVC_VI_CHN_CTX_S viChnCtxIrDarkFrame;
   UVC_VENC_CHN_CTX_S vencChnCtx;
   UVC_VPSS_CHN_CTX_S vpssChnCtx;
   EPTZ_CTX_S eptzCtx;
@@ -272,6 +274,12 @@ int UVCProcess::configVi() {
 #endif
   ctx->viChnCtx = uvc_get_vi_chn_ctx(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 
+  if(ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame) {
+    //you must set fps
+    camera_control_start(ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME].dev_id, 0, 0, 0, 0, 0);
+    uvc_vi_config(&ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME);
+    ctx->viChnCtxIrDarkFrame = uvc_get_vi_chn_ctx(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME);
+  }
   return 0;
 }
 
@@ -297,6 +305,9 @@ int UVCProcess::configVpss() {
 
 int UVCProcess::startVi() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
+  if(ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame) {
+    uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME);
+  }
 #ifndef RK_UVC_ENABLE_FASTBOOT
   if (!ctx->mUvcCfg.common_cfg.userdata_enable)
     uvc_vi_start(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
@@ -310,6 +321,10 @@ int UVCProcess::stopVi() {
   if (!ctx->mUvcCfg.common_cfg.userdata_enable)
     uvc_vi_stop(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_UVC);
 #endif
+  if(ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame) {
+    uvc_vi_stop(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME);
+    camera_control_stop(ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME].dev_id);
+  }
   return 0;
 }
 
@@ -510,6 +525,9 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
       ctx->mUvcBuffCount =
           ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_UVC].buf_cnt +
           ctx->mUvcCfg.vpss_cfg[MPI_VPSS_CHANNEL_TYPE_UVC].buf_cnt;
+      if(ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame) {
+        ctx->mUvcBuffCount += ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME].buf_cnt;
+      }
       break;
     case V4L2_PIX_FMT_MJPEG:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss) {
@@ -1171,10 +1189,32 @@ static UVC_RET_TYPE uvc_out_yuv_process(UVCProcessCtx *ctx) {
   if (!ctx->mUvcBuf) {
     LOG_DEBUG("uvc_buffer_write_get null buff\n");
     usleep(2 * 1000);
-  } else {
+  }
+  else
+  {
     if (ctx->mFmtType == UVC_FMT_TYPE_VI_UVC)
-      s32Ret = RK_MPI_VI_GetChnFrame(ctx->viChnCtx.pipeId,
-                                     ctx->viChnCtx.channelId, &videoFrame, 33);
+    {
+      if (!ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame)
+      {
+        s32Ret = RK_MPI_VI_GetChnFrame(ctx->viChnCtx.pipeId,
+                                       ctx->viChnCtx.channelId, &videoFrame, 33);
+      }
+      else
+      {
+        static int frame_count = 0;
+        frame_count++;
+        if (frame_count % 2 == 0)
+        {
+          s32Ret = RK_MPI_VI_GetChnFrame(ctx->viChnCtx.pipeId,
+                                         ctx->viChnCtx.channelId, &videoFrame, 130);
+        }
+        else
+        {
+          s32Ret = RK_MPI_VI_GetChnFrame(ctx->viChnCtxIrDarkFrame.pipeId,
+                                         ctx->viChnCtxIrDarkFrame.channelId, &videoFrame, 130);
+        }
+      }
+    }
     else if (ctx->mFmtType == UVC_FMT_TYPE_VI_VPSS_UVC)
       s32Ret = RK_MPI_VPSS_GetChnFrame(
           ctx->vpssChnCtx.group, ctx->vpssChnCtx.channelId, &videoFrame, 33);
