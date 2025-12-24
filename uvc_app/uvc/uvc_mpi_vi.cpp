@@ -205,7 +205,10 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
   }
 
   // use wrap encoder mode
-  if (uvcCfg->vi_cfg[chnType].wrap_enable)
+  if (uvcCfg->vi_cfg[chnType].wrap_enable &&
+      (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_MJPEG ||
+       uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_H264 ||
+       uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_HEVC))
   {
     VI_CHN_BUF_WRAP_S stViWrap;
     memset(&stViWrap, 0, sizeof(VI_CHN_BUF_WRAP_S));
