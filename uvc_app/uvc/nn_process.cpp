@@ -29,303 +29,249 @@
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+
 #include "nn_process.h"
+#include "camera_control.h"
+#include "osd.h"
 #include "uvc_mpi_config.h"
 #include "uvc_mpi_vi.h"
-
 #include "param.h"
-#include "rockiva.h"
-
 #include "uvc_log.h"
+#include "rk_common.h"
+#include "rk_mpi_mb.h"
+#include "rk_mpi_sys.h"
+
+#if defined(UVC_ENABLE_IVA)
+#include "rockiva_detector.h"
+#endif
+
+#if defined(RK_UVC_ENABLE_FACE_NN)
+#include "face_nn_detector.h"
+#endif
+
 #include <cstring>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-#include "rk_common.h"
-#include "rk_mpi_mb.h"
-#include "rk_mpi_sys.h"
 #include <sys/prctl.h>
-#include <thread>
 #include <unistd.h>
+#include <chrono>
 
-#define VI_MAX_INPUT_COUNT 8
 #define NN_DYNAMIC_DEBUG_FPS "/tmp/nn_fps"
 
-typedef struct _NN_DEBUG_FILE_INFO {
-  int debugCnt;
-  FILE *pDebugFile;
-} NNDegbuFileInfo;
-
-typedef struct _NN_PROCESS_CTX {
-  int getCount;
-  int doCount;
-  bool mStart;
-  std::thread *mThread;
-  UVC_MPI_CFG *mUvcCfg;
-  UVC_VI_CHN_CTX_S viChnCtx;
-  NNDegbuFileInfo mDebug;
-  struct timeval enterTime;
-} NNProcessCtx;
-
-typedef struct _NN_VI_BUF_MAP {
-  int frameId;
-  void *frame;
-  UVC_VI_CHN_CTX_S viCtx;
-} NNViBufMap;
-
-static pthread_mutex_t mapMutex = PTHREAD_MUTEX_INITIALIZER;
-static NNViBufMap VI_INPUT_BUF_MAP[VI_MAX_INPUT_COUNT];
-
-extern "C" int nn_process_release_frame(UVC_VI_CHN_CTX_S viCtx, void *frame) {
-  MB_BLK blk = (MB_BLK)frame;
-
-  if (blk) {
-    VIDEO_FRAME_INFO_S stViFrameInfo;
-    stViFrameInfo.stVFrame.pMbBlk = blk;
-    RK_MPI_VI_ReleaseChnFrame(viCtx.pipeId, viCtx.channelId, &stViFrameInfo);
-  }
-  return 0;
+NNProcess::NNProcess() {
 }
 
-extern "C" int nn_process_release_frame_by_id(int frameId) {
-  pthread_mutex_lock(&mapMutex);
-  for (int i = 0; i < VI_MAX_INPUT_COUNT; i++) {
-    if (VI_INPUT_BUF_MAP[i].frameId == frameId) {
-      nn_process_release_frame(VI_INPUT_BUF_MAP[i].viCtx,
-                               VI_INPUT_BUF_MAP[i].frame);
-      LOG_DEBUG("release i:%d id:%d frame:%p\n", i, frameId,
-                VI_INPUT_BUF_MAP[i].frame);
-      VI_INPUT_BUF_MAP[i].frame = NULL;
-      break;
-    }
-  }
-  pthread_mutex_unlock(&mapMutex);
-
-  return 0;
-}
-
-extern "C" int nn_process_insert_frame_by_id(NNProcessCtx *ctx, void *frame) {
-  pthread_mutex_lock(&mapMutex);
-  for (int i = 0; i < VI_MAX_INPUT_COUNT; i++) {
-    if (VI_INPUT_BUF_MAP[i].frame == NULL) {
-      VI_INPUT_BUF_MAP[i].frameId = ctx->doCount;
-      VI_INPUT_BUF_MAP[i].frame = frame;
-      VI_INPUT_BUF_MAP[i].viCtx = ctx->viChnCtx;
-      LOG_DEBUG("insert i:%d id:%d frame:%p\n", i, ctx->doCount, frame);
-      break;
-    }
-  }
-  pthread_mutex_unlock(&mapMutex);
-
-  return 0;
-}
-
-NNProcessCtx *getNNProcessCtx(void *ctx) {
-  return reinterpret_cast<NNProcessCtx *>(ctx);
-}
-
-int NNProcess::initialize() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  pthread_mutex_lock(&mapMutex);
-  memset(VI_INPUT_BUF_MAP, 0, sizeof(NNViBufMap) * VI_MAX_INPUT_COUNT);
-  pthread_mutex_unlock(&mapMutex);
-
-  return 0;
-}
-
-int NNProcess::deinitialize() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  releaseBuf();
-
-  if (ctx)
-    free(ctx);
-
-  return 0;
-}
-
-void NNProcess::releaseBuf() {
-  pthread_mutex_lock(&mapMutex);
-  for (int i = 0; i < VI_MAX_INPUT_COUNT; i++) {
-    if (VI_INPUT_BUF_MAP[i].frame) {
-      nn_process_release_frame(VI_INPUT_BUF_MAP[i].viCtx,
-                               VI_INPUT_BUF_MAP[i].frame);
-      LOG_INFO("release i:%d id:%d frame:%p\n", i, VI_INPUT_BUF_MAP[i].frameId,
-               VI_INPUT_BUF_MAP[i].frame);
-      VI_INPUT_BUF_MAP[i].frame = NULL;
-    }
-  }
-  pthread_mutex_unlock(&mapMutex);
-}
-
-NNProcess::NNProcess() : mCtx(NULL) {
-  NNProcessCtx *ctx = (NNProcessCtx *)calloc(sizeof(NNProcessCtx), 1);
-  mCtx = reinterpret_cast<void *>(ctx);
-
-  initialize();
-}
-
-NNProcess::~NNProcess() { deinitialize(); }
-
-int NNProcess::configVi() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  uvc_vi_config(ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_NN);
-  ctx->viChnCtx = uvc_get_vi_chn_ctx(*ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_NN);
-
-  return 0;
-}
-
-int NNProcess::startVi() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  uvc_vi_start(*ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_NN);
-
-  return 0;
-}
-
-int NNProcess::stopVi() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  uvc_vi_stop(*ctx->mUvcCfg, MPI_VI_CHANNEL_TYPE_NN);
-
-  return 0;
+NNProcess::~NNProcess() {
 }
 
 int NNProcess::configProcess(UVC_MPI_CFG *uvcCfg) {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-
-  ctx->mUvcCfg = uvcCfg;
-  configVi();
-
-  return 0;
+    if (!uvcCfg) return -1;
+    m_uvcCfg = uvcCfg;
+    return configVi();
 }
 
 int NNProcess::startProcess() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
+    if (m_running) {
+        LOG_WARN("NN Process already running\n");
+        return 0;
+    }
 
-  rkuvc_rockiva_init(
-      ctx->mUvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
-      ctx->mUvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
+#if defined(UVC_ENABLE_IVA)
+    if (m_uvcCfg->nn_cfg.enable_rockiva) {
+        if (m_detector) { delete m_detector; m_detector = nullptr; }
+        
+        m_detector = RockivaDetector::create(
+            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
+            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
+            
+        if (!m_detector) {
+            LOG_ERROR("Failed to create RockivaDetector\n");
+            return -1;
+        }
+    }
+#endif
 
-  startVi();
+#if defined(RK_UVC_ENABLE_FACE_NN)
+    if (m_uvcCfg->nn_cfg.enable_face_nn) {
+        if (m_detector) {
+             LOG_WARN("Detector exists, re-creating for FaceNN\n");
+             m_detector->destroy();
+             delete m_detector;
+             m_detector = nullptr;
+        }
+        m_detector = FaceNNDetector::create(m_uvcCfg->nn_cfg.face_model_name,
+                                            m_uvcCfg->nn_cfg.face_threshold);
+        if (!m_detector) {
+            LOG_ERROR("Failed to create FaceNNDetector\n");
+            return -1;
+        }
+    }
+#endif
 
-  ctx->mStart = true;
-  // if use one thread do uvc. do not call this thread
-  ctx->mThread = new std::thread(threadLoop, reinterpret_cast<void *>(this));
+    if (startVi() != 0) {
+        LOG_ERROR("Failed to start VI\n");
+        if (m_detector) {
+            m_detector->destroy();
+            delete m_detector;
+            m_detector = nullptr;
+        }
+        return -1;
+    }
 
-  return 0;
+    m_running = true;
+    m_doCount = 0;
+    m_lastLogTime = std::chrono::steady_clock::now();
+    m_thread = std::thread(&NNProcess::processLoop, this);
+
+    LOG_INFO("NN Process started\n");
+    return 0;
 }
 
 int NNProcess::stopProcess() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  LOG_INFO("nn process exit enter\n");
-  ctx->mStart = false;
-  if (ctx->mThread) {
-    ctx->mThread->join();
-    delete ctx->mThread;
-    ctx->mThread = nullptr;
-  }
+    if (m_running) {
+        LOG_INFO("NN process stopping thread...\n");
+        m_running = false;
+        if (m_thread.joinable()) {
+            m_thread.join();
+        }
+    }
 
-  releaseBuf();
-  stopVi();
+    if (m_detector) {
+        LOG_INFO("NN process destroying detector...\n");
+        m_detector->destroy();
+        delete m_detector;
+        m_detector = nullptr;
+    }
 
-  rkuvc_rockiva_deinit();
+    stopVi();
 
-  LOG_INFO("nn process exit ok\n");
-
-  return 0;
+    LOG_INFO("NN process exit ok\n");
+    return 0;
 }
 
-static int process(NNProcessCtx *ctx) {
-  RK_S32 s32Ret;
-  VIDEO_FRAME_INFO_S videoFrame;
-  RK_VOID *data;
-  RK_S32 fd;
-  RK_U32 width, height, seq;
-  // for debug
-  RK_U64 size;
-  UVC_VI_CHN_CTX_S *viChnCtx = &ctx->viChnCtx;
+int NNProcess::configVi() {
+    if (!m_uvcCfg) return -1;
+    uvc_vi_config(m_uvcCfg, MPI_VI_CHANNEL_TYPE_NN);
+    m_viChnCtx = uvc_get_vi_chn_ctx(*m_uvcCfg, MPI_VI_CHANNEL_TYPE_NN);
+    return 0;
+}
 
-  s32Ret = RK_MPI_VI_GetChnFrame(viChnCtx->pipeId, viChnCtx->channelId,
-                                 &videoFrame, 1000);
-  if (s32Ret == RK_SUCCESS) {
-    fd = RK_MPI_MB_Handle2Fd(videoFrame.stVFrame.pMbBlk);
-    width = videoFrame.stVFrame.u32Width;
-    height = videoFrame.stVFrame.u32Height;
-    seq = videoFrame.stVFrame.u32TimeRef;
-    LOG_DEBUG("nn w:%d h:%d seq:%d fd:%d\n", width, height, seq, fd);
-    // // for debug file
-    // if (ctx->mUvcCfg->common_cfg.uvc_debug &&
-    //     ctx->mDebug.debugCnt < ctx->mUvcCfg->common_cfg.nn_debug_cnt) {
-    //   data = RK_MPI_MB_Handle2VirAddr(videoFrame.stVFrame.pMbBlk);
-    //   size = RK_MPI_MB_GetSize(videoFrame.stVFrame.pMbBlk);
-    //   RK_MPI_SYS_MmzFlushCache(videoFrame.stVFrame.pMbBlk, RK_TRUE);
-    //   if (!ctx->mDebug.pDebugFile) {
-    //     ctx->mDebug.pDebugFile =
-    //         fopen(ctx->mUvcCfg->common_cfg.nn_debug_file, "w+b");
-    //     LOG_INFO("open nn debug file:%s\n",
-    //              ctx->mUvcCfg->common_cfg.nn_debug_file);
-    //   }
-    //   if (ctx->mDebug.pDebugFile) {
-    //     fwrite(data, 1, size, ctx->mDebug.pDebugFile);
-    //     ctx->mDebug.debugCnt++;
-    //     if (ctx->mDebug.debugCnt >= ctx->mUvcCfg->common_cfg.nn_debug_cnt) {
-    //       LOG_INFO("close nn debug file\n");
-    //       fflush(ctx->mDebug.pDebugFile);
-    //       fclose(ctx->mDebug.pDebugFile);
-    //       ctx->mDebug.pDebugFile = NULL;
-    //     }
-    //   }
-    // }
-    ctx->getCount++;
-    if (ctx->getCount) { // in 3 to 1   % 3 == 1
-      ctx->doCount++;
-      rkuvc_rockiva_write_nv12_frame_by_fd(width, height, ctx->doCount, fd);
-      nn_process_insert_frame_by_id(ctx, (void *)videoFrame.stVFrame.pMbBlk);
-      if (ctx->mUvcCfg->common_cfg.uvc_debug &&
-          !access(NN_DYNAMIC_DEBUG_FPS, 0)) {
-        if (ctx->doCount % 100 == 0) {
-          struct timeval now_time;
-          gettimeofday(&now_time, NULL);
-          int64_t use_timems =
-              (now_time.tv_sec * 1000 + now_time.tv_usec / 1000) -
-              (ctx->enterTime.tv_sec * 1000 + ctx->enterTime.tv_usec / 1000);
-          ctx->enterTime.tv_sec = now_time.tv_sec;
-          ctx->enterTime.tv_usec = now_time.tv_usec;
-          LOG_INFO("nn process fps:%0.1f\n", (1000.0 * 100) / use_timems);
+int NNProcess::startVi() {
+    if (!m_uvcCfg) return -1;
+    uvc_vi_start(*m_uvcCfg, MPI_VI_CHANNEL_TYPE_NN);
+    return 0;
+}
+
+int NNProcess::stopVi() {
+    if (!m_uvcCfg) return -1;
+    uvc_vi_stop(*m_uvcCfg, MPI_VI_CHANNEL_TYPE_NN);
+    return 0;
+}
+
+void NNProcess::processLoop() {
+    prctl(PR_SET_NAME, "nnProcessThread");
+    
+    VIDEO_FRAME_INFO_S videoFrame;
+    RK_S32 s32Ret;
+
+    while (m_running) {
+        s32Ret = RK_MPI_VI_GetChnFrame(m_viChnCtx.pipeId, m_viChnCtx.channelId,
+                                       &videoFrame, 1000);
+
+        if (s32Ret == RK_SUCCESS) {
+            handleFrame(videoFrame);
+        } else {
+            if (s32Ret != RK_ERR_VI_BUF_EMPTY) {
+                 LOG_WARN("Get frame warning: %x pipe:%d chn:%d\n", 
+                          s32Ret, m_viChnCtx.pipeId, m_viChnCtx.channelId);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
-      }
-    } else {
-      RK_MPI_VI_ReleaseChnFrame(viChnCtx->pipeId, viChnCtx->channelId,
-                                &videoFrame);
     }
-  } else {
-    LOG_INFO("get frame error ret is %x pipe is %d chn is %d \n", s32Ret,
-             viChnCtx->pipeId, viChnCtx->channelId);
-    usleep(5000);
-  }
+}
 
-  return 0;
+void NNProcess::handleFrame(const VIDEO_FRAME_INFO_S& videoFrame) {
+    RK_S32 fd = RK_MPI_MB_Handle2Fd(videoFrame.stVFrame.pMbBlk);
+    RK_U32 width = videoFrame.stVFrame.u32Width;
+    RK_U32 height = videoFrame.stVFrame.u32Height;
+    RK_U32 seq = videoFrame.stVFrame.u32TimeRef;
+
+    LOG_DEBUG("nn w:%d h:%d seq:%d fd:%d\n", width, height, seq, fd);
+
+    m_doCount++;
+
+    if (m_detector) {
+        m_detector->writeNV12FrameByFd(width, height, (int)m_doCount, fd);
+        
+        //TODO: face nn detector process the frame with blocking ,so it's wrong to insert pMbBlk here
+        // need to change the interface of face nn detector to make it non-blocking
+        m_detector->insertFrame((int)m_doCount, (void *)videoFrame.stVFrame.pMbBlk, &m_viChnCtx);
+
+        if (m_uvcCfg->common_cfg.uvc_debug && !access(NN_DYNAMIC_DEBUG_FPS, 0)) {
+            if (m_doCount % 100 == 0) {
+                auto now = std::chrono::steady_clock::now();
+                auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastLogTime).count();
+                m_lastLogTime = now;
+                
+                if (durationMs > 0) {
+                    LOG_INFO("nn process fps:%0.1f\n", (1000.0 * 100) / durationMs);
+                }
+            }
+        }
+        
+        updateAiqAndOsd();
+    } else {
+        RK_MPI_VI_ReleaseChnFrame(m_viChnCtx.pipeId, m_viChnCtx.channelId, &videoFrame);
+    }
+}
+
+void NNProcess::updateAiqAndOsd() {
+    if (!m_detector || !m_uvcCfg) return;
+
+    FaceInfo faceInfo;
+    m_detector->getFaceInfo(&faceInfo);
+
+    rk_aiq_face_info_t rk_face_info = {0};
+    OSD_OBJ_INFO_S face_info_osd = {0};
+
+    if (faceInfo.count > 0) {
+        for (int i = 0; i < faceInfo.count; i++) {
+            const FaceBox &box = faceInfo.boxes[i];
+
+            rk_face_info.count++;
+            if (rk_face_info.count <= 8) {
+                rk_face_info.roi[rk_face_info.count - 1] = {
+                    .id = box.id,
+                    .left = box.x,
+                    .top = box.y,
+                    .width = box.w,
+                    .height = box.h
+                };
+            }
+
+            face_info_osd.count++;
+            if (face_info_osd.count <= OSD_MAX_OBJ_NUM) {
+                int idx = face_info_osd.count - 1;
+                face_info_osd.x[idx] = box.x;
+                face_info_osd.y[idx] = box.y;
+                face_info_osd.w[idx] = box.w;
+                face_info_osd.h[idx] = box.h;
+            }
+        }
+
+        int dev_id = m_uvcCfg->vi_cfg->dev_id;
+        rk_isp_asd_set_face_win(dev_id, &rk_face_info);
+        
+        osd_draw_nn_osd(m_uvcCfg, &face_info_osd);
+        m_is_face_detected = false;
+
+    } else if (!m_is_face_detected) {
+        osd_clean_nn_osd(m_uvcCfg);
+        m_is_face_detected = true;
+    }
 }
 
 int NNProcess::doProcess() {
-  NNProcessCtx *ctx = getNNProcessCtx(mCtx);
-  process(ctx);
-
-  return 0;
-}
-
-void *NNProcess::threadLoop(void *arg) {
-  prctl(PR_SET_NAME, "nnProcessThread");
-  NNProcess *nnProcess = reinterpret_cast<NNProcess *>(arg);
-  NNProcessCtx *ctx = getNNProcessCtx(nnProcess->getCtx());
-  int ret = 0;
-
-  // when streamon start
-  while (ctx->mStart) {
-    ret = process(ctx);
-    if (ret != 0)
-      break;
-  }
-  LOG_INFO("nn thread exit ret:%d\n", ret);
-
-  return NULL;
+    return 0;
 }

@@ -245,6 +245,7 @@ int UVCProcess::deinitialize() {
 
 #ifdef UVC_ENABLE_NN
   if (ctx->nnCtx)
+    ctx->nnCtx->stopProcess();
     delete ctx->nnCtx;
 #endif
 

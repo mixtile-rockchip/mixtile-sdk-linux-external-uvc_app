@@ -36,36 +36,57 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#include "face_detector.h"
 #include "uvc_mpi_config.h"
-
+#include "rk_comm_video.h"
+#include "uvc_mpi_vi.h"
 #ifdef __cplusplus
 }
+
 #endif
+#include <thread>
+#include <chrono>
+#include <atomic>
+#include <mutex>
+#include "face_detector.h"
 
 class NNProcess {
 public:
-  explicit NNProcess();
-  ~NNProcess();
-  IFaceDetector *getFaceDetector() { return mFaceDetector; }
-  void *getCtx() { return mCtx; }
-  int configProcess(UVC_MPI_CFG *uvcCfg);
-  int startProcess();
-  int stopProcess();
-  int doProcess();
+    NNProcess();
+    ~NNProcess();
+
+    int configProcess(UVC_MPI_CFG *uvcCfg);
+
+    int startProcess();
+
+    int stopProcess();
+
+    int doProcess();
+
+    IFaceDetector *getFaceDetector() { return m_detector; }
+
+  private:
+    int configVi();
+    int startVi();
+    int stopVi();
+
+    void processLoop();
+
+    void handleFrame(const VIDEO_FRAME_INFO_S& videoFrame);
+
+    void updateAiqAndOsd();
 
 private:
-  int initialize();
-  int deinitialize();
-  int configVi();
-  int startVi();
-  int stopVi();
-  void releaseBuf();
-  static void *threadLoop(void *arg);
+    UVC_MPI_CFG *m_uvcCfg = nullptr;
+    UVC_VI_CHN_CTX_S m_viChnCtx = {0};
 
-private:
-  void *mCtx;
-  IFaceDetector *mFaceDetector;
+    std::atomic<bool> m_running{false};
+    bool m_is_face_detected = false;
+    std::thread m_thread;
+
+    uint64_t m_doCount = 0;
+    std::chrono::steady_clock::time_point m_lastLogTime;
+
+    IFaceDetector *m_detector = nullptr;
 };
 
-#endif
+#endif // __NN_PROCESS_H__

@@ -102,7 +102,6 @@ int uvc_process_config_eptz(UVC_CTRL_INFO uvcCtrlInfo);
 void uvc_process_stop(UVC_CTRL_INFO uvc_ctrl_info);
 void uvc_process_delete(UVC_CTRL_INFO uvcCtrlInfo);
 int uvc_process_release_frame(UVC_CTRL_INFO uvcCtrlInfo, struct uvc_buffer *buffer);
-int nn_process_release_frame_by_id(int frameId);
 int uvc_process_register_userdata_cb(UVC_USERDATA_CALLBACK_P UserdataCallback);
 
 #ifdef __cplusplus
