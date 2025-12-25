@@ -880,6 +880,9 @@ static void uvc_delay_time_calcu_before_get(struct uvc_device *dev,
     use_time_us = dev->first_usb_get_ready_pts - dev->first_cmd_pts;
     LOG_INFO("first_cmd->steamon->get_ready latency time:%d ms\n",
              use_time_us / 1000);
+    LOG_INFO("first_usb_get_ready_pts: %d, first_cmd_pts: %d, stream_on_pts: %d\n",
+             dev->first_usb_get_ready_pts / 1000, dev->first_cmd_pts / 1000,
+             dev->stream_on_pts / 1000);
   } else if (dev->usb_state == USB_STATE_FIRST_SEND_OK) {
     struct timespec now_tm = {0, 0};
     int32_t use_time_us;
@@ -896,8 +899,8 @@ static void uvc_delay_time_calcu_before_get(struct uvc_device *dev,
              use_time_us, use_time_us / 1000);
     use_time_us = dev->first_usb_send_ok_pts - v->last_pts;
     LOG_INFO(
-        "isp->mpp->usb_ready->usb_send_ok seq:%d latency time:%d us, %d ms\n",
-        v->last_seq, use_time_us, use_time_us / 1000);
+        "isp->mpp->usb_ready->usb_send_ok seq:%d pts:%d ms latency time:%d us, %d ms\n",
+        v->last_seq, v->last_pts / 1000, use_time_us, use_time_us / 1000);
   }
 #endif
 }
