@@ -434,6 +434,11 @@ static int parse_check_uvc_mpi_vi_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
           mpiViCfg->wrap_buffer_line = child_item->valueint;
           mpiViCfg->change |= MPI_VI_CFG_CHANGE_WRAP_BUFFER_LINE;
         }
+        child_item = cJSON_GetObjectItem(child_property_param, "isp_online");
+        if (child_item) {
+          mpiViCfg->isp_online = strstr(child_item->valuestring, "on") ? 1 : 0;
+          mpiViCfg->change |= MPI_VI_CFG_CHANGE_ISP_ONLINE;
+        }
         LOG_INFO("vi_cfg[%d] change:0x%x\n", chnType, mpiViCfg->change);
       } else {
         LOG_WARN("no find vi_cfg[%d] param_init or param_change\n", chnType);

@@ -43,6 +43,7 @@ typedef struct _rkMpiVICtx {
   VI_DEV_BIND_PIPE_S stBindPipe;
   VI_CHN_ATTR_S stChnAttr;
   VI_CHN_STATUS_S stChnStatus;
+  VI_PARAM_MOD_S stModParam;
 } MPI_VI_CTX_S;
 
 UVC_VI_CHN_CTX_S uvc_get_vi_chn_ctx(UVC_MPI_CFG uvcCfg,
@@ -167,6 +168,16 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
   RK_S32 s32Ret = RK_FAILURE;
   MPI_VI_CTX_S ctx;
   ctx = uvc_get_vi_ctx(uvcCfg, chnType);
+
+  if (uvcCfg->vi_cfg[chnType].isp_online) {
+    ctx.stModParam.enViModType = VI_DEV_PIPE_MODE;
+    ctx.stModParam.stDevPipeModParam.enDevPipeMode = VI_DEV_PIPE_LEFT_HALF_ONLINE;
+    s32Ret = RK_MPI_VI_SetModParam(&ctx.stModParam);
+    if (s32Ret != RK_SUCCESS) {
+      LOG_ERROR("RK_MPI_VI_SetModParam failed %#X", s32Ret);
+      goto __FAILED;
+    }
+  }
 
   s32Ret = RK_MPI_VI_CtrlRawStream(RK_FALSE);
   if (s32Ret != RK_SUCCESS) {

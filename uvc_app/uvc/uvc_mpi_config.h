@@ -81,6 +81,7 @@ typedef enum _MpiViCfgChange {
   MPI_VI_CFG_CHANGE_DEPTH = UVC_MPI_CFG_CHANGE_BIT(16),
   MPI_VI_CFG_CHANGE_WRAP_ENABLE = UVC_MPI_CFG_CHANGE_BIT(17),
   MPI_VI_CFG_CHANGE_WRAP_BUFFER_LINE = UVC_MPI_CFG_CHANGE_BIT(18),
+  MPI_VI_CFG_CHANGE_ISP_ONLINE = UVC_MPI_CFG_CHANGE_BIT(19),
   MPI_VI_CFG_CHANGE_ALL = (0xffffffff),
 } MpiViCfgChange;
 
@@ -314,6 +315,7 @@ typedef struct {
   RK_U32 wrap_enable;
   RK_U32 wrap_buffer_line;
   RK_CHAR dev_name[MAX_VI_ENTITY_NAME_LEN];
+  RK_BOOL isp_online;
 } MpiViCfg;
 
 typedef struct {
