@@ -133,10 +133,13 @@ static MPI_VPSS_CTX_S uvc_get_vpss_ctx(UVC_MPI_CFG uvcCfg,
     vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32FrameBufCnt =
         uvcCfg.vpss_cfg[chnType].buf_cnt;
   }
+
+#ifdef RV1126B
   if (uvcCfg.vpss_cfg[chnType].vproc_dev != VIDEO_PROC_DEV_BUTT) {
     vpssCtx.stVpssCfg.stGrpVpssAttr.enVProcDev =
         uvcCfg.vpss_cfg[chnType].vproc_dev;
   }
+#endif
   return vpssCtx;
 }
 
