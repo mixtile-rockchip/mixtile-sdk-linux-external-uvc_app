@@ -340,8 +340,8 @@ void uvc_control_inbuf_deinit() {
 void uvc_control_streamoff(int video_id) {
   pthread_mutex_lock(&lock);
   UVC_CTRL_INFO uvc_ctrl_info = uvc_find_uvc_ctrl_info_by_id(video_id);
-  uvc_process_stop(uvc_ctrl_info);
   pthread_mutex_unlock(&lock);
+  uvc_process_stop(uvc_ctrl_info);
 }
 
 void uvc_control_delete(int video_id) {
