@@ -546,6 +546,11 @@ int rk_isp_enable_ircut(bool on) {
 	return 0;
 }
 
+int rk_isp_close_light(int pwm_channel) {
+	// TODO: Implement light control via PWM if needed
+	return 0;
+}
+
 int rk_isp_set_night_to_day(int cam_id, const char *value) {
 	int ret;
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
