@@ -323,12 +323,12 @@ void uvc_control_streamon(struct uvc_device *dev) {
   uvc_ctrl_info.fps = dev->fps;
   uvc_ctrl_info.eptz[UVC_EPTZ_AUTO] = dev->eptz_flag;
   uvc_ctrl_info.video_id = dev->video_id;
+  pthread_mutex_unlock(&lock);
   if (uvc_process_start(uvc_ctrl_info)) {
     LOG_ERROR("%s fail!\n", __func__);
     abort();
   }
   LOG_INFO("uvc_enc->video_id:%d", uvc_ctrl_info.video_id);
-  pthread_mutex_unlock(&lock);
 }
 
 void uvc_control_inbuf_deinit() {
