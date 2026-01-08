@@ -1662,6 +1662,7 @@ void *rk_isp_get_ctx(int cam_id) { return g_aiq_ctx[cam_id]; }
 int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info)
 {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
+	int ret;
 	if (!face_info) {
 		LOG_ERROR("Invalid face_info\n");
 		return -1;
@@ -1671,7 +1672,7 @@ int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info)
 		face_info->count = RK_AIQ_FACEINFO_MAX_NUM;
 	}
 #ifdef RK_UVC_ENABLE_ASD
-	int ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], face_info);
+	ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], face_info);
 #endif
 	return ret;
 }
