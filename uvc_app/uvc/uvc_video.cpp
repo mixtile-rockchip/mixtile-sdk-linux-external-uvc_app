@@ -42,6 +42,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/prctl.h>
+#include <unistd.h>
 #if UVC_DYNAMIC_DEBUG_FPS
 struct uvc_debug_info_def uvc_debug_info;
 #endif
@@ -1025,6 +1026,16 @@ static struct uvc_buffer *_uvc_user_fill_buffer(struct uvc_video *v,
     default:
       LOG_ERROR("no support this io method:%d\n", dev->io);
       break;
+    }
+
+    if (access("/tmp/uvc_dump_stream", F_OK) == 0) {
+      char filename[64];
+      snprintf(filename, sizeof(filename), "/tmp/uvc_debug_%d.bin", dev->video_id);
+      FILE *fp = fopen(filename, "ab");
+      if (fp) {
+        fwrite(buffer->buffer, 1, buffer->size, fp);
+        fclose(fp);
+      }
     }
 
     if (_uvc_get_user_run_state(v) && _uvc_video_get_uvc_process(v)) {
