@@ -52,7 +52,6 @@ include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
 include_directories(param)
-include_directories(rockiva)
 include_directories(eptz)
 include_directories(face)
 
