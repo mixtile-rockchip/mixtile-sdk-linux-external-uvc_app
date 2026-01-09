@@ -45,7 +45,7 @@
 #include "rockiva_detector.h"
 #endif
 
-#if defined(RK_UVC_ENABLE_FACE_NN)
+#if defined(UVC_ENABLE_FACE_NN)
 #include "face_nn_detector.h"
 #endif
 
@@ -93,7 +93,7 @@ int NNProcess::startProcess() {
     }
 #endif
 
-#if defined(RK_UVC_ENABLE_FACE_NN)
+#if defined(UVC_ENABLE_FACE_NN)
     if (m_uvcCfg->nn_cfg.enable_face_nn) {
         if (m_detector) {
              LOG_WARN("Detector exists, re-creating for FaceNN\n");

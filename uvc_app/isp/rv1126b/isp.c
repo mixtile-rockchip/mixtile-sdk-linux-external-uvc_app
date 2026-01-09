@@ -1692,7 +1692,7 @@ int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info)
 		LOG_ERROR("face_info->count %d exceeds max %d\n", face_info->count, RK_AIQ_FACEINFO_MAX_NUM);
 		face_info->count = RK_AIQ_FACEINFO_MAX_NUM;
 	}
-#ifdef RK_UVC_ENABLE_ASD
+#ifdef UVC_ENABLE_ASD
 	ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], face_info);
 #endif
 	return ret;

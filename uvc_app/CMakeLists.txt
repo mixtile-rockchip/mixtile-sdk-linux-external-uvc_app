@@ -43,6 +43,11 @@ if (RK_UVC_ENABLE_NN)
     message(STATUS "uvc enable nn")
 endif()
 
+if (RK_UVC_ENABLE_ASD)
+    add_definitions(-DUVC_ENABLE_ASD)
+    message(STATUS "uvc enable asd")
+endif()
+
 include_directories(uvc)
 include_directories(uvc/cJSON)
 include_directories(isp)
