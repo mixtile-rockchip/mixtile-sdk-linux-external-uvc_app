@@ -83,7 +83,8 @@ int NNProcess::startProcess() {
         
         m_detector = RockivaDetector::create(
             m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
-            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height);
+            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height,
+            &m_uvcCfg->nn_cfg);
             
         if (!m_detector) {
             LOG_ERROR("Failed to create RockivaDetector\n");
@@ -100,8 +101,7 @@ int NNProcess::startProcess() {
              delete m_detector;
              m_detector = nullptr;
         }
-        m_detector = FaceNNDetector::create(m_uvcCfg->nn_cfg.face_model_name,
-                                            m_uvcCfg->nn_cfg.face_threshold);
+        m_detector = FaceNNDetector::create(&m_uvcCfg->nn_cfg);
         if (!m_detector) {
             LOG_ERROR("Failed to create FaceNNDetector\n");
             return -1;

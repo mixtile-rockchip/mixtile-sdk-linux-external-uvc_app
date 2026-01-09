@@ -11,7 +11,7 @@
 
 class RockivaDetector : public IFaceDetector {
 public:
-  static RockivaDetector *create(int width, int height);
+  static RockivaDetector *create(int width, int height, MpiNnCfg *cfg);
 
   void destroy() override;
 

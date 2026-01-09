@@ -11,7 +11,7 @@
 
 class FaceNNDetector : public IFaceDetector {
 public:
-  static FaceNNDetector *create(const char *model_name, float threshold);
+  static FaceNNDetector *create(MpiNnCfg *cfg);
 
   void destroy() override;
 

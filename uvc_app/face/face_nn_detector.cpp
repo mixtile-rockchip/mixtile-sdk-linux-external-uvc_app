@@ -13,23 +13,22 @@
 
 FaceNNDetector::FaceNNDetector() : mContext(nullptr) {}
 
-FaceNNDetector *FaceNNDetector::create(const char *model_name,
-                                       float threshold) {
+FaceNNDetector *FaceNNDetector::create(MpiNnCfg *cfg) {
   FaceNNDetector *detector = new (std::nothrow) FaceNNDetector();
   if (!detector) {
     LOG_ERROR("Failed to allocate FaceNNDetector\n");
     return nullptr;
   }
-  if (model_name == nullptr) {
+  if (cfg->face_nn_model_name == nullptr) {
     LOG_ERROR("model_name is nullptr, please check the model name.\n");
     return nullptr;
   }
-  if (threshold <= 0.0f || threshold >= 1.0f) {
-    LOG_ERROR("threshold is out of range, threshold: %f.\n", threshold);
+  if (cfg->face_nn_threshold <= 0.0f || cfg->face_nn_threshold >= 1.0f) {
+    LOG_ERROR("threshold is out of range, threshold: %f.\n", cfg->face_nn_threshold);
     return nullptr;
   }
 
-  detector->mContext = face_net_init(model_name, threshold);
+  detector->mContext = face_net_init(cfg->face_nn_model_name, cfg->face_nn_threshold);
   if (!detector->mContext) {
     LOG_ERROR("face nn init failed\n");
     delete detector;
@@ -96,6 +95,8 @@ int FaceNNDetector::writeNV12FrameByFd(uint16_t width, uint16_t height,
 
     mFaceInfo.count++;
   }
+
+  releaseFrameById(frame_id);
 
   return ret;
 }

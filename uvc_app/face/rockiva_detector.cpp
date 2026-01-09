@@ -12,7 +12,7 @@
 #endif
 #define LOG_TAG "rockiva_detector.cpp"
 
-RockivaDetector *RockivaDetector::create(int width, int height) {
+RockivaDetector *RockivaDetector::create(int width, int height, MpiNnCfg *cfg) {
   RockivaDetector *detector = new (std::nothrow) RockivaDetector();
   if (!detector) {
     LOG_ERROR("Failed to allocate RockivaDetector\n");
@@ -26,12 +26,10 @@ RockivaDetector *RockivaDetector::create(int width, int height) {
   memset(&initParams, 0, sizeof(initParams));
   memset(&globalParams, 0, sizeof(globalParams));
 
-  snprintf(globalParams.modelPath, ROCKIVA_PATH_LENGTH, "/oem/usr/lib");
   globalParams.coreMask = 0x04;
-  globalParams.newModelInstance = 1;
+  globalParams.newModelInstance = 1; //force multi-instance
   globalParams.logLevel = ROCKIVA_LOG_ERROR;
-  globalParams.detModel =
-      (RockIvaDetModel)(globalParams.detModel | ROCKIVA_DET_MODEL_CLS8);
+  globalParams.detModelName = cfg->rockiva_model_name;
 
   globalParams.imageInfo.width = width;
   globalParams.imageInfo.height = height;
@@ -48,7 +46,8 @@ RockivaDetector *RockivaDetector::create(int width, int height) {
 
   initParams.detObjectType |=
       ROCKIVA_OBJECT_TYPE_BITMASK(ROCKIVA_OBJECT_TYPE_FACE);
-  initParams.scores[0] = 30;
+  initParams.scores[0] = cfg->rockiva_threshold * 100;
+  LOG_INFO("iva score %f\n", cfg->rockiva_threshold * 100);
 
   ret = ROCKIVA_DETECT_Init(detector->mHandle, &initParams,
                             RockivaDetector::staticCallback);
