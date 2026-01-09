@@ -33,7 +33,7 @@ ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b rv1126b),)
 ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
 	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
 else ifneq (, $(filter UVC_TINY_RV1126B_4K, $(RK_APP_TYPE)))
-	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON -DCOMPILE_UVC_TINY_RV1126B_4K=ON
+	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON -DCOMPILE_FOR_UVC_TINY_RV1126B_4K=ON
 else
 $(info ### disable make uvc demo)
 endif
