@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 2.8.0 FATAL_ERROR)
+option(COMPILE_FOR_UVC_TINY_RV1126B_4K "compile for uvc tiny rv1126b 4k" OFF)
 set(CMAKE_CXX_STANDARD 11)
 add_definitions(-DDBUG)
 add_definitions(-g)
@@ -11,6 +12,13 @@ add_definitions(
 		-Wno-unused-parameter -D_GNU_SOURCE
 		)
 
+if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
+    set(RK_UVC_ENABLE_ASD OFF)
+    set(RK_UVC_ENABLE_EPTZ ON)
+    set(RK_UVC_ENABLE_IVA ON)
+    set(RK_UVC_ENABLE_NN ON)
+    set(RK_UVC_ENABLE_FACE_NN OFF)
+endif()
 if (RK_UVC_ENABLE_FASTBOOT)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-multiple-definition")
 endif()
@@ -224,12 +232,19 @@ endif()
 install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
 install(TARGETS rk_mpi_uvc DESTINATION bin)
-install(FILES uvc_mpi_cfg.conf DESTINATION share)
-install(FILES rkuvc.ini DESTINATION share)
-install(FILES usb_config.sh DESTINATION bin
+install(FILES configs/uvc_mpi_cfg.conf DESTINATION share)
+install(FILES configs/rkuvc.ini DESTINATION share)
+install(FILES configs/usb_config.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
         WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
+    install(FILES configs/uvc_mpi_cfg_rv1126b_4k.conf DESTINATION share RENAME uvc_mpi_cfg.conf)
+    install(FILES configs/usb_config_rv1126b_4k.sh DESTINATION bin RENAME usb_config.sh
+            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+            GROUP_READ GROUP_WRITE GROUP_EXECUTE
+            WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+endif()
 install(FILES RkLunch.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
