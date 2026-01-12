@@ -662,6 +662,12 @@ static int configfs_parse_uvc(const char *fpath,
                                    &fc->streaming.ep.bMaxBurst);
   ret = ret ?: attribute_read_uint(fpath, "streaming_maxpacket",
                                    &fc->streaming.ep.wMaxPacketSize);
+  ret = ret ?: attribute_read_uint(fpath, "streaming_bulk",
+                                    &fc->streaming.ep.bBulk);
+
+  if (attribute_read_uint(fpath, "streaming_bulk_hs_maxpayload",
+                        &fc->streaming.ep.streaming_bulk_hs_maxpayload) != 0)
+    fc->streaming.ep.streaming_bulk_hs_maxpayload = UVC_BULK_HS_MAXPAYLOAD_DEFAULT;
 
   return ret;
 }
@@ -709,4 +715,32 @@ done:
   free(fpath);
 
   return fc;
+}
+
+enum usb_device_speed get_usb_speed_from_sysfs(const char *udc)
+{
+    char path[256];
+    char buf[32] = {0};
+    FILE *fp;
+
+    if (!udc || udc[0] == '\0')
+        return USB_SPEED_UNKNOWN;
+
+    snprintf(path, sizeof(path), "/sys/class/udc/%s/current_speed", udc);
+    fp = fopen(path, "r");
+    if (!fp)
+        return USB_SPEED_UNKNOWN;
+    fgets(buf, sizeof(buf), fp);
+    fclose(fp);
+
+    if (strstr(buf, "super-speed-plus"))
+        return USB_SPEED_SUPER_PLUS;
+    if (strstr(buf, "super"))
+        return USB_SPEED_SUPER;
+    if (strstr(buf, "high"))
+        return USB_SPEED_HIGH;
+    if (strstr(buf, "full"))
+        return USB_SPEED_FULL;
+
+    return USB_SPEED_UNKNOWN;
 }
