@@ -13,12 +13,23 @@ add_definitions(
 		)
 
 if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
+    message(STATUS "Build Mode: RV1126B 4K")
     set(RK_UVC_ENABLE_ASD OFF)
     set(RK_UVC_ENABLE_EPTZ ON)
     set(RK_UVC_ENABLE_IVA ON)
     set(RK_UVC_ENABLE_NN ON)
     set(RK_UVC_ENABLE_FACE_NN OFF)
+    set(UVC_INI_SRC configs/rkuvc.ini)
+    set(UVC_CFG_SRC configs/uvc_mpi_cfg_rv1126b_4k.conf)
+    set(USB_CFG_SRC configs/usb_config_rv1126b_4k.sh)
+
+else()
+    message(STATUS "Build Mode: Default")
+    set(UVC_INI_SRC configs/rkuvc.ini)
+    set(UVC_CFG_SRC configs/uvc_mpi_cfg.conf)
+    set(USB_CFG_SRC configs/usb_config.sh)
 endif()
+
 if (RK_UVC_ENABLE_FASTBOOT)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--allow-multiple-definition")
 endif()
@@ -233,23 +244,18 @@ if (RK_UAC_OPEN_VQE)
     endif()
 endif()
 
+set(UVC_CFG_DST uvc_mpi_cfg.conf)
+set(UVC_INI_DST rkuvc.ini)
+set(USB_CFG_DST usb_config.sh)
 install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
 install(TARGETS rk_mpi_uvc DESTINATION bin)
-if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
-    install(FILES configs/uvc_mpi_cfg_rv1126b_4k.conf DESTINATION share RENAME uvc_mpi_cfg.conf)
-    install(FILES configs/usb_config_rv1126b_4k.sh DESTINATION bin RENAME usb_config.sh
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-            GROUP_READ GROUP_WRITE GROUP_EXECUTE
-            WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-else()
-    install(FILES configs/uvc_mpi_cfg.conf DESTINATION share)
-    install(FILES configs/usb_config.sh DESTINATION bin
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-            GROUP_READ GROUP_WRITE GROUP_EXECUTE
-            WORLD_READ WORLD_WRITE WORLD_EXECUTE)
-endif()
-install(FILES configs/rkuvc.ini DESTINATION share)
+install(FILES ${UVC_INI_SRC} DESTINATION share RENAME ${UVC_INI_DST})
+install(FILES ${UVC_CFG_SRC} DESTINATION share RENAME ${UVC_CFG_DST})
+install(FILES ${USB_CFG_SRC} DESTINATION bin RENAME ${USB_CFG_DST}
+        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+        GROUP_READ GROUP_WRITE GROUP_EXECUTE
+        WORLD_READ WORLD_WRITE WORLD_EXECUTE)
 install(FILES RkLunch.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
