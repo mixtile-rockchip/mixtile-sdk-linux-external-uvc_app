@@ -236,19 +236,20 @@ endif()
 install(DIRECTORY ./uvc DESTINATION include
         FILES_MATCHING PATTERN "*.h")
 install(TARGETS rk_mpi_uvc DESTINATION bin)
-install(FILES configs/uvc_mpi_cfg.conf DESTINATION share)
-install(FILES configs/rkuvc.ini DESTINATION share)
-install(FILES configs/usb_config.sh DESTINATION bin
-        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-        GROUP_READ GROUP_WRITE GROUP_EXECUTE
-        WORLD_READ WORLD_WRITE WORLD_EXECUTE)
 if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
     install(FILES configs/uvc_mpi_cfg_rv1126b_4k.conf DESTINATION share RENAME uvc_mpi_cfg.conf)
     install(FILES configs/usb_config_rv1126b_4k.sh DESTINATION bin RENAME usb_config.sh
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
             GROUP_READ GROUP_WRITE GROUP_EXECUTE
             WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+else()
+    install(FILES configs/uvc_mpi_cfg.conf DESTINATION share)
+    install(FILES configs/usb_config.sh DESTINATION bin
+            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+            GROUP_READ GROUP_WRITE GROUP_EXECUTE
+            WORLD_READ WORLD_WRITE WORLD_EXECUTE)
 endif()
+install(FILES configs/rkuvc.ini DESTINATION share)
 install(FILES RkLunch.sh DESTINATION bin
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_WRITE GROUP_EXECUTE
