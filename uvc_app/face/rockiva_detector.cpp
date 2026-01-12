@@ -29,7 +29,13 @@ RockivaDetector *RockivaDetector::create(int width, int height, MpiNnCfg *cfg) {
   globalParams.coreMask = 0x04;
   globalParams.newModelInstance = 1; //force multi-instance
   globalParams.logLevel = ROCKIVA_LOG_ERROR;
-  globalParams.detModelName = cfg->rockiva_model_name;
+  if (cfg->rockiva_model_name[0] == '\0') {
+    snprintf(globalParams.modelPath, ROCKIVA_PATH_LENGTH, "/oem/usr/lib");
+    LOG_INFO("Using default model path: %s\n", globalParams.modelPath);
+  }else{
+    globalParams.detModelName = cfg->rockiva_model_name;
+    LOG_INFO("Using model name: %s\n", globalParams.detModelName);
+  }
 
   globalParams.imageInfo.width = width;
   globalParams.imageInfo.height = height;
