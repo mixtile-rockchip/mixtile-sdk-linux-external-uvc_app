@@ -14,7 +14,7 @@ add_definitions(
 
 if (COMPILE_FOR_UVC_TINY_RV1126B_4K)
     message(STATUS "Build Mode: RV1126B 4K")
-    set(RK_UVC_ENABLE_ASD OFF)
+    set(RK_UVC_ENABLE_ASD ON)
     set(RK_UVC_ENABLE_EPTZ ON)
     set(RK_UVC_ENABLE_IVA ON)
     set(RK_UVC_ENABLE_NN ON)
