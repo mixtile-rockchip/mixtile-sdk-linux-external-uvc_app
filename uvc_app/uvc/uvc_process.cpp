@@ -1281,13 +1281,11 @@ static UVC_RET_TYPE do_process(UVCProcessCtx *ctx) {
 
 #ifdef UVC_ENABLE_EPTZ
   if (ctx->mUvcCfg.eptz_cfg.enable) {
-    IFaceDetector *detector =
-        ctx->nnCtx ? ctx->nnCtx->getFaceDetector() : nullptr;
-    if (detector) {
-      FaceInfo faceInfo;
-      detector->getFaceInfo(&faceInfo);
-      eptz_process(&ctx->eptzCtx, &faceInfo);
+    FaceInfo faceInfo;
+    if (ctx->nnCtx != nullptr) {
+      faceInfo = ctx->nnCtx->getFaceInfo();
     }
+    eptz_process(&ctx->eptzCtx, &faceInfo);
   }
 #endif
 

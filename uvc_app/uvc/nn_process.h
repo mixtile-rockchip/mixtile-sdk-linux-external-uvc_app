@@ -62,7 +62,7 @@ public:
 
     int doProcess();
 
-    IFaceDetector *getFaceDetector() { return m_detector; }
+    FaceInfo getFaceInfo();
 
   private:
     int configVi();

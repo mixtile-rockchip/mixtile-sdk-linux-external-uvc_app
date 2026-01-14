@@ -272,6 +272,14 @@ void NNProcess::updateAiqAndOsd() {
     }
 }
 
+FaceInfo NNProcess::getFaceInfo() {
+    FaceInfo faceInfo;
+    if (m_detector) {
+        m_detector->getFaceInfo(&faceInfo);
+    }
+    return faceInfo;
+}
+
 int NNProcess::doProcess() {
     return 0;
 }
