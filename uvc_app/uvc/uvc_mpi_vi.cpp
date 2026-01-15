@@ -155,6 +155,8 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
                                           : -1;
   viCtx.stChnAttr.stSize.u32Width = uvcCfg->vi_cfg[chnType].assign_width;
   viCtx.stChnAttr.stSize.u32Height = uvcCfg->vi_cfg[chnType].assign_height;
+  viCtx.stChnAttr.stIspOpt.stMaxSize.u32Width = uvcCfg->vi_cfg[chnType].max_width;
+  viCtx.stChnAttr.stIspOpt.stMaxSize.u32Height = uvcCfg->vi_cfg[chnType].max_height;
   LOG_INFO("chnType:%d uvc out:%dx%d, vi resolution:%dx%d name:%s\n", chnType,
            uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height,
            viCtx.stChnAttr.stSize.u32Width, viCtx.stChnAttr.stSize.u32Height,
