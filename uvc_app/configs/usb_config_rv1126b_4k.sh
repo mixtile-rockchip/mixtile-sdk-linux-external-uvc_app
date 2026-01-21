@@ -141,7 +141,7 @@ uvc_device_config()
    fi
    echo 2 > ${USB_FUNCTIONS_DIR}/$UVC_GS/uvc_num_request
    #echo 1 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_bulk
-   echo 5 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_maxburst
+   echo 7 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_maxburst
 
    mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h
    ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/fs/h
