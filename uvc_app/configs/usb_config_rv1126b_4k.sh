@@ -141,7 +141,7 @@ uvc_device_config()
    fi
    echo 2 > ${USB_FUNCTIONS_DIR}/$UVC_GS/uvc_num_request
    #echo 1 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_bulk
-   echo 7 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_maxburst
+   echo 12 > /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming_maxburst
 
    mkdir ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h
    ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/control/header/h ${USB_FUNCTIONS_DIR}/$UVC_GS/control/class/fs/h
@@ -151,6 +151,7 @@ uvc_device_config()
 
    ##NV12 support config
    mkdir /sys/kernel/config/usb_gadget/rockchip/functions/$UVC_GS/streaming/uncompressed/u_nv12
+   configure_uvc_resolution_nv12 640 360
    configure_uvc_resolution_nv12 1280 720
    configure_uvc_resolution_nv12 1920 1080
    ln -s ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/uncompressed/u_nv12 ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/header/h/u
