@@ -124,7 +124,7 @@ static VENC_CHN_ATTR_S get_venc_chn_attr(UVC_MPI_CFG uvcCfg) {
   vencAttr.stVencAttr.u32VirWidth = uvcCfg.uvc_cfg.width;
   vencAttr.stVencAttr.u32VirHeight = uvcCfg.uvc_cfg.height;
   vencAttr.stVencAttr.u32BufSize =
-      uvcCfg.uvc_cfg.width * uvcCfg.uvc_cfg.height * 2;
+      uvcCfg.uvc_cfg.width * uvcCfg.uvc_cfg.height / 2;
 
   return vencAttr;
 }
@@ -463,6 +463,18 @@ static RK_S32 config_venc_h264(UVC_MPI_CFG *uvcCfg) {
     uvcCfg->venc_cfg.h264_cfg.change &= (~MPI_VENC_H264_CFG_CHANGE_QP);
   }
 
+  if (uvcCfg->venc_cfg.h264_cfg.buf_share_enable) {
+    UVC_VENC_CHN_CTX_S vencChnCtx = uvc_get_venc_chn_ctx(*uvcCfg);
+    VENC_CHN_REF_BUF_SHARE_S stVencChnRefBufShare;
+    memset(&stVencChnRefBufShare, 0, sizeof(VENC_CHN_REF_BUF_SHARE_S));
+    stVencChnRefBufShare.bEnable = RK_TRUE;
+    s32Ret = RK_MPI_VENC_SetChnRefBufShareAttr(vencChnCtx.channelId, &stVencChnRefBufShare);
+    if (s32Ret != RK_SUCCESS) {
+      LOG_ERROR("RK_MPI_VENC_SetChnRefBufShareAttr failed,ret=%#x\n", s32Ret);
+    }
+    uvcCfg->venc_cfg.h264_cfg.change &= (~MPI_VENC_H264_CFG_CHANGE_BUF_SHARE_ENABLE);
+  }
+
 __FAILED:
   return s32Ret;
 }
@@ -477,6 +489,18 @@ static RK_S32 config_venc_h265(UVC_MPI_CFG *uvcCfg) {
       goto __FAILED;
     }
     uvcCfg->venc_cfg.h265_cfg.change &= (~MPI_VENC_H265_CFG_CHANGE_QP);
+  }
+
+  if (uvcCfg->venc_cfg.h265_cfg.buf_share_enable) {
+    UVC_VENC_CHN_CTX_S vencChnCtx = uvc_get_venc_chn_ctx(*uvcCfg);
+    VENC_CHN_REF_BUF_SHARE_S stVencChnRefBufShare;
+    memset(&stVencChnRefBufShare, 0, sizeof(VENC_CHN_REF_BUF_SHARE_S));
+    stVencChnRefBufShare.bEnable = RK_TRUE;
+    s32Ret = RK_MPI_VENC_SetChnRefBufShareAttr(vencChnCtx.channelId, &stVencChnRefBufShare);
+    if (s32Ret != RK_SUCCESS) {
+      LOG_ERROR("RK_MPI_VENC_SetChnRefBufShareAttr failed,ret=%#x\n", s32Ret);
+    }
+    uvcCfg->venc_cfg.h265_cfg.change &= (~MPI_VENC_H265_CFG_CHANGE_BUF_SHARE_ENABLE);
   }
 
 __FAILED:

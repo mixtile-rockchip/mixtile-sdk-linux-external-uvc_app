@@ -77,7 +77,7 @@ configure_uvc_resolution_mjpeg()
     echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*20)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
-    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H/2)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
     echo -e "333333\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
     echo -ne \\x4d\\x4a\\x50\\x47\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/mjpeg/m/guidFormat
 }
@@ -92,6 +92,8 @@ configure_uvc_resolution_h264()
     echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+    # APP buffer size for UVC; H264 frame needs less than 2*W*H, use W*H/2 (or /4 etc.).
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H/4)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
     echo -e "333333\n400000\n500000\n666666\n1000000\n2000000" > ${UVC_DISPLAY_DIR}/dwFrameInterval
     echo -ne \\x48\\x32\\x36\\x34\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f1/guidFormat
 }
@@ -106,6 +108,7 @@ configure_uvc_resolution_h265()
     echo 333333 > ${UVC_DISPLAY_DIR}/dwDefaultFrameInterval
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMinBitRate
     echo $((UVC_DISPLAY_W*UVC_DISPLAY_H*10)) > ${UVC_DISPLAY_DIR}/dwMaxBitRate
+    echo $((UVC_DISPLAY_W*UVC_DISPLAY_H/4)) > ${UVC_DISPLAY_DIR}/dwMaxVideoFrameBufferSize
     echo -e "333333\n400000\n500000\n666666" > ${UVC_DISPLAY_DIR}/dwFrameInterval
     echo -ne \\x48\\x32\\x36\\x35\\x00\\x00\\x10\\x00\\x80\\x00\\x00\\xaa\\x00\\x38\\x9b\\x71 > ${USB_FUNCTIONS_DIR}/$UVC_GS/streaming/framebased/f2/guidFormat
 }

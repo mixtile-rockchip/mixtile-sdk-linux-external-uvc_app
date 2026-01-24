@@ -137,6 +137,7 @@ typedef enum _MpiVencH264CfgChange {
   MPI_VENC_H264_CFG_CHANGE_PROFILE = UVC_MPI_CFG_CHANGE_BIT(9),
   MPI_VENC_H264_CFG_CHANGE_FBC = UVC_MPI_CFG_CHANGE_BIT(10),
   MPI_VENC_H264_CFG_CHANGE_QP = UVC_MPI_CFG_CHANGE_BIT(11),
+  MPI_VENC_H264_CFG_CHANGE_BUF_SHARE_ENABLE = UVC_MPI_CFG_CHANGE_BIT(12),
   MPI_VENC_H264_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVencH264CfgChange;
 
@@ -153,6 +154,7 @@ typedef enum _MpiVencH265CfgChange {
   MPI_VENC_H265_CFG_CHANGE_PROFILE = UVC_MPI_CFG_CHANGE_BIT(9),
   MPI_VENC_H265_CFG_CHANGE_FBC = UVC_MPI_CFG_CHANGE_BIT(10),
   MPI_VENC_H265_CFG_CHANGE_QP = UVC_MPI_CFG_CHANGE_BIT(11),
+  MPI_VENC_H265_CFG_CHANGE_BUF_SHARE_ENABLE = UVC_MPI_CFG_CHANGE_BIT(12),
   MPI_VENC_H265_CFG_CHANGE_ALL = (0xffffffff),
 } MpiVencH265CfgChange;
 
@@ -246,6 +248,7 @@ typedef struct {
   VENC_RC_MODE_E rc_mode;
   VENC_RC_PARAM_S qp;
   VENC_GOP_ATTR_S gop_mode;
+  RK_U32 buf_share_enable; /* VENC ref buf share */
 } MpiVencH264Cfg;
 
 typedef struct {
@@ -262,6 +265,7 @@ typedef struct {
   VENC_RC_MODE_E rc_mode;
   VENC_RC_PARAM_S qp;
   VENC_GOP_ATTR_S gop_mode;
+  RK_U32 buf_share_enable; /* VENC ref buf share */
 } MpiVencH265Cfg;
 
 #if 0

@@ -745,6 +745,18 @@ static int uvc_video_set_format(struct uvc_device *dev) {
   fmt.fmt.pix.height = dev->height;
   fmt.fmt.pix.pixelformat = dev->fcc;
   fmt.fmt.pix.field = V4L2_FIELD_NONE;
+  /* Note: sizeimage will be recalculated by kernel driver based on node configuration
+   * Device node: /dev/videoX (UVC gadget device)
+   * Configfs node path examples:
+   *   - mjpeg: .../streaming/mjpeg/m/WxHp/dwMaxVideoFrameBufferSize
+   *   - H264:  .../streaming/framebased/f1/WxHp/dwMaxVideoFrameBufferSize
+   *   - H265:  .../streaming/framebased/f2/WxHp/dwMaxVideoFrameBufferSize
+   *   - uncompressed: .../streaming/uncompressed/u_xxx/WxHp/dwMaxVideoFrameBufferSize
+   *   (W and H are actual resolution values, e.g., 1920x1080p)
+   * Kernel code: sysdrv/source/kernel/drivers/usb/gadget/function/uvc_v4l2.c
+   *              uvc_v4l2_set_format() -> uvc_v4l2_try_format() -> uvc_get_frame_size()
+   *              The kernel uses dw_max_video_frame_buffer_size from UVC frame descriptor
+   *              or calculates based on bBitsPerPixel, width, and height */
   if (dev->fcc == V4L2_PIX_FMT_MJPEG)
     fmt.fmt.pix.sizeimage = dev->width * dev->height;
   if ((dev->fcc == V4L2_PIX_FMT_H264)

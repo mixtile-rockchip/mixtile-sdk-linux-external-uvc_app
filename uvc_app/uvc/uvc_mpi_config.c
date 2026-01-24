@@ -888,6 +888,12 @@ static int parse_check_uvc_mpi_venc_h264_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
           cfg->buf_cnt = child_item->valueint;
           cfg->change |= MPI_VENC_H264_CFG_CHANGE_BUF_CNT;
         }
+        child_item = cJSON_GetObjectItem(child_param, "buf_share_enable");
+        if (child_item) {
+          cfg->buf_share_enable =
+              child_item->valuestring && strstr(child_item->valuestring, "on") ? 1 : 0;
+          cfg->change |= MPI_VENC_H264_CFG_CHANGE_BUF_SHARE_ENABLE;
+        }
         child_item = cJSON_GetObjectItem(child_param, "fbc");
         if (child_item) {
           cfg->fbc = strstr(child_item->valuestring, "on") ? COMPRESS_AFBC_16x16
@@ -1077,6 +1083,12 @@ static int parse_check_uvc_mpi_venc_h265_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg,
         if (child_item) {
           cfg->buf_cnt = child_item->valueint;
           cfg->change |= MPI_VENC_H265_CFG_CHANGE_BUF_CNT;
+        }
+        child_item = cJSON_GetObjectItem(child_param, "buf_share_enable");
+        if (child_item) {
+          cfg->buf_share_enable =
+              child_item->valuestring && strstr(child_item->valuestring, "on") ? 1 : 0;
+          cfg->change |= MPI_VENC_H265_CFG_CHANGE_BUF_SHARE_ENABLE;
         }
         child_item = cJSON_GetObjectItem(child_param, "fbc");
         if (child_item) {
