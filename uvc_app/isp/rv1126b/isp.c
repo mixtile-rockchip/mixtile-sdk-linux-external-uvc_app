@@ -1680,20 +1680,30 @@ int rk_isp_group_deinit(int cam_group_id) {
 
 void *rk_isp_get_ctx(int cam_id) { return g_aiq_ctx[cam_id]; }
 
-int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info)
-{
-	RK_ISP_CHECK_CAMERA_ID(cam_id);
-	int ret;
-	if (!face_info) {
-		LOG_ERROR("Invalid face_info\n");
-		return -1;
-	}
-	if (face_info->count > RK_AIQ_FACEINFO_MAX_NUM) {
-		LOG_ERROR("face_info->count %d exceeds max %d\n", face_info->count, RK_AIQ_FACEINFO_MAX_NUM);
-		face_info->count = RK_AIQ_FACEINFO_MAX_NUM;
-	}
+int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info) {
+  RK_ISP_CHECK_CAMERA_ID(cam_id);
+  int ret = 0;
+  if (!face_info) {
+    LOG_ERROR("Invalid face_info\n");
+    return -1;
+  }
 #ifdef UVC_ENABLE_ASD
-	ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], face_info);
+  {
+    rk_aiq_face_info_t rk_info = {0};
+    int n = face_info->count;
+    if (n > RK_AIQ_FACEINFO_MAX_NUM)
+      n = RK_AIQ_FACEINFO_MAX_NUM;
+    rk_info.count = n;
+    for (int i = 0; i < n; i++) {
+      rk_info.roi[i].id = face_info->boxes[i].id;
+      rk_info.roi[i].confidence = face_info->boxes[i].score;
+      rk_info.roi[i].left = face_info->boxes[i].x;
+      rk_info.roi[i].top = face_info->boxes[i].y;
+      rk_info.roi[i].width = face_info->boxes[i].w;
+      rk_info.roi[i].height = face_info->boxes[i].h;
+    }
+    ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], &rk_info);
+  }
 #endif
-	return ret;
+  return ret;
 }

@@ -33,13 +33,13 @@
 #ifndef __CARERA_CONTROL_H__
 #define __CARERA_CONTROL_H__
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include "isp.h"
 #include "param.h"
 #include <unistd.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 void camera_control_init();
 void camera_control_deinit();
@@ -50,7 +50,7 @@ void camera_control_set_zoom(int val);
 void camera_control_set_pan(int val);
 void camera_control_set_tilt(int val);
 void camera_control_set_roll(int val);
-void camera_control_set_asd_win(int cam_id, rk_aiq_face_info_t *face_info);
+void camera_control_set_asd_win(int cam_id, FaceInfo *face_info);
 #ifdef __cplusplus
 }
 #endif

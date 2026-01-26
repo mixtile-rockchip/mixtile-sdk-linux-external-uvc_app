@@ -34,6 +34,7 @@
 #include "isp.h"
 #include "param.h"
 #include "uvc_log.h"
+#include "face_detector.h"
 
 extern char *rkuvc_iq_file_path_;
 
@@ -94,6 +95,6 @@ void camera_control_set_tilt(int val) { LOG_INFO("set_tilt:%d\n", val); }
 
 void camera_control_set_roll(int val) { LOG_INFO("set_roll:%d\n", val); }
 
-void camera_control_set_asd_win(int cam_id, rk_aiq_face_info_t *face_info) {
+void camera_control_set_asd_win(int cam_id, FaceInfo *face_info) {
   rk_isp_asd_set_face_win(cam_id, face_info);
 }

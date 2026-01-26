@@ -227,56 +227,28 @@ void NNProcess::handleFrame(const VIDEO_FRAME_INFO_S& videoFrame) {
 }
 
 void NNProcess::updateAiqAndOsd() {
-    if (!m_detector || !m_uvcCfg) return;
+  if (!m_detector || !m_uvcCfg)
+    return;
 
-    FaceInfo faceInfo;
-    m_detector->getFaceInfo(&faceInfo);
+  FaceInfo faceInfo = getFaceInfo();
 
-    rk_aiq_face_info_t rk_face_info = {0};
-    OSD_OBJ_INFO_S face_info_osd = {0};
+  if (faceInfo.count > 0) {
+    int dev_id = m_uvcCfg->vi_cfg->dev_id;
+    rk_isp_asd_set_face_win(dev_id, &faceInfo);
+    osd_draw_nn_osd(m_uvcCfg, &faceInfo);
+    m_is_face_detected = false;
 
-    if (faceInfo.count > 0) {
-        for (int i = 0; i < faceInfo.count; i++) {
-            const FaceBox &box = faceInfo.boxes[i];
-
-            rk_face_info.count++;
-            if (rk_face_info.count <= 8) {
-                rk_face_info.roi[rk_face_info.count - 1] = {
-                    .id = box.id,
-                    .left = box.x,
-                    .top = box.y,
-                    .width = box.w,
-                    .height = box.h
-                };
-            }
-
-            face_info_osd.count++;
-            if (face_info_osd.count <= OSD_MAX_OBJ_NUM) {
-                int idx = face_info_osd.count - 1;
-                face_info_osd.x[idx] = box.x;
-                face_info_osd.y[idx] = box.y;
-                face_info_osd.w[idx] = box.w;
-                face_info_osd.h[idx] = box.h;
-            }
-        }
-
-        int dev_id = m_uvcCfg->vi_cfg->dev_id;
-        rk_isp_asd_set_face_win(dev_id, &rk_face_info);
-        
-        osd_draw_nn_osd(m_uvcCfg, &face_info_osd);
-        m_is_face_detected = false;
-
-    } else if (!m_is_face_detected) {
-        osd_clean_nn_osd(m_uvcCfg);
-        m_is_face_detected = true;
-    }
+  } else if (!m_is_face_detected) {
+    osd_clean_nn_osd(m_uvcCfg);
+    m_is_face_detected = true;
+  }
 }
 
 FaceInfo NNProcess::getFaceInfo() {
-    FaceInfo faceInfo;
-    if (m_detector) {
-        m_detector->getFaceInfo(&faceInfo);
-    }
+  FaceInfo faceInfo{};
+  if (m_detector) {
+    m_detector->getFaceInfo(&faceInfo);
+  }
     return faceInfo;
 }
 

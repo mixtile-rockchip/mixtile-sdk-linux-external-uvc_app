@@ -345,7 +345,7 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   return s32Ret;
 }
 
-RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
   RGN_HANDLE RgnHandle = 1 + 2 * uvcCfg->vi_cfg->dev_id;
   RGN_CANVAS_INFO_S stCanvasInfo;
   RK_S32 ret = RK_SUCCESS;
@@ -383,11 +383,11 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, OSD_OBJ_INFO_S *objInfo) {
     crop_h = stCropInfo.stCropRect.u32Height;
   }
 
-  for (int i = 0; i < objInfo->count; i++) {
-    int x = video_width * objInfo->x[i] / 10000;
-    int y = video_height * objInfo->y[i] / 10000;
-    int w = video_width * objInfo->w[i] / 10000;
-    int h = video_height * objInfo->h[i] / 10000;
+  for (int i = 0; i < faceinfo->count; i++) {
+    int x = video_width * faceinfo->boxes[i].x / 10000;
+    int y = video_height * faceinfo->boxes[i].y / 10000;
+    int w = video_width * faceinfo->boxes[i].w / 10000;
+    int h = video_height * faceinfo->boxes[i].h / 10000;
 
     if (crop_w > 0 && crop_h > 0) {
       x = (x - crop_x) * video_width / crop_w;

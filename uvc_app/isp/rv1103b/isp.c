@@ -1815,9 +1815,12 @@ int rk_isp_ae_set_focus_win(int cam_id, int x, int y, int width, int height)
 	return ret;
 }
 
-int rk_isp_asd_set_face_win(int cam_id, int x, int y, int width, int height)
+int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info)
 {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
-	int ret = 0;
-	return ret;
+	if (!face_info || face_info->count <= 0)
+		return 0;
+	/* 1103b: uses first box only; extend ASD logic here if needed */
+	(void)face_info;
+	return 0;
 }

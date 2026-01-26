@@ -1,4 +1,10 @@
 #include <rkaiq/common/rk_aiq_types.h>
+#include "face_detector.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int rk_isp_init(int cam_id, char *iqfile_path);
 int rk_isp_deinit(int cam_id);
 int rk_isp_group_init(int cam_group_id, char *iqfile_path);
@@ -105,4 +111,8 @@ int rk_isp_af_zoom_out(int cam_id);
 int rk_isp_af_focus_in(int cam_id);
 int rk_isp_af_focus_out(int cam_id);
 int rk_isp_af_focus_once(int cam_id);
-int rk_isp_asd_set_face_win(int cam_id, rk_aiq_face_info_t *face_info);
+int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info);
+
+#ifdef __cplusplus
+}
+#endif
