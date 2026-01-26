@@ -58,6 +58,45 @@
 #include <chrono>
 
 #define NN_DYNAMIC_DEBUG_FPS "/tmp/nn_fps"
+// use the apis when need to create/destroy nn process in C style
+extern "C" {
+    NNProcess* createNNProcess(UVC_MPI_CFG *uvcCfg) {
+        LOG_INFO("enter");
+        if (!uvcCfg) {
+            return nullptr;
+        }
+
+        NNProcess *process = new (std::nothrow) NNProcess();
+        if (!process) {
+            LOG_ERROR("Failed to allocate NNProcess\n");
+            return nullptr;
+        }
+
+        if (process->createDetector(uvcCfg) != 0) {
+            LOG_ERROR("Failed to create NN Detector\n");
+            delete process;
+            return nullptr;
+        }
+
+        return process;
+    }
+    
+    int destroyNNProcess(NNProcess *process) {
+        if (!process) {
+            LOG_ERROR("Invalid NNProcess pointer\n");
+            return -1;
+        }
+
+        int ret = process->destroyDetector();
+        if (ret != 0) {
+          LOG_ERROR("Failed to destroy NN Detector\n");
+          return ret;
+        }
+        delete process;
+        process = nullptr;
+        return 0;
+    }
+}
 
 NNProcess::NNProcess() {
 }
@@ -71,50 +110,70 @@ int NNProcess::configProcess(UVC_MPI_CFG *uvcCfg) {
     return configVi();
 }
 
+int NNProcess::createDetector(UVC_MPI_CFG *uvcCfg) {
+  if (m_detector) {
+    LOG_WARN("NN Detector already created\n");
+    return 0;
+  }
+
+#if defined(UVC_ENABLE_IVA)
+  if (uvcCfg->nn_cfg.enable_rockiva) {
+    m_detector = RockivaDetector::create(
+        uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
+        uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height,
+        &uvcCfg->nn_cfg);
+  }
+#endif
+
+#if defined(UVC_ENABLE_FACE_NN)
+  if (uvcCfg->nn_cfg.enable_face_nn && m_detector == nullptr) {
+    m_detector = FaceNNDetector::create(&uvcCfg->nn_cfg);
+  }
+#endif
+
+  if (!m_detector) {
+    LOG_ERROR("create face detector failed\n");
+    return -1;
+  }
+  return 0;
+}
+
+int NNProcess::destroyDetector() {
+    if (m_running) {
+        LOG_WARN("Cannot destroy detector while NN process is running\n");
+        return -1;
+    }
+
+    if (m_detector) {
+        m_detector->destroy();
+        delete m_detector;
+        m_detector = nullptr;
+    }
+    return 0;
+}
+
 int NNProcess::startProcess() {
     if (m_running) {
         LOG_WARN("NN Process already running\n");
         return 0;
     }
-
-#if defined(UVC_ENABLE_IVA)
-    if (m_uvcCfg->nn_cfg.enable_rockiva) {
-        if (m_detector) { delete m_detector; m_detector = nullptr; }
-        
-        m_detector = RockivaDetector::create(
-            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_width,
-            m_uvcCfg->vi_cfg[MPI_VI_CHANNEL_TYPE_NN].assign_height,
-            &m_uvcCfg->nn_cfg);
-            
-        if (!m_detector) {
-            LOG_ERROR("Failed to create RockivaDetector\n");
-            return -1;
-        }
+    
+    if(m_uvcCfg == nullptr){
+        LOG_ERROR("UVC configuration is not set\n");
+        return 0;
     }
-#endif
 
-#if defined(UVC_ENABLE_FACE_NN)
-    if (m_uvcCfg->nn_cfg.enable_face_nn) {
-        if (m_detector) {
-             LOG_WARN("Detector exists, re-creating for FaceNN\n");
-             m_detector->destroy();
-             delete m_detector;
-             m_detector = nullptr;
-        }
-        m_detector = FaceNNDetector::create(&m_uvcCfg->nn_cfg);
-        if (!m_detector) {
-            LOG_ERROR("Failed to create FaceNNDetector\n");
-            return -1;
-        }
+    int ret = createDetector(m_uvcCfg);
+
+    if (ret != 0) {
+        LOG_ERROR("Failed to create NN Detector\n");
+        return -1;
     }
-#endif
 
     if (startVi() != 0) {
         LOG_ERROR("Failed to start VI\n");
         if (m_detector) {
-            m_detector->destroy();
-            delete m_detector;
-            m_detector = nullptr;
+            destroyDetector();
         }
         return -1;
     }
@@ -139,9 +198,7 @@ int NNProcess::stopProcess() {
 
     if (m_detector) {
         LOG_INFO("NN process destroying detector...\n");
-        m_detector->destroy();
-        delete m_detector;
-        m_detector = nullptr;
+        destroyDetector();
     }
 
     stopVi();

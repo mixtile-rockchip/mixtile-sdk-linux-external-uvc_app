@@ -39,10 +39,17 @@ extern "C" {
 #include "uvc_mpi_config.h"
 #include "rk_comm_video.h"
 #include "uvc_mpi_vi.h"
+typedef struct NNProcess NNProcess;
+
+NNProcess* createNNProcess(UVC_MPI_CFG *uvcCfg);
+int destroyNNProcess(NNProcess *process);
+
 #ifdef __cplusplus
 }
-
 #endif
+
+#ifdef __cplusplus
+
 #include <thread>
 #include <chrono>
 #include <atomic>
@@ -55,6 +62,10 @@ public:
     ~NNProcess();
 
     int configProcess(UVC_MPI_CFG *uvcCfg);
+    
+    int createDetector(UVC_MPI_CFG *uvcCfg);
+    
+    int destroyDetector();
 
     int startProcess();
 
@@ -88,5 +99,7 @@ private:
 
     IFaceDetector *m_detector = nullptr;
 };
+
+#endif // __cplusplus
 
 #endif // __NN_PROCESS_H__
