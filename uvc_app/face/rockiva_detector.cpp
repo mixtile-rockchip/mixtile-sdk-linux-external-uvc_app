@@ -11,8 +11,10 @@
 #undef LOG_TAG
 #endif
 #define LOG_TAG "rockiva_detector.cpp"
+static std::mutex mtx;
 
 RockivaDetector *RockivaDetector::create(int width, int height, MpiNnCfg *cfg) {
+  std::lock_guard<std::mutex> lock(mtx);
   RockivaDetector *detector = new (std::nothrow) RockivaDetector();
   if (!detector) {
     LOG_ERROR("Failed to allocate RockivaDetector\n");
