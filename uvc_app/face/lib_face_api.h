@@ -30,10 +30,11 @@ extern "C" {
 
 	//run
 	FaceResult result;
+	FaceTrackerResult track_result;
 	FaceImageFomat fmt = ISP_FACE_FORMAT_BGR888;
 
 	//"When input and output size & format match, the library avoids internal data resize."
-	face_net_run(ap_ctx, buff_fd, vir_addr, w, h, fmt, &result);
+	face_net_run(ap_ctx, buff_fd, vir_addr, w, h, fmt, &result, &track_result);
 
 
 	//test
@@ -43,7 +44,7 @@ extern "C" {
 	face_net_deinit(ap_ctx);
 */
 
-#define MAX_FACE (20)
+#define MAX_FACE (5)
 
 typedef enum {
 	ISP_FACE_FORMAT_RGB888 = 0,      /* RGB888 */
@@ -63,24 +64,38 @@ typedef struct {
 	int16_t y; /* 纵坐标，万分比表示，数值范围0~9999 */
 } FacePoint;
 
-struct FaceBox {
+/* 人脸角度 */
+typedef struct {
+	float yaw;   /* 左右摇头, +-90 */
+	float pitch; /* 上下点头, +-90 */
+	float roll;  /* 倾斜侧头, +-90 */
+} FacePose;
+
+typedef struct {
+	int       id;          /* 人脸ID, 仅tracker有效 */
 	int32_t   score;       /* 人脸检测分数 [1-100] */
 	FacePoint topLeft;     /* 左上角坐标 */
 	FacePoint bottomRight; /* 右下角坐标 */
 	FacePoint point[5];    /* 五个关键点坐标 */
-};
+	FacePose  pose;
+} FaceBox_t;
 
 typedef struct {
 	int face_num;
-	struct FaceBox rect[MAX_FACE];
+	FaceBox_t rect[MAX_FACE];
 } FaceResult;
+
+typedef FaceResult FaceTrackerResult;
 
 //main api, threshold: 0.70 - 0.99, 0.8 in default
 void *face_net_init(const char *model_name, float threshold);
 
 void face_net_get_input_size(void *ap_ctx, int *w, int *h);
 
-int face_net_run(void *ap_ctx, int bufferFd, void *virAddr, int w, int h, FaceImageFomat fmt, FaceResult *result);
+int face_net_run(void *ap_ctx,
+		int bufferFd, void *virAddr,
+		int w, int h, FaceImageFomat fmt,
+		FaceResult *result, FaceTrackerResult *trackResult);
 
 void face_net_deinit(void *ap_ctx);
 

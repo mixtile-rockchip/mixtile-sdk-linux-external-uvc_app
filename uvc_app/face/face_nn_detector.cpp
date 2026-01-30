@@ -65,15 +65,16 @@ int FaceNNDetector::writeRGB888FrameByFd(uint16_t width, uint16_t height,
 int FaceNNDetector::writeNV12FrameByFd(uint16_t width, uint16_t height,
                                        uint32_t frame_id, int32_t fd) {
   int ret;
-  int fmt = ISP_FACE_FORMAT_YUV420SP_NV12;
-  FaceResult result;
+  FaceImageFomat fmt = ISP_FACE_FORMAT_YUV420SP_NV12;
+  FaceResult resultOrg;
+  FaceTrackerResult result;
 
   if (!mContext) {
     LOG_ERROR("FaceNNDetector not initialized\n");
     return -1;
   }
 
-  ret = face_net_run(mContext, fd, nullptr, width, height, fmt, &result);
+  ret = face_net_run(mContext, fd, nullptr, width, height, fmt, &resultOrg, &result);
   if (ret != 0) {
     LOG_ERROR("face_net_run failed, ret: %d\n", ret);
     return -1;
@@ -92,6 +93,10 @@ int FaceNNDetector::writeNV12FrameByFd(uint16_t width, uint16_t height,
     box.h = result.rect[i].bottomRight.y - result.rect[i].topLeft.y;
     box.score = result.rect[i].score;
     box.id = i;
+
+    box.yaw   = (int)result.rect[i].pose.yaw;
+    box.pitch = (int)result.rect[i].pose.pitch;
+    box.roll  = (int)result.rect[i].pose.roll;
 
     mFaceInfo.count++;
   }

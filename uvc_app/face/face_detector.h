@@ -24,6 +24,9 @@ typedef struct {
   int32_t h;
   int32_t score;
   int32_t id;
+  int32_t yaw;
+  int32_t pitch;
+  int32_t roll;
 } FaceBox;
 
 typedef struct {

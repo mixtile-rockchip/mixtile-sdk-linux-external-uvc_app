@@ -271,6 +271,5 @@ endif()
 
 if (RK_UVC_ENABLE_FACE_NN)
     install(FILES ${UVC_LIBRARY_DIR}/libfaceDet.so DESTINATION "lib")
-    install(FILES ${UVC_LIBRARY_DIR}/model.int8.128x128.rv1126b.rknn DESTINATION "lib")
-    install(FILES ${UVC_LIBRARY_DIR}/model.int8.320x240.rv1126b.rknn DESTINATION "lib")
+    install(FILES ${UVC_LIBRARY_DIR}/rv1126b_face_detection_v1.data DESTINATION "lib")
 endif()
