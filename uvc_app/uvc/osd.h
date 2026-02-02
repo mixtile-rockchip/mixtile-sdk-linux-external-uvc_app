@@ -53,7 +53,9 @@ typedef struct __rkosd_obj_info {
 RK_S32 osd_start(UVC_MPI_CFG *uvcCfg);
 RK_S32 osd_stop(UVC_MPI_CFG *uvcCfg);
 RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *objInfo);
+RK_S32 osd_draw_nn_osd_asd(UVC_MPI_CFG *uvcCfg, FaceInfo *objInfo);
 RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg);
+RK_S32 osd_clean_nn_osd_asd(UVC_MPI_CFG *uvcCfg);
 
 #ifdef __cplusplus
 }

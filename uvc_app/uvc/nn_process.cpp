@@ -287,17 +287,24 @@ void NNProcess::updateAiqAndOsd() {
   if (!m_detector || !m_uvcCfg)
     return;
 
-  FaceInfo faceInfo = getFaceInfo();
+  int dev_id = m_uvcCfg->vi_cfg->dev_id;
+  FaceInfo faceInfo; 
 
+  rk_isp_asd_get_face_win(dev_id, &faceInfo);
+  if (faceInfo.count > 0)
+    osd_draw_nn_osd_asd(m_uvcCfg, &faceInfo);
+
+  faceInfo = getFaceInfo();
   if (faceInfo.count > 0) {
-    int dev_id = m_uvcCfg->vi_cfg->dev_id;
     rk_isp_asd_set_face_win(dev_id, &faceInfo);
     osd_draw_nn_osd(m_uvcCfg, &faceInfo);
-    m_is_face_detected = false;
-
-  } else if (!m_is_face_detected) {
-    osd_clean_nn_osd(m_uvcCfg);
     m_is_face_detected = true;
+  } else {
+    m_is_face_detected = false;
+  }
+  if (!m_is_face_detected) {
+    osd_clean_nn_osd(m_uvcCfg);
+    osd_clean_nn_osd_asd(m_uvcCfg);
   }
 }
 

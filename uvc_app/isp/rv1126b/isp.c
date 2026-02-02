@@ -1707,3 +1707,23 @@ int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info) {
 #endif
   return ret;
 }
+
+int rk_isp_asd_get_face_win(int cam_id, FaceInfo *face_info) {
+  RK_ISP_CHECK_CAMERA_ID(cam_id);
+  int ret = 0;
+
+  rk_aiq_face_roi_t selface;
+  ret = rk_aiq_user_api2_asd_getSelFaceInfo(g_aiq_ctx[cam_id],
+                                            &selface);
+  memset(face_info, 0, sizeof(FaceInfo));
+  if (ret == 0) {
+    face_info->boxes[0].id = selface.id;
+    face_info->boxes[0].score = selface.confidence;
+    face_info->boxes[0].x = selface.left;
+    face_info->boxes[0].y = selface.top;
+    face_info->boxes[0].w = selface.width;
+    face_info->boxes[0].h = selface.height;
+	face_info->count = 1;
+  }
+  return ret;
+}

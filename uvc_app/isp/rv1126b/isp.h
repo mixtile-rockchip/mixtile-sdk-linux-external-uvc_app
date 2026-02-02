@@ -108,6 +108,7 @@ int rk_isp_af_focus_in(int cam_id);
 int rk_isp_af_focus_out(int cam_id);
 int rk_isp_af_focus_once(int cam_id);
 int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info);
+int rk_isp_asd_get_face_win(int cam_id, FaceInfo *face_info);
 
 #ifdef __cplusplus
 }

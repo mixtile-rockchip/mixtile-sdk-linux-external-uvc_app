@@ -291,11 +291,13 @@ static RK_S32 osd_test_show_rockchip_logo(RGN_HANDLE handle) {
 }
 
 static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
-  RGN_HANDLE handle = 2 *uvcCfg->vi_cfg->dev_id;
-  RGN_HANDLE handle_2bpp = 1 + 2 * uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle = 3 *uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_2bpp = 1 + 3 * uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_asd = 2 + 3 * uvcCfg->vi_cfg->dev_id;
   MPP_CHN_S mppChn;
   RK_U32 layer = 0;
   RK_U32 layer_2bpp = 1;
+  RK_S32 layer_asd = 2;
   RECT_S rect;
   RK_S32 s32Ret;
 
@@ -319,6 +321,7 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
   // defalut is show, if want hide this osd, refer to below setting
   // osd_show_or_hide(handle, &mppChn, RK_FALSE);
   s32Ret = osd_create_2bpp(handle_2bpp, &mppChn, layer_2bpp, uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height);
+  s32Ret = osd_create_2bpp(handle_asd, &mppChn, layer_asd, uvcCfg->uvc_cfg.width, uvcCfg->uvc_cfg.height);
 
   return s32Ret;
 }
@@ -326,9 +329,9 @@ static RK_S32 osd_test_init(UVC_MPI_CFG *uvcCfg) {
 static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
   RK_S32 s32Ret;
   MPP_CHN_S mppChn;
-  RGN_HANDLE handle = 2 *uvcCfg->vi_cfg->dev_id;
-  RGN_HANDLE handle_2bpp = 1 + 2 * uvcCfg->vi_cfg->dev_id;
-
+  RGN_HANDLE handle = 3 *uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_2bpp = 1 + 3 * uvcCfg->vi_cfg->dev_id;
+  RGN_HANDLE handle_asd = 2 + 3 * uvcCfg->vi_cfg->dev_id;
   if (uvcCfg->uvc_cfg.fcc == V4L2_PIX_FMT_YUYV ||
       uvcCfg->osd_cfg.force_use_vpss) {
     mppChn.enModId = RK_ID_VPSS;
@@ -342,11 +345,13 @@ static RK_S32 osd_test_deinit(UVC_MPI_CFG *uvcCfg) {
 
   s32Ret = osd_destroy(handle, &mppChn);
   s32Ret |= osd_destroy(handle_2bpp, &mppChn);
+  s32Ret |= osd_destroy(handle_asd, &mppChn);
   return s32Ret;
 }
 
-RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
-  RGN_HANDLE RgnHandle = 1 + 2 * uvcCfg->vi_cfg->dev_id;
+static RK_S32 osd_draw_nn_osd_internal(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo, 
+                                       RK_U32 handle_offset, COLOR_INDEX_E color_index) {
+  RGN_HANDLE RgnHandle = handle_offset + 3 * uvcCfg->vi_cfg->dev_id;
   RGN_CANVAS_INFO_S stCanvasInfo;
   RK_S32 ret = RK_SUCCESS;
   RK_U32 video_width = uvcCfg->uvc_cfg.width;
@@ -416,7 +421,7 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
 
     draw_rect_2bpp((RK_U8 *)stCanvasInfo.u64VirAddr, stCanvasInfo.u32VirWidth,
                    stCanvasInfo.u32VirHeight, x, y, w, h, line_pixel,
-                   RGN_COLOR_LUT_INDEX_0);
+                   color_index);
   }
 
   ret = RK_MPI_RGN_UpdateCanvas(RgnHandle);
@@ -427,8 +432,16 @@ RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
   return RK_SUCCESS;
 }
 
-RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg) {
-  RGN_HANDLE RgnHandle = 1 + 2 * uvcCfg->vi_cfg->dev_id;
+RK_S32 osd_draw_nn_osd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
+  return osd_draw_nn_osd_internal(uvcCfg, faceinfo, 1, RGN_COLOR_LUT_INDEX_0);
+}
+
+RK_S32 osd_draw_nn_osd_asd(UVC_MPI_CFG *uvcCfg, FaceInfo *faceinfo) {
+  return osd_draw_nn_osd_internal(uvcCfg, faceinfo, 2, RGN_COLOR_LUT_INDEX_1);
+}
+
+static RK_S32 osd_clean_nn_osd_internal(UVC_MPI_CFG *uvcCfg, RK_U32 handle_offset) {
+  RGN_HANDLE RgnHandle = handle_offset + 3 * uvcCfg->vi_cfg->dev_id;
   RGN_CANVAS_INFO_S stCanvasInfo;
   RK_S32 ret = RK_SUCCESS;
   RK_U32 video_width = uvcCfg->uvc_cfg.width;
@@ -459,6 +472,14 @@ RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg) {
     return ret;
   }
   return RK_SUCCESS;
+}
+
+RK_S32 osd_clean_nn_osd(UVC_MPI_CFG *uvcCfg) {
+  return osd_clean_nn_osd_internal(uvcCfg, 1);
+}
+
+RK_S32 osd_clean_nn_osd_asd(UVC_MPI_CFG *uvcCfg) {
+  return osd_clean_nn_osd_internal(uvcCfg, 2);
 }
 RK_S32 osd_start(UVC_MPI_CFG *uvcCfg) {
   RK_S32 s32Ret;
