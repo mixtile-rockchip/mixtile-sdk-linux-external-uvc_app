@@ -226,39 +226,42 @@ int rk_isp_set_frame_rate(int cam_id, int value) {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
 	int ret;
 	char entry[128] = {'\0'};
-	Uapi_ExpSwAttrV2_t expSwAttr;
-	LOG_DEBUG("start %d\n", value);
-	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
-	if (value == 0) {
-		expSwAttr.stAuto.stFrmRate.isFpsFix = false;
-	} else {
-		expSwAttr.stAuto.stFrmRate.isFpsFix = true;
-		expSwAttr.stAuto.stFrmRate.FpsValue = value;
-	}
-	ret = rk_aiq_user_api2_ae_setExpSwAttr(rkipc_aiq_get_ctx(cam_id), expSwAttr);
-	LOG_DEBUG("end, %d\n", value);
+	LOG_INFO("start %d\n", value);
 
-	snprintf(entry, 127, "isp.%d.adjustment:fps", rkipc_get_scenario_id(cam_id));
+	ae_api_expSwAttr_t expSwAttr;
+	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d get framerate failed %#X!\n", __func__, cam_id, ret);
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_mode = ae_frmRate_fix_mode;
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_val = value;
+	ret = rk_aiq_user_api2_ae_setExpSwAttr(rkipc_aiq_get_ctx(cam_id), expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d set framerate %d failed %#X!\n", __func__, cam_id, value, ret);
+	else
+		LOG_INFO("%s : Cam %d set framerate %d success\n", __func__, cam_id, value);
+
+	snprintf(entry, 127, "isp.%d.adjustment:fps", cam_id);
 	rk_param_set_int(entry, value);
 
-	return 0;
+	return ret;
 }
 
 int rk_isp_set_frame_rate_without_ini(int cam_id, int value) {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
 	int ret;
-	Uapi_ExpSwAttrV2_t expSwAttr;
-	LOG_DEBUG("start %d\n", value);
-	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
-	if (value == 0) {
-		expSwAttr.stAuto.stFrmRate.isFpsFix = false;
-	} else {
-		expSwAttr.stAuto.stFrmRate.isFpsFix = true;
-		expSwAttr.stAuto.stFrmRate.FpsValue = value;
-	}
+	LOG_INFO("start %d\n", value);
 
+	ae_api_expSwAttr_t expSwAttr;
+	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d get framerate failed %#X!\n", __func__, cam_id, ret);
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_mode = ae_frmRate_auto_mode;
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_val = value;
 	ret = rk_aiq_user_api2_ae_setExpSwAttr(rkipc_aiq_get_ctx(cam_id), expSwAttr);
-	LOG_DEBUG("end, %d\n", value);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d set framerate %d failed %#X!\n", __func__, cam_id, value, ret);
+	else
+		LOG_INFO("%s : Cam %d set framerate %d success\n", __func__, cam_id, value);
 
 	return 0;
 }

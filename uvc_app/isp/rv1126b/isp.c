@@ -233,11 +233,19 @@ int rk_isp_set_frame_rate(int cam_id, int value) {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
 	int ret;
 	char entry[128] = {'\0'};
-	frameRateInfo_t info;
-	info.mode = OP_MANUAL;
-	info.fps = value;
 	LOG_INFO("start %d\n", value);
-	ret = rk_aiq_uapi2_setFrameRate(rkipc_aiq_get_ctx(cam_id), info);
+
+	ae_api_expSwAttr_t expSwAttr;
+	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d get framerate failed %#X!\n", __func__, cam_id, ret);
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_mode = ae_frmRate_fix_mode;
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_val = value;
+	ret = rk_aiq_user_api2_ae_setExpSwAttr(rkipc_aiq_get_ctx(cam_id), expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d set framerate %d failed %#X!\n", __func__, cam_id, value, ret);
+	else
+		LOG_INFO("%s : Cam %d set framerate %d success\n", __func__, cam_id, value);
 
 	snprintf(entry, 127, "isp.%d.adjustment:fps", cam_id);
 	rk_param_set_int(entry, value);
@@ -248,12 +256,19 @@ int rk_isp_set_frame_rate(int cam_id, int value) {
 int rk_isp_set_frame_rate_without_ini(int cam_id, int value) {
 	RK_ISP_CHECK_CAMERA_ID(cam_id);
 	int ret;
-	frameRateInfo_t info;
-	info.mode = OP_MANUAL;
-	info.fps = value;
 	LOG_INFO("start %d\n", value);
-	ret = rk_aiq_uapi2_setFrameRate(rkipc_aiq_get_ctx(cam_id), info);
-	LOG_INFO("end, %d\n", value);
+
+	ae_api_expSwAttr_t expSwAttr;
+	ret = rk_aiq_user_api2_ae_getExpSwAttr(rkipc_aiq_get_ctx(cam_id), &expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d get framerate failed %#X!\n", __func__, cam_id, ret);
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_mode = ae_frmRate_auto_mode;
+	expSwAttr.commCtrl.frmRate.sw_aeT_frmRate_val = value;
+	ret = rk_aiq_user_api2_ae_setExpSwAttr(rkipc_aiq_get_ctx(cam_id), expSwAttr);
+	if (ret != 0)
+		LOG_ERROR("%s : Cam %d set framerate %d failed %#X!\n", __func__, cam_id, value, ret);
+	else
+		LOG_INFO("%s : Cam %d set framerate %d success\n", __func__, cam_id, value);
 
 	return 0;
 }
