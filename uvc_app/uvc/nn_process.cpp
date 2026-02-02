@@ -259,11 +259,8 @@ void NNProcess::handleFrame(const VIDEO_FRAME_INFO_S& videoFrame) {
     m_doCount++;
 
     if (m_detector) {
-        m_detector->writeNV12FrameByFd(width, height, (int)m_doCount, fd);
-        
-        //TODO: face nn detector process the frame with blocking ,so it's wrong to insert pMbBlk here
-        // need to change the interface of face nn detector to make it non-blocking
         m_detector->insertFrame((int)m_doCount, (void *)videoFrame.stVFrame.pMbBlk, &m_viChnCtx);
+        m_detector->writeNV12FrameByFd(width, height, (int)m_doCount, fd);
 
         if (m_uvcCfg->common_cfg.uvc_debug && !access(NN_DYNAMIC_DEBUG_FPS, 0)) {
             if (m_doCount % 100 == 0) {

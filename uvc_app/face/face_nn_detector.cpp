@@ -48,6 +48,7 @@ void FaceNNDetector::destroy() {
   if (mContext) {
     face_net_deinit(mContext);
   }
+  mContext = nullptr;
 }
 
 int FaceNNDetector::writeRGB888Frame(uint16_t width, uint16_t height,
@@ -64,20 +65,22 @@ int FaceNNDetector::writeRGB888FrameByFd(uint16_t width, uint16_t height,
 
 int FaceNNDetector::writeNV12FrameByFd(uint16_t width, uint16_t height,
                                        uint32_t frame_id, int32_t fd) {
-  int ret;
+  int ret = -1;
   FaceImageFomat fmt = ISP_FACE_FORMAT_YUV420SP_NV12;
   FaceResult resultOrg;
   FaceTrackerResult result;
 
   if (!mContext) {
     LOG_ERROR("FaceNNDetector not initialized\n");
+    releaseFrameById(frame_id);
     return -1;
   }
 
   ret = face_net_run(mContext, fd, nullptr, width, height, fmt, &resultOrg, &result);
   if (ret != 0) {
     LOG_ERROR("face_net_run failed, ret: %d\n", ret);
-    return -1;
+    releaseFrameById(frame_id);
+    return ret;
   }
 
   // 直接更新 mFaceInfo
