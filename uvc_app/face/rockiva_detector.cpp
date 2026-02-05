@@ -71,6 +71,7 @@ RockivaDetector *RockivaDetector::create(int width, int height, MpiNnCfg *cfg) {
 }
 
 void RockivaDetector::destroy() {
+  std::lock_guard<std::mutex> lock(mtx);
   if (mHandle) {
     ROCKIVA_DETECT_Release(mHandle);
     ROCKIVA_Release(mHandle);
