@@ -11,7 +11,7 @@
 #endif
 #define LOG_TAG "face_nn_detector.cpp"
 
-FaceNNDetector::FaceNNDetector() : mContext(nullptr) {}
+FaceNNDetector::FaceNNDetector() : mContext(nullptr), mPoseContext(nullptr){}
 
 FaceNNDetector *FaceNNDetector::create(MpiNnCfg *cfg) {
   FaceNNDetector *detector = new (std::nothrow) FaceNNDetector();
@@ -35,6 +35,13 @@ FaceNNDetector *FaceNNDetector::create(MpiNnCfg *cfg) {
     return nullptr;
   }
 
+  detector->mPoseContext = facePose_init(cfg->face_nn_model_name);
+  if (!detector->mPoseContext) {
+    LOG_ERROR("face nn init failed\n");
+    delete detector;
+    return nullptr;
+  }
+
   LOG_INFO("FaceNNDetector created successfully\n");
   return detector;
 }
@@ -42,6 +49,7 @@ FaceNNDetector *FaceNNDetector::create(MpiNnCfg *cfg) {
 FaceNNDetector::~FaceNNDetector() {
   LOG_INFO("FaceNNDetector destroyed\n");
   mContext = nullptr;
+  mPoseContext = nullptr;
 }
 
 void FaceNNDetector::destroy() {
@@ -49,6 +57,11 @@ void FaceNNDetector::destroy() {
     face_net_deinit(mContext);
   }
   mContext = nullptr;
+
+  if (mPoseContext)
+    facePose_deinit(mPoseContext);
+
+  mPoseContext = nullptr;
 }
 
 int FaceNNDetector::writeRGB888Frame(uint16_t width, uint16_t height,
@@ -97,11 +110,24 @@ int FaceNNDetector::writeNV12FrameByFd(uint16_t width, uint16_t height,
     box.score = result.rect[i].score;
     box.id = i;
 
-    box.yaw   = (int)result.rect[i].pose.yaw;
-    box.pitch = (int)result.rect[i].pose.pitch;
-    box.roll  = (int)result.rect[i].pose.roll;
-
     mFaceInfo.count++;
+
+    if (!mPoseContext)
+      continue;
+
+    float yaw, pitch, roll;
+    facePose_run(mPoseContext, fd, nullptr, width, height, fmt,
+    result.rect[i].topLeft.x,
+    result.rect[i].topLeft.y,
+    result.rect[i].bottomRight.x,
+    result.rect[i].bottomRight.y,
+    &yaw, &pitch, &roll);
+
+    box.yaw   = (int)yaw;
+    box.pitch = (int)pitch;
+    box.roll  = (int)roll;
+    //printf("face %d: x=%d, y=%d, w=%d, h=%d, score=%d, yaw=%d, pitch=%d, roll=%d\n",i, box.x, box.y, box.w, box.h, box.score, box.yaw, box.pitch, box.roll);
+
   }
 
   releaseFrameById(frame_id);

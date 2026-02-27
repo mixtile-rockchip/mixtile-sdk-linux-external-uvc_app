@@ -25,17 +25,12 @@ extern "C" {
 	float threshold = 0.8;
 	void *ap_ctx = face_net_init(model_name, threshold);
 
-	int det_w, det_h; //320x240 or 128x128
-	face_net_get_input_size(ap_ctx, &det_w, &det_h);
-
 	//run
 	FaceResult result;
 	FaceTrackerResult track_result;
 	FaceImageFomat fmt = ISP_FACE_FORMAT_BGR888;
 
-	//"When input and output size & format match, the library avoids internal data resize."
 	face_net_run(ap_ctx, buff_fd, vir_addr, w, h, fmt, &result, &track_result);
-
 
 	//test
 	face_net_draw_box(vir_addr, 3, w, h, &result);
@@ -87,7 +82,7 @@ typedef struct {
 
 typedef FaceResult FaceTrackerResult;
 
-//main api, threshold: 0.70 - 0.99, 0.8 in default
+//face det api, threshold: 0.70 - 0.99, 0.8 in default
 void *face_net_init(const char *model_name, float threshold);
 
 void face_net_get_input_size(void *ap_ctx, int *w, int *h);
@@ -99,10 +94,20 @@ int face_net_run(void *ap_ctx,
 
 void face_net_deinit(void *ap_ctx);
 
+//face pose api
+void *facePose_init(const char *model_name);
+
+//x1/y1/x2/y2: normalized in 10000, x1 = x * 10000 / width
+int facePose_run(void *ap_ctx,
+		int bufferFd, void *virAddr,
+		int width, int height, FaceImageFomat fmt,
+		int x1, int y1, int x2, int y2,
+		float *yaw, float *pitch, float *roll);
+
+void facePose_deinit(void *ap_ctx);
+
 //test api
 void face_net_draw_box(void *data, int channel, int w, int h, FaceResult *result);
-
-void face_net_test(int argc, char** argv);
 
 #ifdef __cplusplus
 }

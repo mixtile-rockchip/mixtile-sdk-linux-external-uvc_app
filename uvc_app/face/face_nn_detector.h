@@ -29,6 +29,7 @@ private:
 
   FaceInfo mFaceInfo;
   void *mContext;
+  void *mPoseContext;
   std::mutex mFaceInfoMutex;
 };
 
