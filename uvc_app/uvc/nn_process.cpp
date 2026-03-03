@@ -116,6 +116,21 @@ int NNProcess::createDetector(UVC_MPI_CFG *uvcCfg) {
     return 0;
   }
 
+#if defined(UVC_ENABLE_FACE_POSE)
+  // init face pose estimator
+  m_facePose = nullptr;
+  if (uvcCfg->nn_cfg.enable_face_pose && uvcCfg->nn_cfg.face_nn_model_name[0] != '\0') {
+    m_facePose = new FacePoseEstimator();
+    if (!m_facePose->init(uvcCfg->nn_cfg.face_nn_model_name)) {
+      LOG_WARN("face pose init failed, face pose disabled\n");
+      delete m_facePose;
+      m_facePose = nullptr;
+    } else {
+      LOG_INFO("face pose init success in nn_process\n");
+    }
+  }
+#endif
+
 #if defined(UVC_ENABLE_IVA)
   if (uvcCfg->nn_cfg.enable_rockiva) {
     m_detector = RockivaDetector::create(
@@ -143,6 +158,13 @@ int NNProcess::destroyDetector() {
         LOG_WARN("Cannot destroy detector while NN process is running\n");
         return -1;
     }
+
+#if defined(UVC_ENABLE_FACE_POSE)
+    if (m_facePose) {
+        delete m_facePose;
+        m_facePose = nullptr;
+    }
+#endif
 
     if (m_detector) {
         m_detector->destroy();
@@ -256,6 +278,11 @@ void NNProcess::handleFrame(const VIDEO_FRAME_INFO_S& videoFrame) {
 
     LOG_DEBUG("nn w:%d h:%d seq:%d fd:%d\n", width, height, seq, fd);
 
+    // save frame info for face pose calculation
+    m_frameFd = fd;
+    m_frameWidth = width;
+    m_frameHeight = height;
+
     m_doCount++;
 
     if (m_detector) {
@@ -285,13 +312,57 @@ void NNProcess::updateAiqAndOsd() {
     return;
 
   int dev_id = m_uvcCfg->vi_cfg->dev_id;
-  FaceInfo faceInfo; 
+  FaceInfo faceInfo;
 
   rk_isp_asd_get_face_win(dev_id, &faceInfo);
   if (faceInfo.count > 0)
     osd_draw_nn_osd_asd(m_uvcCfg, &faceInfo);
 
   faceInfo = getFaceInfo();
+
+#if defined(UVC_ENABLE_FACE_POSE)
+  // run face pose estimation if enabled
+  LOG_DEBUG("face pose check: m_facePose=%p, isInit=%d, faceCount=%d, m_frameFd=%d, m_frameWidth=%d, m_frameHeight=%d\n",
+           m_facePose, m_facePose ? m_facePose->isInitialized() : 0,
+           faceInfo.count, m_frameFd, m_frameWidth, m_frameHeight);
+
+  if (m_facePose && m_facePose->isInitialized() && faceInfo.count > 0 &&
+      m_frameFd >= 0 && m_frameWidth > 0 && m_frameHeight > 0) {
+    // prepare arrays for face pose
+    int x1[MAX_DETECT_OBJECTS], y1[MAX_DETECT_OBJECTS];
+    int x2[MAX_DETECT_OBJECTS], y2[MAX_DETECT_OBJECTS];
+    float yaw[MAX_DETECT_OBJECTS], pitch[MAX_DETECT_OBJECTS], roll[MAX_DETECT_OBJECTS];
+
+    for (int i = 0; i < faceInfo.count && i < MAX_DETECT_OBJECTS; i++) {
+      x1[i] = faceInfo.boxes[i].x;
+      y1[i] = faceInfo.boxes[i].y;
+      x2[i] = faceInfo.boxes[i].x + faceInfo.boxes[i].w;
+      y2[i] = faceInfo.boxes[i].y + faceInfo.boxes[i].h;
+    }
+
+    // run face pose
+    LOG_DEBUG("face pose run: fd=%d, w=%d, h=%d, fmt=%d, faceCount=%d\n",
+              m_frameFd, m_frameWidth, m_frameHeight,
+              ISP_FACE_FORMAT_YUV420SP_NV12, faceInfo.count);
+    for (int i = 0; i < faceInfo.count && i < MAX_DETECT_OBJECTS; i++) {
+      LOG_DEBUG("face %d: x1=%d, y1=%d, x2=%d, y2=%d\n",
+                i, x1[i], y1[i], x2[i], y2[i]);
+    }
+
+    m_facePose->run(m_frameFd, nullptr, m_frameWidth, m_frameHeight,
+                    ISP_FACE_FORMAT_YUV420SP_NV12,
+                    x1, y1, x2, y2, faceInfo.count, yaw, pitch, roll);
+
+    // assign pose to face boxes
+    for (int i = 0; i < faceInfo.count && i < MAX_DETECT_OBJECTS; i++) {
+      faceInfo.boxes[i].yaw = (int)yaw[i];
+      faceInfo.boxes[i].pitch = (int)pitch[i];
+      faceInfo.boxes[i].roll = (int)roll[i];
+      LOG_DEBUG("yaw %f, picth %f, roll: %f\n", yaw[i], pitch[i], roll[i]);
+    }
+  }
+#endif
+
   if (faceInfo.count > 0) {
     rk_isp_asd_set_face_win(dev_id, &faceInfo);
     osd_draw_nn_osd(m_uvcCfg, &faceInfo);

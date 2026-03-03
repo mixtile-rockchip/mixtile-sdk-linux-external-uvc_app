@@ -116,6 +116,9 @@ void RockivaDetector::staticCallback(const RockIvaDetectResult *result,
                 result->objInfo[i].rect.topLeft.y;
         box.score = result->objInfo[i].score;
         box.id = result->objInfo[i].objId;
+        box.yaw = 0;
+        box.pitch = 0;
+        box.roll = 0;
 
         detector->mFaceInfo.count++;
       }

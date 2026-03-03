@@ -1716,6 +1716,9 @@ int rk_isp_asd_set_face_win(int cam_id, FaceInfo *face_info) {
       rk_info.roi[i].top = face_info->boxes[i].y;
       rk_info.roi[i].width = face_info->boxes[i].w;
       rk_info.roi[i].height = face_info->boxes[i].h;
+      rk_info.roi[i].roll = face_info->boxes[i].roll;
+      rk_info.roi[i].yaw = face_info->boxes[i].yaw;
+      rk_info.roi[i].pitch = face_info->boxes[i].pitch;
     }
     ret = rk_aiq_user_api2_asd_setFaceInfo(g_aiq_ctx[cam_id], &rk_info);
   }

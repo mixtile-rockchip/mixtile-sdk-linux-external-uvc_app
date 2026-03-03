@@ -186,6 +186,7 @@ typedef enum _MpiNnCfgChange {
   MPI_NN_CFG_CHANGE_FACE_NN_MODEL_NAME = UVC_MPI_CFG_CHANGE_BIT(4),
   MPI_NN_CFG_CHANGE_ROCKIVA_THRESHOLD = UVC_MPI_CFG_CHANGE_BIT(5),
   MPI_NN_CFG_CHANGE_FACE_NN_THRESHOLD = UVC_MPI_CFG_CHANGE_BIT(6),
+  MPI_NN_CFG_CHANGE_FACE_POSE_ENABLE = UVC_MPI_CFG_CHANGE_BIT(7),
   MPI_NN_CFG_CHANGE_ALL = (0xffffffff),
 } MpiNnCfgChange;
 
@@ -394,6 +395,7 @@ typedef struct _MpiNnCfg {
   RK_U32 enable;
   RK_U32 enable_rockiva;
   RK_U32 enable_face_nn;
+  RK_U32 enable_face_pose;
   RK_CHAR rockiva_model_name[512];
   RK_CHAR face_nn_model_name[512];
   RK_FLOAT rockiva_threshold;

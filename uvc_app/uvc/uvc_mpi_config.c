@@ -1453,6 +1453,11 @@ static int parse_check_uvc_mpi_nn_cfg(cJSON *root, UVC_MPI_CFG *mpiCfg, bool ini
             strncpy(nnCfg->face_nn_model_name, child_item->valuestring, sizeof(nnCfg->face_nn_model_name));
             nnCfg->change |= MPI_NN_CFG_CHANGE_FACE_NN_MODEL_NAME;
         }
+        child_item = cJSON_GetObjectItem(child_property_param, "enable_face_pose");
+        if (child_item) {
+            nnCfg->enable_face_pose = strstr(child_item->valuestring, "on") ? 1 : 0;
+            nnCfg->change |= MPI_NN_CFG_CHANGE_FACE_POSE_ENABLE;
+        }
         child_item = cJSON_GetObjectItem(child_property_param, "rockiva_threshold");
         if (child_item) {
             nnCfg->rockiva_threshold = child_item->valuedouble;

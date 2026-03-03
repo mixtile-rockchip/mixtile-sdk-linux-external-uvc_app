@@ -55,6 +55,7 @@ int destroyNNProcess(NNProcess *process);
 #include <atomic>
 #include <mutex>
 #include "face_detector.h"
+#include "face_pose.h"
 
 class NNProcess {
 public:
@@ -98,6 +99,12 @@ private:
     std::chrono::steady_clock::time_point m_lastLogTime;
 
     IFaceDetector *m_detector = nullptr;
+    FacePoseEstimator *m_facePose = nullptr;
+
+    // frame info for face pose calculation
+    int m_frameFd = -1;
+    int m_frameWidth = 0;
+    int m_frameHeight = 0;
 };
 
 #endif // __cplusplus
