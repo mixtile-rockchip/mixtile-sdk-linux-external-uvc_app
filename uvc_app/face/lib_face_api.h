@@ -22,7 +22,7 @@ extern "C" {
  * usage:
 
 	//init
-	float threshold = 0.8;
+	float threshold = 0.6;
 	void *ap_ctx = face_net_init(model_name, threshold);
 
 	//run
@@ -40,6 +40,7 @@ extern "C" {
 */
 
 #define MAX_FACE (5)
+#define FACE_NEW_API_MODE (0)
 
 typedef enum {
 	ISP_FACE_FORMAT_RGB888 = 0,      /* RGB888 */
@@ -52,6 +53,22 @@ typedef enum {
 	ISP_FACE_FORMAT_YUV420SP_NV21,   /* YUV420SP NV21 */
 	ISP_FACE_FORMAT_MAX,
 } FaceImageFomat;
+
+#define ISP_NN_MODULE_BITMASK(x) (1 << x)
+
+/* 多个使用或 '|' */
+typedef enum {
+	ISP_FACE_MODULE_DET     = ISP_NN_MODULE_BITMASK(0),
+	ISP_FACE_MODULE_POSE    = ISP_NN_MODULE_BITMASK(1),
+	ISP_FACE_MODULE_LANDM   = ISP_NN_MODULE_BITMASK(2),
+	ISP_FACE_MODULE_TRACKER = ISP_NN_MODULE_BITMASK(3),
+} FaceModuleType;
+
+typedef struct {
+	const char *model_name;
+	unsigned int module_type; //FaceModuleType: ISP_FACE_MODULE_DET |  ISP_FACE_MODULE_TRACKER
+	float face_thrh; //0.5 - 0.9
+} FaceInitParams;
 
 /* 点坐标 */
 typedef struct {
@@ -80,24 +97,21 @@ typedef struct {
 	FaceBox_t rect[MAX_FACE];
 } FaceResult;
 
-typedef FaceResult FaceTrackerResult;
-
-//face det api, threshold: 0.70 - 0.99, 0.8 in default
-void *face_net_init(const char *model_name, float threshold);
-
-void face_net_get_input_size(void *ap_ctx, int *w, int *h);
+//face det api
+#if FACE_NEW_API_MODE
+void *face_net_init(FaceInitParams cfg);
 
 int face_net_run(void *ap_ctx,
 		int bufferFd, void *virAddr,
 		int w, int h, FaceImageFomat fmt,
-		FaceResult *result, FaceTrackerResult *trackResult);
+		FaceResult *result);
 
-void face_net_deinit(void *ap_ctx);
+#else
+/* face det old api */
+typedef FaceResult FaceTrackerResult;
 
-//face pose api
 void *facePose_init(const char *model_name);
 
-//x1/y1/x2/y2: normalized in 10000, x1 = x * 10000 / width
 int facePose_run(void *ap_ctx,
 		int bufferFd, void *virAddr,
 		int width, int height, FaceImageFomat fmt,
@@ -106,8 +120,22 @@ int facePose_run(void *ap_ctx,
 
 void facePose_deinit(void *ap_ctx);
 
-//test api
-void face_net_draw_box(void *data, int channel, int w, int h, FaceResult *result);
+//threshold; 0.5 - 0.9
+void *face_net_init(const char *model_name, float threshold);
+
+int face_net_run(void *ap_ctx,
+		int bufferFd, void *virAddr,
+		int w, int h, FaceImageFomat fmt,
+		FaceResult *result, FaceTrackerResult *trackResult);
+
+#endif
+
+void face_net_deinit(void *ap_ctx);
+
+void face_net_test(int argc, char** argv);
+
+void face_net_draw_box(void *data, int bpp,
+		int w, int h, FaceResult *result);
 
 #ifdef __cplusplus
 }
