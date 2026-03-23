@@ -74,10 +74,15 @@ UACControlMpi::~UACControlMpi() {
 
 void UACControlMpi::uacSetSampleRate(int sampleRate) {
   UacControlMpi *ctx = getContextMpi(mCtx);
+  if (ctx->stream.config.samplerate == sampleRate) {
+    ALOGD("sampleRate = %d, no need to set\n");
+    return;
+  }
   ctx->stream.config.samplerate = sampleRate;
   ALOGD("mode = %d, sampleRate = %d\n", ctx->mode, sampleRate);
   if ((ctx->stream.flag &= UAC_MPI_ENABLE) == UAC_MPI_ENABLE) {
-    mpi_set_samplerate(ctx->mode, ctx->stream);
+    uacStop();
+    uacStart();
   }
 }
 
