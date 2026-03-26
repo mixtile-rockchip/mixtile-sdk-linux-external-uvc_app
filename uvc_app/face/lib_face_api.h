@@ -40,7 +40,6 @@ extern "C" {
 */
 
 #define MAX_FACE (5)
-#define FACE_NEW_API_MODE (0)
 
 typedef enum {
 	ISP_FACE_FORMAT_RGB888 = 0,      /* RGB888 */
@@ -53,22 +52,6 @@ typedef enum {
 	ISP_FACE_FORMAT_YUV420SP_NV21,   /* YUV420SP NV21 */
 	ISP_FACE_FORMAT_MAX,
 } FaceImageFomat;
-
-#define ISP_NN_MODULE_BITMASK(x) (1 << x)
-
-/* 多个使用或 '|' */
-typedef enum {
-	ISP_FACE_MODULE_DET     = ISP_NN_MODULE_BITMASK(0),
-	ISP_FACE_MODULE_POSE    = ISP_NN_MODULE_BITMASK(1),
-	ISP_FACE_MODULE_LANDM   = ISP_NN_MODULE_BITMASK(2),
-	ISP_FACE_MODULE_TRACKER = ISP_NN_MODULE_BITMASK(3),
-} FaceModuleType;
-
-typedef struct {
-	const char *model_name;
-	unsigned int module_type; //FaceModuleType: ISP_FACE_MODULE_DET |  ISP_FACE_MODULE_TRACKER
-	float face_thrh; //0.5 - 0.9
-} FaceInitParams;
 
 /* 点坐标 */
 typedef struct {
@@ -89,6 +72,7 @@ typedef struct {
 	FacePoint topLeft;     /* 左上角坐标 */
 	FacePoint bottomRight; /* 右下角坐标 */
 	FacePoint point[5];    /* 五个关键点坐标 */
+	int16_t   point_score[5];    /* 五个关键点分数 */
 	FacePose  pose;
 } FaceBox_t;
 
@@ -98,16 +82,6 @@ typedef struct {
 } FaceResult;
 
 //face det api
-#if FACE_NEW_API_MODE
-void *face_net_init(FaceInitParams cfg);
-
-int face_net_run(void *ap_ctx,
-		int bufferFd, void *virAddr,
-		int w, int h, FaceImageFomat fmt,
-		FaceResult *result);
-
-#else
-/* face det old api */
 typedef FaceResult FaceTrackerResult;
 
 void *facePose_init(const char *model_name);
@@ -127,8 +101,6 @@ int face_net_run(void *ap_ctx,
 		int bufferFd, void *virAddr,
 		int w, int h, FaceImageFomat fmt,
 		FaceResult *result, FaceTrackerResult *trackResult);
-
-#endif
 
 void face_net_deinit(void *ap_ctx);
 
