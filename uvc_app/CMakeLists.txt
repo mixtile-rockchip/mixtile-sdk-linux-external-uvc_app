@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 2.8.0 FATAL_ERROR)
 option(COMPILE_FOR_UVC_TINY_RV1126B_4K "compile for uvc tiny rv1126b 4k" OFF)
+option(COMPILE_FOR_UVC_TINY_RV1126B_WINHELLO "compile for uvc tiny rv1126b winhello" OFF)
+option(COMPILE_FOR_UVC_TINY_RK3588_4K "compile for uvc tiny rk3588 4k" OFF)
 set(CMAKE_CXX_STANDARD 11)
 add_definitions(-DDBUG)
 add_definitions(-g)
@@ -35,6 +37,17 @@ elseif(COMPILE_FOR_UVC_TINY_RV1126B_WINHELLO)
     set(UVC_INI_SRC configs/rkuvc_winhello.ini)
     set(UVC_CFG_SRC configs/uvc_mpi_cfg_rv1126b_winhello.conf)
     set(USB_CFG_SRC configs/usb_config_rv1126b_winhello.sh)
+
+elseif (COMPILE_FOR_UVC_TINY_RK3588_4K)
+    message(STATUS "Build Mode: RK3588 4K")
+    set(RK_UVC_ENABLE_ASD OFF)
+    set(RK_UVC_ENABLE_EPTZ ON)
+    set(RK_UVC_ENABLE_NN ON)
+    set(RK_UVC_ENABLE_IVA OFF)
+    set(RK_UVC_ENABLE_FACE_NN ON)
+    set(UVC_INI_SRC configs/rkuvc.ini)
+    set(UVC_CFG_SRC configs/uvc_mpi_cfg_rk3588_4k.conf)
+    set(USB_CFG_SRC configs/usb_config_rk3588_4k.sh)
 
 else()
     message(STATUS "Build Mode: Default")
@@ -140,11 +153,20 @@ elseif(${RK_APP_CHIP} STREQUAL "rv1126b")
     set(ISP_SOURCE isp/rv1126b/isp.c)
     add_definitions(-DRV1126B)
     add_definitions(-DUVC_IO_METHOD_MMAP)
+    set(UVC_FACE_MODEL "rv1126b_face_detection_v1.data")
+
+elseif(${RK_APP_CHIP} STREQUAL "rk3588")
+    include_directories(isp/rk3588)
+    set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rk3588)
+    set(ISP_SOURCE isp/rk3588/isp.c)
+    add_definitions(-DRK3588)
+    add_definitions(-DUVC_IO_METHOD_MMAP)
+    set(UVC_FACE_MODEL "rk3588_face_detection_v2.data")
 
 else()
 message(FATAL_ERROR "\n\n!!! FATAL ERROR !!!\n"
                     "Unsupported chip type: ${RK_APP_CHIP}\n"
-                    "Supported chip types are: rv1106, rv1103b, rv1126b\n"
+                    "Supported chip types are: rv1106, rv1103b, rv1126b, rk3588\n"
                     "Please specify a valid chip type using -DRK_APP_CHIP=<chip>\n")
 endif()
 
@@ -298,5 +320,5 @@ endif()
 
 if (RK_UVC_ENABLE_FACE_NN OR RK_UVC_ENABLE_FACE_POSE)
     install(FILES ${UVC_LIBRARY_DIR}/libfaceDet.so DESTINATION "lib")
-    install(FILES ${UVC_LIBRARY_DIR}/rv1126b_face_detection_v1.data DESTINATION "lib")
+    install(FILES ${UVC_LIBRARY_DIR}/${UVC_FACE_MODEL} DESTINATION "lib")
 endif()

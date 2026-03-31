@@ -128,7 +128,7 @@ int main(int argc, char *argv[]) {
   signal(SIGTERM, sigterm_handler);
   char *log_level = getenv("rk_mpi_uvc_log_level");
   if (log_level) {
-    LOG_INFO("rk_mpi_uvc_log_level=%d", atoi(log_level));
+    LOG_INFO("rk_mpi_uvc_log_level=%d\n", atoi(log_level));
     rk_mpi_uvc_log_level = atoi(log_level);
   }
   LOG_INFO("VERSION:%s %s %s \n", UVC_VERSION, __DATE__, __TIME__);
