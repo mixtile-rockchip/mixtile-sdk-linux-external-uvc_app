@@ -69,6 +69,10 @@ PKG_CONF_OPTS += -DCMAKE_C_FLAGS="$(RK_APP_CFLAGS) $(RK_APP_LDFLAGS) $(RK_APP_OP
 
 PKG_CONF_OPTS += -DUVC_APP_CROSS_COMPILE="$(RK_APP_CROSS)"
 
+ifneq ($(RK_APP_CMAKE_FLAGS),)
+PKG_CONF_OPTS += $(RK_APP_CMAKE_FLAGS)
+endif
+
 # define project/cfg/BoardConfig*.mk
 ifneq ($(RK_UVC_APP_CONFIG),)
 PKG_TARGET := uvc_app-build
