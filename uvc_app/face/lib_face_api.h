@@ -1,6 +1,7 @@
 /****************************************************************************
  *
  *    Copyright (c) 2025 by Rockchip Corp.  All rights reserved.
+ *    Authors: ISP Algo-Team
  *
  *    The material in this file is confidential and contains trade secrets
  *    of Rockchip Corporation. This is proprietary information owned by
@@ -17,6 +18,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#define FACE_NN_VERSION "version: V2.2"
 
 /*
  * usage:
@@ -84,6 +87,7 @@ typedef struct {
 //face det api
 typedef FaceResult FaceTrackerResult;
 
+/************ face pose api ***************/
 void *facePose_init(const char *model_name);
 
 int facePose_run(void *ap_ctx,
@@ -93,7 +97,10 @@ int facePose_run(void *ap_ctx,
 		float *yaw, float *pitch, float *roll);
 
 void facePose_deinit(void *ap_ctx);
+/************ face pose end ***************/
 
+
+/************ face det api ***************/
 //threshold; 0.5 - 0.9
 void *face_net_init(const char *model_name, float threshold);
 
@@ -104,10 +111,27 @@ int face_net_run(void *ap_ctx,
 
 void face_net_deinit(void *ap_ctx);
 
-void face_net_test(int argc, char** argv);
-
 void face_net_draw_box(void *data, int bpp,
 		int w, int h, FaceResult *result);
+/************ face det end ***************/
+
+
+/************ face occ api ***************/
+void *faceOcc_init(const char *model_name);
+
+//occMask: uchar 256x256
+int faceOcc_run(void *ap_ctx,
+		int bufferFd, void *virAddr,
+		int width, int height, FaceImageFomat fmt,
+		int x1, int y1, int x2, int y2,
+		unsigned char *occMask);
+
+void faceOcc_deinit(void *ap_ctx);
+
+void faceOcc_draw(void *data, int bpp,
+		int x1, int y1, int x2, int y2,
+		int w, int h, unsigned char *occMask);
+/************ face occ end ***************/
 
 #ifdef __cplusplus
 }
