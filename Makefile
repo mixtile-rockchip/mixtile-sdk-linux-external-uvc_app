@@ -14,7 +14,9 @@ PKG_BIN ?= out
 PKG_BUILD ?= build
 
 # debug: build cmake with more message
-# PKG_CONF_OPTS += -DCMAKE_VERBOSE_MAKEFILE=ON
+ifneq ($(V),)
+PKG_CONF_OPTS += -DCMAKE_VERBOSE_MAKEFILE=ON
+endif
 #
 RK_UVC_APP_CONFIG :=
 
