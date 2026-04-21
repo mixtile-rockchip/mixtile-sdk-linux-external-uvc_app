@@ -9,7 +9,7 @@ SHELL:=/bin/bash
 
 CURRENT_DIR := $(shell pwd)
 
-PKG_NAME := uvc_app
+PKG_NAME := src
 PKG_BIN ?= out
 PKG_BUILD ?= build
 
