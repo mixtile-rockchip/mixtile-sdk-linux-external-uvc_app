@@ -32,7 +32,7 @@ RK_UVC_APP_CONFIG :=
 # PKG_CONF_OPTS += -DRK_UVC_ENABLE_NN=ON
 # PKG_CONF_OPTS += -DRK_UVC_ENABLE_FACE_NN=ON
 
-ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b rv1126b),)
+ifneq ($(filter $(RK_APP_CHIP), rv1106 rv1103b rv1126b rk3572),)
 ifneq (, $(filter UVC_TINY, $(RK_APP_TYPE)))
 	RK_UVC_APP_CONFIG := -DCOMPILE_FOR_MPI=ON
 else ifneq (, $(filter UVC_TINY_RV1126B_4K, $(RK_APP_TYPE)))

@@ -51,6 +51,11 @@ elseif (COMPILE_FOR_UVC_TINY_RK3588_4K)
 
 else()
     message(STATUS "Build Mode: Default")
+    set(RK_UVC_ENABLE_ASD OFF)
+    set(RK_UVC_ENABLE_EPTZ OFF)
+    set(RK_UVC_ENABLE_NN OFF)
+    set(RK_UVC_ENABLE_IVA OFF)
+    set(RK_UVC_ENABLE_FACE_NN OFF)
     set(UVC_INI_SRC configs/rkuvc.ini)
     set(UVC_CFG_SRC configs/uvc_mpi_cfg.conf)
     set(USB_CFG_SRC configs/usb_config.sh)
@@ -163,10 +168,17 @@ elseif(${RK_APP_CHIP} STREQUAL "rk3588")
     add_definitions(-DUVC_IO_METHOD_MMAP)
     set(UVC_FACE_MODEL "rk3588_face_detection_v2.data")
 
+elseif(${RK_APP_CHIP} STREQUAL "rk3572")
+    include_directories(isp/rk3572)
+    set(UVC_LIBRARY_DIR ${PROJECT_SOURCE_DIR}/lib/rk3572)
+    set(ISP_SOURCE isp/rk3572/isp.c)
+    add_definitions(-DRK3572)
+    add_definitions(-DUVC_IO_METHOD_MMAP)
+
 else()
 message(FATAL_ERROR "\n\n!!! FATAL ERROR !!!\n"
                     "Unsupported chip type: ${RK_APP_CHIP}\n"
-                    "Supported chip types are: rv1106, rv1103b, rv1126b, rk3588\n"
+                    "Supported chip types are: rv1106, rv1103b, rv1126b, rk3588, rk3572\n"
                     "Please specify a valid chip type using -DRK_APP_CHIP=<chip>\n")
 endif()
 
