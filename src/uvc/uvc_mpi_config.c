@@ -44,8 +44,15 @@
 
 #define UVC_MPI_CFG_DEBUG_FILE_NAME "/data/uvc.bin"
 #define UVC_MPI_CFG_NN_DEBUG_FILE_NAME "/data/nn.bin"
+
+#ifdef USE_BUILDROOT
+#define UVC_MPI_CFG_ORIGINAL_PATH "/usr/share/uvc_mpi_cfg.conf"
+#define UVC_MPI_CFG_MODIFY_PATH "/usr/share//uvc_mpi_cfg.conf"
+#else
 #define UVC_MPI_CFG_ORIGINAL_PATH "/oem/usr/share/uvc_mpi_cfg.conf"
 #define UVC_MPI_CFG_MODIFY_PATH "/oem/usr/share//uvc_mpi_cfg.conf"
+#endif
+
 #define UVC_MPI_ARRAY_ELEMS(a) (sizeof(a) / sizeof((a)[0]))
 
 #define UVC_FIND_ENTRY_VALUE_BY_STRCMP(INPUT, MAP, KEY, VALUE)                 \
