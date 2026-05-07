@@ -45,6 +45,11 @@
     'U', 'Y', 'V', 'Y', 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00,  \
         0x38, 0x9b, 0x71                                                       \
   }
+#define UVC_GUID_FORMAT_RGB                                                    \
+  {                                                                            \
+    0x7d, 0xeb, 0x36, 0xe4, 0x4f, 0x52, 0xce, 0x11, 0x9f, 0x53, 0x00, 0x20,    \
+        0xaf, 0x0b, 0xa7, 0x70                                                 \
+  }
 #define UVC_GUID_FORMAT_H264                                                   \
   {                                                                            \
     'H', '2', '6', '4', 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00,  \
@@ -81,6 +86,9 @@ static struct uvc_function_format_info uvc_formats[] = {
     },
     {
         .guid = UVC_GUID_FORMAT_UYVY, .fcc = V4L2_PIX_FMT_UYVY,
+    },
+    {
+        .guid = UVC_GUID_FORMAT_RGB, .fcc = V4L2_PIX_FMT_BGR24,
     },
 };
 

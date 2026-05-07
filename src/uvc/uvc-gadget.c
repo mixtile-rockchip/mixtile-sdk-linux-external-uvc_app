@@ -775,6 +775,9 @@ static int uvc_video_set_format(struct uvc_device *dev) {
   if (dev->fcc == V4L2_PIX_FMT_NV12)
     fmt.fmt.pix.sizeimage = dev->width * dev->height * 1.5;
 
+  if (dev->fcc == V4L2_PIX_FMT_BGR24)
+    fmt.fmt.pix.sizeimage = dev->width * dev->height * 3;
+
   ret = ioctl(dev->uvc_fd, VIDIOC_S_FMT, &fmt);
   if (ret < 0) {
     LOG_ERROR("UVC: Unable to set format %s (%d).\n", strerror(errno), errno);
@@ -1325,6 +1328,9 @@ static int uvc_video_reqbufs_userptr(struct uvc_device *dev, int nbufs) {
   case V4L2_PIX_FMT_NV12:
     payload_size = dev->width * dev->height * 1.5;
     break;
+  case V4L2_PIX_FMT_BGR24:
+    payload_size = dev->width * dev->height * 3;
+    break;
   case V4L2_PIX_FMT_MJPEG:
   case V4L2_PIX_FMT_H264:
   case V4L2_PIX_FMT_HEVC:
@@ -1446,6 +1452,9 @@ static void uvc_fill_streaming_control(struct uvc_device *dev,
     break;
   case V4L2_PIX_FMT_NV12:
     dev->imgsize = ctrl->dwMaxVideoFrameSize = frame->width * frame->height * 1.5;
+    break;
+  case V4L2_PIX_FMT_BGR24:
+    dev->imgsize = ctrl->dwMaxVideoFrameSize = frame->width * frame->height * 3;
     break;
   case V4L2_PIX_FMT_MJPEG:
     dev->imgsize = ctrl->dwMaxVideoFrameSize = frame->width * frame->height;
@@ -3556,6 +3565,9 @@ static int uvc_events_process_data(struct uvc_device *dev,
     case V4L2_PIX_FMT_NV12:
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height * 1.5);
       break;
+    case V4L2_PIX_FMT_BGR24:
+      fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height * 3);
+      break;
     case V4L2_PIX_FMT_MJPEG:
       fmt.fmt.pix.sizeimage = (fmt.fmt.pix.width * fmt.fmt.pix.height);
     break;
@@ -3714,6 +3726,9 @@ static void uvc_events_init(struct uvc_device *dev) {
     break;
   case V4L2_PIX_FMT_NV12:
     payload_size = dev->width * dev->height * 1.5;
+    break;
+  case V4L2_PIX_FMT_BGR24:
+    payload_size = dev->width * dev->height * 3;
     break;
   case V4L2_PIX_FMT_MJPEG:
   case V4L2_PIX_FMT_H264:

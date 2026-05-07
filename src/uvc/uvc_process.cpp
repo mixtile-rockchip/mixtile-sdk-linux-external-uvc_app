@@ -518,6 +518,7 @@ int UVCProcess::configProcess(UVC_CTRL_INFO uvcCtrlInfo) {
     switch (ctx->mUvcCtx.fcc) {
     case V4L2_PIX_FMT_NV12:
     case V4L2_PIX_FMT_UYVY:
+    case V4L2_PIX_FMT_BGR24:
       if (ctx->mUvcCfg.common_cfg.uvc_enable_vpss)
         ctx->mFmtType = UVC_FMT_TYPE_VI_VPSS_UVC;
       else

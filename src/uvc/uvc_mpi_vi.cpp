@@ -113,6 +113,7 @@ static MPI_VI_CTX_S uvc_get_vi_ctx(UVC_MPI_CFG *uvcCfg,
     case V4L2_PIX_FMT_YUYV:
     case V4L2_PIX_FMT_NV12:
     case V4L2_PIX_FMT_UYVY:
+    case V4L2_PIX_FMT_BGR24:
       viCtx.stChnAttr.enPixelFormat =
           uvcCfg->vi_cfg[chnType].format;
       break;

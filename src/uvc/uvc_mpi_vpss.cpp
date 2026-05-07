@@ -86,6 +86,11 @@ static MPI_VPSS_CTX_S uvc_get_vpss_ctx(UVC_MPI_CFG uvcCfg,
       vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth =
           uvcCfg.vpss_cfg[chnType].buf_cnt;
       break;
+    case V4L2_PIX_FMT_BGR24:
+      outFormat = RK_FMT_BGR888;
+      vpssCtx.stVpssCfg.stVpssChnAttr[chn].u32Depth =
+          uvcCfg.vpss_cfg[chnType].buf_cnt;
+      break;
     case V4L2_PIX_FMT_MJPEG:
     case V4L2_PIX_FMT_H264:
     case V4L2_PIX_FMT_HEVC:
