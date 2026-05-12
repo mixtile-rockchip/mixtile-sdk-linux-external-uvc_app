@@ -182,14 +182,6 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
     }
   }
 
-#ifdef RV1126B
-  s32Ret = RK_MPI_VI_CtrlRawStream(uvcCfg->vi_cfg[chnType].dev_id,RK_FALSE);
-  if (s32Ret != RK_SUCCESS) {
-    LOG_ERROR("RK_MPI_VI_CtrlRawStream %x\n", s32Ret);
-    goto __FAILED;
-  }
-#endif
-
   if(uvcCfg->vi_cfg[chnType].dev_id != VI_MAX_PHY_PIPE_NUM) {
     // 0. get dev config status
     s32Ret = RK_MPI_VI_GetDevAttr(ctx.stChnCtx.devId, &ctx.stDevAttr);

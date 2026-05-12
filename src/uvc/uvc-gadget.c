@@ -1395,9 +1395,6 @@ static int uvc_handle_streamon_event(struct uvc_device *dev) {
   dev->first_buffer_queued = 1;
   dev->is_streaming = 1;
 
-  set_uvc_control_start(dev->video_id, dev->width, dev->height, dev->fps,
-                        dev->fcc, dev->eptz_flag);
-
   uvc_control_streamon(dev);
 
   return 0;
@@ -3682,7 +3679,6 @@ static void uvc_events_process(struct uvc_device *dev) {
   case UVC_EVENT_STREAMOFF:
     LOG_INFO("uvc_events_process:UVC_EVENT_STREAMOFF enter\n");
     uvc_control_streamoff(dev->video_id);
-    set_uvc_control_stop(dev->video_id);
     /* ... and now UVC streaming.. */
     if (dev->is_streaming) {
       uvc_video_stream(dev, 0);
@@ -3949,8 +3945,6 @@ int uvc_gadget_main(struct uvc_function_config *fc) {
   }
   uvc_control_streamoff(id);
   uvc_control_delete(id);
-
-  set_uvc_control_stop(id);
 
   uvc_close(udev);
   set_uvc_control_restart();
