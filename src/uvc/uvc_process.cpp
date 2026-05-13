@@ -246,9 +246,10 @@ int UVCProcess::deinitialize() {
   UVCProcessCtx *ctx = getUVCProcessCtx(mCtx);
 
 #ifdef UVC_ENABLE_NN
-  if (ctx->nnCtx)
+  if (ctx->nnCtx){
     ctx->nnCtx->stopProcess();
     delete ctx->nnCtx;
+  }
 #endif
 
   if (ctx)
