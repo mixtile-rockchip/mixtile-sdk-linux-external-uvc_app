@@ -203,7 +203,7 @@ RK_S32 uvc_vi_config(UVC_MPI_CFG *uvcCfg, MpiViChannelType chnType) {
         goto __FAILED;
       }
       // 1-3.bind dev/pipe
-      ctx.stBindPipe.u32Num = ctx.stChnCtx.pipeId;
+      ctx.stBindPipe.u32Num = 1;
       ctx.stBindPipe.PipeId[0] = ctx.stChnCtx.pipeId;
       s32Ret = RK_MPI_VI_SetDevBindPipe(ctx.stChnCtx.devId, &ctx.stBindPipe);
       if (s32Ret != RK_SUCCESS) {

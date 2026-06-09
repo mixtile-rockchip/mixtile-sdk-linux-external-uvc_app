@@ -776,7 +776,7 @@ int UVCProcess::stopProcess() {
     break;
   }
 
-  set_uvc_control_stop(ctx->mUvcCtx.index);
+  set_uvc_control_stop(ctx->mUvcCtx.video_id);
   if (ctx->mUvcCfg.common_cfg.uvc_enable_ir_bright_dark_frame)
     camera_control_stop(ctx->mUvcCfg.vi_cfg[MPI_VI_CHANNEL_TYPE_IR_BRIGHT_DARK_FRAME].dev_id);
 
