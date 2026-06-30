@@ -32,6 +32,7 @@
 
 #include "osd.h"
 #include "osd_rockchip_logo.h"
+#include "param.h"
 #include "uvc_log.h"
 #include "uvc_mpi_config.h"
 #include "uvc_video.h"

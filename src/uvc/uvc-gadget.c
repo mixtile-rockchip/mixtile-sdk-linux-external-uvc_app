@@ -232,7 +232,7 @@ void update_camera_ip(struct uvc_device *dev) {
   if (NULL == fp_output) {
     LOG_ERROR("failed to open uvc xu ip file %s\n", cmd);
   } else {
-    ip[num + 1] = "\0";
+    ip[num + 1] = '\0';
     fwrite(ip, num + 1, 1, fp_output);
     fclose(fp_output);
   }
